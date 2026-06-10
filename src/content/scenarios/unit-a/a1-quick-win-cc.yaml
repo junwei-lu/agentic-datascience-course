@@ -1,0 +1,247 @@
+# A1 "The Ten-Minute Quick Win" (Claude Code variant) — issue #18.
+# The course's opening beat (syllabus/curriculum/unit-a-day-one.md §A1.3):
+# a deliberately mangled taxi CSV becomes a cleaned summary + one plot
+# before anything is taught — then the same task re-asked in R, and the
+# agent obliges. This scenario IS the A1 lesson's thesis.
+#
+# Specimen rows are VERBATIM from figures-pipeline/out/a1-mangled-before
+# (raw 2024-02/2024-03 yellow files): the −$800.00 fare on a 0.00-mile
+# trip, the 176,836.30-mile "trip" in 13 minutes, NULL passenger_count
+# (11.9% of the full 2024-03 file = 426,190 rows), the 2002-12-31 pickup,
+# and the trip spanning 2024-03-10's nonexistent 02:00 hour. messy.csv is
+# the starter kit's 5,000-row sample of 2024-03 with those specimens
+# included; sample counts are scaled from the real full-month rates.
+schema: tsim/v1
+meta:
+  id: a1-quick-win-cc
+  title: "The Ten-Minute Quick Win"
+  lesson: "A1"
+  tool: cc
+  lang: py
+  variant_of: a1-quick-win
+  est_minutes: 9
+  milestone: A1
+  role: research-assistant
+  prereqs: []
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/a1
+    - journal_stub: "Quick win: data/messy.csv → cleaned_summary.md + plot.png; same task re-asked in R — the agent obliged"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude]
+fs_initial:
+  - { path: data/messy.csv, note: "5,000 yellow-cab rows, deliberately mangled", badge: messy }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "claude" }, { regex: "^claude(\\s+-.*)?$" }]
+      hints: ["Start a session in the folder that holds the messy file.", "Just `claude`."]
+      placeholder: "claude"
+    frames:
+      - { type: banner, text: "Claude Code — scratch/day-one", delay_ms: 150 }
+      - {
+          type: system,
+          text: "No CLAUDE.md in this directory — running on defaults. Zero configuration today.",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "Deliberately unconfigured: this is the 'before' picture. Project instruction files arrive in B1 — first, watch what the bare loop can do.",
+          tone: note,
+        }
+
+  - id: clean
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              { require: [["clean", "fix", "tidy"], ["messy.csv", "csv", "file"], ["summary", "plot", "report"]] },
+          },
+        ]
+      hints:
+        [
+          "Point the agent at the file — don't paste it. Ask for a cleaned summary and one plot.",
+          "e.g. 'Clean data/messy.csv, write a summary to cleaned_summary.md, and plot trips by hour to plot.png.'",
+        ]
+      placeholder: "Clean data/messy.csv, write a summary to cleaned_summary.md, and plot trips by hour to plot.png"
+    predict:
+      question: "Before the agent makes its first move: what will it do first?"
+      options:
+        - {
+            id: a,
+            text: "Read the first rows of the file",
+            correct: true,
+            note: "Agents that work look before they load: the head reveals delimiters, dtypes, and the first specimens of trouble for a few hundred tokens.",
+          }
+        - {
+            id: b,
+            text: "Load the whole file into memory",
+            note: "It could — but sampling first is cheaper and safer, and you'll see it do exactly that. (B1's lab manual later makes 'never load it all' a standing rule.)",
+          }
+        - {
+            id: c,
+            text: "Ask you what the columns mean",
+            note: "It asks when genuinely stuck. A CSV head plus column names is usually enough to start — watch it find out for itself.",
+          }
+    frames:
+      - { type: tool_call, text: "Bash(head -5 data/messy.csv)" }
+      - {
+          type: tool_result,
+          text: "tpep_pickup_datetime,tpep_dropoff_datetime,passenger_count,trip_distance,fare_amount\n2024-02-14 09:00:01,2024-02-14 09:04:15,1,0.86,6.50\n2002-12-31 22:17:10,2002-12-31 22:42:24,1,1.40,10.00\n2024-03-28 11:39:41,2024-03-28 11:40:57,1,0.00,-800.00\n2024-03-07 07:41:00,2024-03-07 07:54:00,,176836.30,23.28",
+          delay_ms: 700,
+        }
+      - {
+          type: agent_text,
+          text: "Five columns and trouble already: a pickup stamped 2002, a fare of −$800.00, an empty passenger_count, and 176,836.30 miles in 13 minutes. I'll write a small cleaning script: count every problem, drop with documented rules, keep the rest.",
+          typing: 45,
+        }
+      - {
+          type: tool_call,
+          text: "Write(clean_taxi.py)",
+          lang_sensitive: true,
+          text_r: "Write(clean_taxi.R)",
+        }
+      - type: approval
+        text: "Apply edit to clean_taxi.py? (y/n)"
+        lang_sensitive: true
+        text_r: "Apply edit to clean_taxi.R? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - {
+                  type: agent_text,
+                  text: "Understood — nothing written. Approvals are your hand on the tiller: deny anything you don't understand, and the file stays mangled until you say otherwise.",
+                }
+            rejoin: clean
+      - {
+          type: tool_call,
+          text: "Bash(python clean_taxi.py)",
+          lang_sensitive: true,
+          text_r: "Bash(Rscript clean_taxi.R)",
+        }
+      - {
+          type: tool_result,
+          text: "cleaned_summary.md written. 5,000 rows read → 4,804 kept, every removal counted:\n  − 82 negative fares (worst: −$800.00 on a 0.00-mile trip)\n  − 98 zero-distance trips that still charged a fare\n  − 14 misdated or zero-second rows (one pickup stamped 2002-12-31)\n  −  2 impossible speeds (176,836.30 mi in 13 min ≈ 816,000 mph)\n  ∅ 595 NULL passenger_count kept and flagged (11.9% — the full month runs 426,190)\nplot.png written: trips by hour of day, cleaned rows.",
+          delay_ms: 900,
+        }
+      - {
+          type: agent_text,
+          text: "One subtlety I did not drop: a trip from 01:03:26 to 03:01:22 on 2024-03-10. The 02:00 hour between those stamps does not exist in New York — clocks sprang forward — so I computed its duration in UTC instead of trusting the wall clock.",
+          typing: 45,
+        }
+      - { type: success, text: "Cleaned summary + plot, with receipts. Ten minutes, zero configuration." }
+    fs_effects:
+      - { op: create, path: clean_taxi.py, badge: new }
+      - { op: create, path: cleaned_summary.md, badge: new }
+      - { op: create, path: plot.png, badge: new }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "It looked before it loaded — the prediction you just made, settled in one tool call.",
+          tone: note,
+        }
+      - {
+          anchor: "line:/426,190/",
+          text: "Receipts, not vibes: counts per rule, worst offenders named. Demanding this is lesson A2's second prompting pattern.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/02:00 hour/",
+          text: "The phantom DST hour holds zero trips in the real data — the actual trap is durations computed from wall-clock stamps. C3 returns to this.",
+          tone: warn,
+        }
+
+  - id: rerun-r
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              {
+                require:
+                  [
+                    ["same", "again", "redo", "repeat", "re-run", "rerun"],
+                    ["in r", "using r", "with r", "rscript", "tidyverse", "dplyr", "python", "language"],
+                  ],
+              },
+          },
+        ]
+      hints:
+        [
+          "The lab is bilingual. Ask for exactly the same task — in the other language.",
+          "e.g. 'Now do the same task in R.'",
+        ]
+      placeholder: "Now do the same task in R"
+    frames:
+      - {
+          type: agent_text,
+          text: "Same task, different language — the loop doesn't care: read, count, filter, plot.",
+          typing: 45,
+        }
+      - {
+          type: tool_call,
+          text: "Write(clean_taxi.R)",
+          lang_sensitive: true,
+          text_r: "Write(clean_taxi.py)",
+        }
+      - {
+          type: tool_call,
+          text: "Bash(Rscript clean_taxi.R)",
+          lang_sensitive: true,
+          text_r: "Bash(python clean_taxi.py)",
+        }
+      - {
+          type: tool_result,
+          text: "Identical verdicts: 5,000 → 4,804, the same counts rule for rule. dplyr filters where pandas masked; cleaned_summary.md and plot.png rewritten, byte-for-byte equivalent tables.",
+          delay_ms: 800,
+          lang_sensitive: true,
+          text_r: "Identical verdicts: 5,000 → 4,804, the same counts rule for rule. pandas masks where dplyr filtered; cleaned_summary.md and plot.png rewritten, byte-for-byte equivalent tables.",
+        }
+      - {
+          type: success,
+          text: "The agent obliges in either language. This course teaches the tools, not the languages.",
+        }
+    fs_effects:
+      - { op: create, path: clean_taxi.R, badge: new }
+      - { op: modify, path: cleaned_summary.md, badge: "both langs" }
+    callouts:
+      - {
+          anchor: "frame:5",
+          text: "The language-policy beat, as theater: your statistics live in Python or R; the agentic skills transfer untouched. The R toggle in the site header works the same way.",
+          tone: win,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "save", "log", "record", "transcript"]] } }]
+      hints: ["Keep the receipt: ask for this run's summary to be saved under journal/."]
+      placeholder: "Save this run's summary to journal/quick-win.md"
+    frames:
+      - { type: tool_call, text: "Write(journal/quick-win.md)" }
+      - {
+          type: tool_result,
+          text: "Saved: what was asked, what was dropped (with counts), where the artifacts live, and which language each pass used.",
+          delay_ms: 500,
+        }
+      - {
+          type: agent_text,
+          text: "Day one, ten minutes: a mangled file became a defensible summary, and you watched every step of the loop that the rest of this course builds on — prompt, act, observe, fix.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/quick-win.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Milestone A1 wants exactly this artifact: the quick-win transcript, saved. The journal discipline proper begins in A2.",
+          tone: note,
+        }
+
+end: { message: "That was the whole loop — everything after this is making it trustworthy.", markComplete: true }

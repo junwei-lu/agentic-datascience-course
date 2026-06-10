@@ -1,0 +1,15 @@
+# Free-type registry pack: core shell commands answered from the live fs
+# state (design/04 §Free-type registry). Powers between-step interjections
+# and the Playground page.
+id: core
+context: shell
+rules:
+  - match: { exact: "ls" }
+    template: filetree_ls
+  - match: { regex: "^cat\\s+\\S+$" }
+    template: cat_from_fs
+  - match: { regex: "^make check-[a-f]\\d$" }
+    template: milestone_check
+  - match: { exact: "pwd" }
+    output: "/home/lab/weather-mobility"
+fallback: "Command not in this simulation. Try: ls, cat <file>, pwd, make check-<lesson>."

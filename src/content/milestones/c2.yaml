@@ -1,0 +1,9 @@
+# Milestone checklist mirroring `make check-c2`.
+code: "C2"
+command: "make check-c2"
+feeds: "C3 plugs the contracted panel into the warehouse"
+items:
+  - text: "A write-time contract hook is installed and committed"
+    hint: "The hook must BLOCK on failure (exit 2), not warn."
+  - text: "Re-running the March ingest is blocked until the rename map lands"
+  - text: "journal/2024-03-drift.md records cause, detection, time-to-detection"

@@ -1,0 +1,6 @@
+# Lab-roster row for C2 (one row per lesson).
+lesson: c2
+role: "data manager"
+feature: "PostToolUse contract hooks"
+humanTime: "2 weeks of vigilance per quarter"
+agentTime: "a 9-line config block, ~20s per run"

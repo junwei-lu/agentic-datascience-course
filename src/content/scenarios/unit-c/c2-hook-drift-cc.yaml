@@ -1,0 +1,252 @@
+# The golden scenario — C2 "Saved by the Hook" (Claude Code variant).
+# Source: design/04-interactive-pedagogy.md §The golden scenario.
+schema: tsim/v1
+meta:
+  id: c2-hook-drift-cc
+  title: "Saved by the Hook"
+  lesson: "C2"
+  tool: cc
+  lang: py
+  variant_of: c2-hook-drift # CX twin: hooks.json / [hooks] dialect
+  est_minutes: 7
+  milestone: C2
+  role: data-manager
+  prereqs: [a1-quick-win-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/c2
+    - journal_stub: "2024-03 schema drift caught at write time by PostToolUse hook"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, duckdb]
+fs_initial:
+  - { path: CLAUDE.md }
+  - { path: .claude/settings.json, note: "no hooks yet" }
+  - { path: src/ingest.py }
+  - { path: src/transforms/standardize.py }
+  - { path: scripts/validate_contracts.py, note: "the validation suite" }
+  - { path: warehouse.duckdb }
+  - { path: data/raw/yellow_2024-02.parquet }
+  - { path: data/raw/yellow_2024-03.parquet, badge: new }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "claude" }, { regex: "^claude(\\s+-.*)?$" }]
+      hints: ["Start a session in the project root.", "Just `claude`."]
+      placeholder: "claude"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded CLAUDE.md: TLC schema-drift warnings · never load a full Parquet · timezone America/New_York",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "B1's lab manual briefs the agent every session. It warns about drift — but a warning is advice, not a law.",
+          tone: note,
+        }
+
+  - id: ingest-march
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["ingest", "load", "append"], ["march", "2024-03", "03"]] } }]
+      hints:
+        [
+          "Ask the agent to ingest the new March file.",
+          "e.g. 'Ingest data/raw/yellow_2024-03.parquet into trips_raw.'",
+        ]
+      placeholder: "Ingest data/raw/yellow_2024-03.parquet into trips_raw"
+    frames:
+      - { type: agent_text, text: "Running the standard ingestion for 2024-03.", typing: 45 }
+      - { type: tool_call, text: "Bash(python src/ingest.py --month 2024-03)" }
+      - {
+          type: tool_result,
+          text: "Ingested yellow_2024-03: 3,512,418 rows → trips_raw. Exit 0.",
+          delay_ms: 900,
+        }
+      - { type: success, text: "March loaded. No errors." }
+    fs_effects: [{ op: modify, path: warehouse.duckdb, badge: "+3.5M rows" }]
+    callouts:
+      - { anchor: "frame:4", text: "Green run, zero errors. Hold that thought.", tone: warn }
+
+  - id: null-audit
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["null", "missing", "nan"], ["airport_fee", "airport"]] } }]
+      hints: ["Something is off. Compare airport_fee nulls in March vs February."]
+      placeholder: "What fraction of airport_fee is null in March vs February?"
+    frames:
+      - {
+          type: tool_call,
+          text: 'Bash(duckdb warehouse.duckdb -c "SELECT month, avg(airport_fee IS NULL)…")',
+          lang_sensitive: true,
+          text_r: 'Bash(Rscript -e ''dbGetQuery(con, "SELECT month, avg(airport_fee IS NULL)…")'')',
+        }
+      - { type: tool_result, text: "2024-02: 0.2% null   |   2024-03: 100.0% null", delay_ms: 700 }
+      - {
+          type: agent_text,
+          text: "Every March row has airport_fee = NULL. The ingest reported success, but the column never arrived — the JFK and LGA signal silently vanished from the panel.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/100.0% null/",
+          text: "Silent corruption: nothing crashes; the elasticity estimates quietly lose the airport zones.",
+          tone: warn,
+        }
+
+  - id: add-hook
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              {
+                require:
+                  [["hook"], ["posttooluse", "post-tool", "after"], ["validate", "contract", "check"]],
+              },
+          },
+        ]
+      hints:
+        [
+          "Make validation a law: a PostToolUse hook that runs the contract suite after warehouse writes, and blocks on failure.",
+        ]
+      placeholder: "Add a PostToolUse hook running scripts/validate_contracts.py after warehouse writes; block on failure"
+    frames:
+      - { type: agent_text, text: "Adding a PostToolUse hook to .claude/settings.json.", typing: 45 }
+      - {
+          type: file_diff,
+          text: "+ \"hooks\": {\n+   \"PostToolUse\": [{\n+     \"matcher\": \"Bash\",\n+     \"hooks\": [{\"type\": \"command\",\n+       \"command\": \"python scripts/validate_contracts.py --on-write\"}]\n+   }]\n+ }",
+        }
+      - type: approval
+        text: "Apply edit to .claude/settings.json? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - {
+                  type: agent_text,
+                  text: "Understood — leaving settings untouched. Without the hook, validation only runs when someone remembers.",
+                }
+            rejoin: add-hook
+      - { type: success, text: "Hook installed. The contract suite now runs after every warehouse write." }
+    fs_effects: [{ op: modify, path: .claude/settings.json, badge: "hooks" }]
+    callouts:
+      - {
+          anchor: "line:/PostToolUse/",
+          text: "Fires AFTER the tool runs — it inspects what just happened.",
+          tone: note,
+        }
+      - {
+          anchor: "line:/validate_contracts/",
+          text: "The hook's payload is your own validation suite — exit code 2 means 'block and tell the agent'.",
+          tone: note,
+        }
+
+  - id: rerun-march
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              { require: [["re-run", "rerun", "ingest", "again", "redo"], ["march", "2024-03", "03"]] },
+          },
+        ]
+      hints: ["Re-run the March ingestion — same command, new law."]
+      placeholder: "Re-run the March ingestion"
+    predict:
+      question: "The pipeline will fill airport_fee with NULLs again. What does the hook do?"
+      options:
+        - { id: a, text: "Prints a warning; the write stands" }
+        - {
+            id: b,
+            text: "Blocks the result and feeds the failure back to the agent",
+            correct: true,
+            note: "Exit code 2 = blocking verdict. The agent sees exactly what the hook saw — that feedback loop is the whole point.",
+          }
+        - {
+            id: c,
+            text: "Silently fixes the column rename itself",
+            note: "Hooks judge; they don't repair. Diagnosis and repair stay with the agent, under your approval.",
+          }
+    frames:
+      - { type: tool_call, text: "Bash(python src/ingest.py --month 2024-03 --replace)" }
+      - { type: tool_result, text: "Ingested yellow_2024-03: 3,512,418 rows. Exit 0.", delay_ms: 600 }
+      - {
+          type: hook_event,
+          text: "PostToolUse:Bash → validate_contracts.py\nFAILED trips_raw [2024-03]: expected column 'airport_fee' (float64) — found 'Airport_Fee' (object)\nexit 2 → BLOCKING. stderr returned to agent.",
+          delay_ms: 500,
+        }
+      - {
+          type: agent_text,
+          text: "The contract hook rejected the write: TLC renamed airport_fee to Airport_Fee in the 2024-03 file and the dtype flipped — documented TLC schema drift. I'll add the rename to the standardization map and re-ingest.",
+          typing: 45,
+        }
+      - {
+          type: file_diff,
+          text: "src/transforms/standardize.py\n+ RENAMES[\"2024-03\"] = {\"Airport_Fee\": \"airport_fee\"}  # TLC drift, caught by hook",
+          lang_sensitive: true,
+          text_r: "R/standardize.R\n+ renames[[\"2024-03\"]] <- c(Airport_Fee = \"airport_fee\")  # TLC drift, caught by hook",
+        }
+      - type: approval
+        text: "Apply edit to src/transforms/standardize.py? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Without the rename map, every re-run hits the same block." }
+            rejoin: rerun-march
+      - { type: tool_call, text: "Bash(python src/ingest.py --month 2024-03 --replace)" }
+      - {
+          type: hook_event,
+          text: "PostToolUse:Bash → validate_contracts.py\nPASS trips_raw [2024-03]: 18/18 contracts. Row delta +3.51M (within bounds).",
+          delay_ms: 700,
+        }
+      - { type: success, text: "March ingested under contract. airport_fee null rate: 0.2%." }
+    fs_effects:
+      - { op: modify, path: src/transforms/standardize.py, badge: "rename map" }
+      - { op: modify, path: warehouse.duckdb }
+    callouts:
+      - {
+          anchor: "line:/BLOCKING/",
+          text: "The course's central distinction: prompted behavior can be ignored under pressure; enforced behavior cannot.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/returned to agent/",
+          text: "The hook's stderr becomes agent context — the QA gate and the engineer talk to each other.",
+          tone: note,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "write up", "document", "incident"]] } }]
+      hints: ["Close the loop the way a real lab would: write the incident up in journal/."]
+      placeholder: "Write the incident up in journal/2024-03-drift.md"
+    frames:
+      - { type: tool_call, text: "Write(journal/2024-03-drift.md)" }
+      - {
+          type: tool_result,
+          text: "Created: cause = TLC column rename; detection = PostToolUse contract hook; time-to-detection = 1 run (~20s); human action = approved rename-map edit.",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. Before the hook, this class of bug surfaced at the adviser meeting. Now it cannot reach the warehouse.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/2024-03-drift.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the data manager is absorbed — permanent vigilance replaced by a 9-line config block. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "Enforced, not promised — C2's whole argument.", markComplete: true }

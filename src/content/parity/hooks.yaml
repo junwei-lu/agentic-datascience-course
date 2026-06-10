@@ -1,0 +1,10 @@
+# Parity-matrix row: hooks (Tier 1 — parity feature).
+feature: hooks
+tier: 1
+owner: null
+cc: "`hooks` block in settings.json — PreToolUse, PostToolUse, SessionStart, SubagentStop, Stop, …"
+cx: "hooks.json or `[hooks]` in config.toml (stable v0.124+) — same event vocabulary"
+date: "2026-06"
+notes: "Both tools have stable hooks; CC adds agent-based judgment gates."
+watchThisSpace: "Codex hook events still gaining parity with CC's full list — recheck quarterly."
+lessons: [C2]

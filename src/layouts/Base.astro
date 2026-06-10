@@ -1,6 +1,10 @@
 ---
+import { getCollection } from 'astro:content';
+
 import '../styles/global.css';
 import { withBase } from '../lib/paths';
+import CommandPalette from '../components/nav/CommandPalette';
+import type { PageItem } from '../components/nav/CommandPalette';
 
 // ?url imports give us the hashed, base-path-safe asset URLs for preloads.
 import ebGaramondRegularUrl from '../assets/fonts/EBGaramond-Regular.woff2?url';
@@ -13,6 +17,47 @@ interface Props {
 }
 
 const { title, description } = Astro.props;
+
+// Command-palette route list (design/03 §Navigation): built at render from
+// the lessons/units collections — the palette's static Pages group works
+// with no Pagefind at all (the dev / import-failure fallback).
+const published = <T extends { data: { draft: boolean } }>(entry: T) =>
+  import.meta.env.PROD ? !entry.data.draft : true;
+
+const paletteLessons = (await getCollection('lessons', published)).sort((a, b) =>
+  `${a.data.unit}${a.data.lesson}`.localeCompare(`${b.data.unit}${b.data.lesson}`),
+);
+const paletteUnits = (await getCollection('units', published)).sort((a, b) =>
+  a.data.unit.localeCompare(b.data.unit),
+);
+
+const palettePages: PageItem[] = [
+  { kind: 'meta', title: 'The Map — home', href: withBase('/') },
+  ...paletteUnits.map(
+    (u): PageItem => ({
+      kind: 'unit',
+      code: `Unit ${u.data.unit.toUpperCase()}`,
+      title: u.data.title,
+      unit: u.data.unit,
+      href: withBase(`/units/${u.data.unit}/`),
+    }),
+  ),
+  ...paletteLessons.map(
+    (l): PageItem => ({
+      kind: 'lesson',
+      code: l.data.lesson,
+      title: l.data.title,
+      unit: l.data.unit,
+      level: l.data.level,
+      features: l.data.features,
+      scenarioIds: l.data.scenarioIds,
+      href: withBase(`/units/${l.data.unit}/${l.data.lesson.toLowerCase()}/`),
+    }),
+  ),
+  { kind: 'meta', title: 'Playground — the free-type Field Terminal', href: withBase('/playground/') },
+  { kind: 'meta', title: 'Field Journal', href: withBase('/journal/') },
+  { kind: 'meta', title: 'Feature-parity matrix', href: withBase('/parity-matrix/') },
+];
 ---
 
 <!doctype html>
@@ -65,9 +110,25 @@ const { title, description } = Astro.props;
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+    <!-- Base top strip: the visible, keyboard-discoverable palette trigger
+         (the mobile path — Cmd/Ctrl+K is the desktop shortcut). -->
+    <header class="base-strip" data-pagefind-ignore>
+      <button
+        type="button"
+        class="search-button"
+        data-palette-open
+        aria-label="Search and commands"
+        aria-keyshortcuts="Meta+K Control+K"
+      >
+        <span aria-hidden="true">⌕</span> Search <kbd aria-hidden="true">⌘K</kbd>
+      </button>
+    </header>
     <main id="main">
       <slot />
     </main>
+    <!-- Cmd+K command palette (design/03 §Navigation): one island per page,
+         hydrated at idle; Pagefind chunks lazy-load on first open. -->
+    <CommandPalette client:idle pages={palettePages} dev={import.meta.env.DEV} />
     <!--
       Site-wide delegated tab/radiogroup listener (~1KB min+gz) — drives every
       [data-tabbar] bar (Instrument Plate + Mechanics tabs) via the global
@@ -78,3 +139,40 @@ const { title, description } = Astro.props;
     </script>
   </body>
 </html>
+
+<style>
+  /* Base top strip: slim paper band, search trigger right (design/03 §Nav). */
+  .base-strip {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 6px 16px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .search-button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--ink-hairline);
+    background: none;
+    padding: 3px 10px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .search-button:hover {
+    color: var(--rubric);
+    border-color: var(--ink-700);
+  }
+  .search-button kbd {
+    font-family: inherit;
+    font-size: 11px;
+    border: 1px solid var(--ink-hairline);
+    padding: 0 5px;
+  }
+</style>

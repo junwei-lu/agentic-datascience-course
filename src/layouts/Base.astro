@@ -47,38 +47,18 @@ const { title, description } = Astro.props;
       crossorigin
     />
     <!--
-      No-flash preference init (~300B, must run synchronously pre-paint).
-      Priority: valid ?tool=/?lang= URL param (deep links win, and are
-      persisted) → localStorage (PLAIN strings, same codec as
-      src/lib/store.ts) → defaults cc/py. With JS off this never runs and
-      variants.css's html:not([data-tool]) rules show all variants stacked.
+      No-flash preference init (~0.37KB, runs synchronously pre-paint;
+      is:inline scripts ship verbatim, hence the hand-minified body).
+      Per key ('ads:tool' → ?tool=, 'ads:lang' → ?lang=): valid URL param
+      wins and is persisted → else localStorage (PLAIN strings, same codec
+      as src/lib/store.ts) → else defaults cc/py. With JS off this never
+      runs and variants.css html:not([data-tool]) shows all variants
+      stacked under headings.
     -->
     <script is:inline>
-      (function () {
-        var d = document.documentElement,
-          q = new URLSearchParams(location.search),
-          s = null;
-        try {
-          s = localStorage;
-        } catch (e) {
-          /* storage unavailable — URL param or default still applies */
-        }
-        function p(key, ok, fallback) {
-          var v = q.get(key.slice(4)); // 'ads:tool' → 'tool'
-          if (ok.indexOf(v) >= 0) {
-            if (s) {
-              try {
-                s.setItem(key, v);
-              } catch (e) {}
-            }
-            return v;
-          }
-          v = s && s.getItem(key);
-          return ok.indexOf(v) >= 0 ? v : fallback;
-        }
-        d.dataset.tool = p('ads:tool', ['cc', 'cx'], 'cc');
-        d.dataset.lang = p('ads:lang', ['py', 'r'], 'py');
-      })();
+      (function(){var d=document.documentElement,q=new URLSearchParams(location.search),s=null;try{s=localStorage}catch(e){}
+      function p(k,a,f){var v=q.get(k.slice(4));if(a.indexOf(v)>=0){if(s)try{s.setItem(k,v)}catch(e){}return v}v=s&&s.getItem(k);return a.indexOf(v)>=0?v:f}
+      d.dataset.tool=p('ads:tool',['cc','cx'],'cc');d.dataset.lang=p('ads:lang',['py','r'],'py')})();
     </script>
     <!-- Per-page head extras (e.g. KaTeX CSS on math lessons). -->
     <slot name="head" />

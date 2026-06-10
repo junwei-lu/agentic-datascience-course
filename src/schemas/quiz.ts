@@ -14,7 +14,8 @@ const optionSchema = z
   .object({
     id: z.string(),
     text_md: z.string(),
-    feedback_md: z.string().optional(),
+    // Required by policy (design/04): "every option carries feedback".
+    feedback_md: z.string(),
   })
   .strict();
 

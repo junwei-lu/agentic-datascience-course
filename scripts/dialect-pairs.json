@@ -15,6 +15,41 @@
       "concept": "skill invocation",
       "cc": "(^|[\\s\"'`(])\\/[a-z][a-z0-9-]+(?=$|[\\s\"'`).,:;!?])",
       "cx": "(^|[\\s\"'`(])\\$[a-z][a-z0-9-]+(?=$|[\\s\"'`).,:;!?])"
+    },
+    {
+      "concept": "skill path",
+      "cc": "\\.claude\\/skills\\/",
+      "cx": "\\.agents\\/skills\\/"
+    },
+    {
+      "concept": "hooks config location",
+      "cc": "\\.claude\\/settings\\.json\\b",
+      "cx": "\\bhooks\\.json\\b|\\[hooks\\]"
+    },
+    {
+      "concept": "subagent definition",
+      "cc": "\\.claude\\/agents\\/",
+      "cx": "\\.codex\\/agents\\/"
+    },
+    {
+      "concept": "MCP registration",
+      "cc": "\\.mcp\\.json\\b|\\bclaude mcp add\\b",
+      "cx": "\\[mcp_servers\\]|\\bcodex mcp add\\b"
+    },
+    {
+      "concept": "headless run",
+      "cc": "\\bclaude\\s+-p\\b",
+      "cx": "\\bcodex exec\\b"
+    },
+    {
+      "concept": "CI integration",
+      "cc": "\\bclaude-code-action\\b",
+      "cx": "(^|[\\s\"'`(])@codex\\b"
+    },
+    {
+      "concept": "path-scoped rules",
+      "cc": "\\.claude\\/rules\\/",
+      "cx": "\\bAGENTS\\.override\\.md\\b"
     }
   ]
 }

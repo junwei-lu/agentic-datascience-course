@@ -32,14 +32,20 @@ const tabsOf = (bar: HTMLElement): HTMLElement[] =>
 
 let live: HTMLElement | undefined;
 
-function announce({ tool, lang }: PrefDetail): void {
+/** The live region must exist (empty) before the first announcement —
+ *  screen readers only monitor regions present at load time. */
+function ensureLiveRegion(): HTMLElement {
   if (!live) {
     live = document.createElement('div');
     live.setAttribute('aria-live', 'polite');
     live.className = 'sr-only-announcer';
     document.body.appendChild(live);
   }
-  live.textContent = `Showing ${TOOL_LABELS[tool]} with ${LANG_LABELS[lang]}`;
+  return live;
+}
+
+function announce({ tool, lang }: PrefDetail): void {
+  ensureLiveRegion().textContent = `Showing ${TOOL_LABELS[tool]} with ${LANG_LABELS[lang]}`;
 }
 
 /* ── bar state sync (aria-selected / aria-checked + roving tabindex) ──── */
@@ -121,3 +127,4 @@ window.addEventListener('ads:pref', (e) => {
 
 wirePanels();
 syncBars();
+ensureLiveRegion(); // present-but-empty at load so SRs monitor it

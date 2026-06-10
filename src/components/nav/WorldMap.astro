@@ -1,0 +1,343 @@
+---
+/**
+ * The overworld map (design/02 §The overworld map; a11y contract in
+ * design/03 §Map). The generated plate (src/assets/atlas/world-map.svg) is
+ * inlined at build and enhanced by lib/map-inline.ts: published landmarks
+ * and lesson stops become REAL `<a>` anchors in route order — the map works
+ * as plain links with JS off, and the itinerary below remains the real nav.
+ *
+ * src/scripts/map.ts layers on: roving tabindex along the route, hover/
+ * focus labels, journal-derived progress states (wax seals, route inking,
+ * gilt "you are here" pulse), and the marginalia popovers. The six
+ * curiosities render after the map as a skippable "Curiosities" group —
+ * buttons open native <dialog> popovers (keyboard-reachable; Escape
+ * closes); with JS off the same lore renders as plain text.
+ *
+ * Uncharted units (no published hub) keep their HIC SVNT DRACONES fog and
+ * never become anchors — incremental shipping is diegetic.
+ */
+import worldMapRaw from '../../assets/atlas/world-map.svg?raw';
+
+import { enhanceWorldMap, type MapLink } from '../../lib/map-inline';
+import { loadRoute } from '../../lib/route-data';
+
+const route = await loadRoute();
+
+const links: MapLink[] = route.flatMap((unit) => [
+  {
+    kind: 'unit' as const,
+    id: unit.unit,
+    href: unit.href,
+    label: `Unit ${unit.unit.toUpperCase()} — ${unit.title}: ${unit.landmark}, ${
+      unit.stops.length
+    } lesson${unit.stops.length === 1 ? '' : 's'}`,
+  },
+  ...unit.stops.map((stop) => ({
+    kind: 'lesson' as const,
+    id: stop.id,
+    href: stop.href,
+    label: `${stop.code} — ${stop.title}, ${stop.level}, about ${stop.duration} minutes`,
+  })),
+]);
+
+const DESC =
+  'Six unit landmarks on a dotted expedition route across the harbor and the city; ' +
+  'the itinerary ledger after the map lists the same sixteen lessons in order.';
+
+let svg = enhanceWorldMap(worldMapRaw, links, DESC);
+
+// The roving-tabindex script and the journal-state script need the lesson
+// requirements on the anchors themselves (data-sc / data-qz; design/03
+// §Stores — completion stays DERIVED, in lib/journal.ts).
+for (const unit of route) {
+  for (const stop of unit.stops) {
+    if (!stop.published) continue;
+    svg = svg.replace(
+      `data-id="${stop.id}"`,
+      `data-id="${stop.id}" data-stop="${stop.id}" data-unit="${unit.unit}" ` +
+        `data-sc="${stop.scenarioIds.join(' ')}" data-qz="${stop.quizId ?? ''}"`,
+    );
+  }
+}
+
+/** The marginalia lore lives in the asset's <title> elements — one source. */
+const curiosities = [...worldMapRaw.matchAll(/data-curiosity="([^"]+)"[^>]*><title>([^<]+)<\/title>/g)].map(
+  ([, id, lore]) => ({
+    id,
+    name: id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    lore,
+  }),
+);
+---
+
+<section class="world-map" aria-label="The expedition atlas">
+  <div class="map-frame" set:html={svg} />
+  <p class="map-label" aria-hidden="true" hidden></p>
+
+  <section class="curiosities" aria-labelledby="curiosities-heading">
+    <a class="curio-skip" href="#after-curiosities">Skip the curiosities</a>
+    <h2 id="curiosities-heading" class="curio-heading">Curiosities</h2>
+    <div class="curio-buttons" data-curio-buttons hidden>
+      {
+        curiosities.map((c) => (
+          <button type="button" class="curio-button" data-curio={c.id}>
+            {c.name}
+          </button>
+        ))
+      }
+    </div>
+    <noscript>
+      <ul class="curio-static">
+        {
+          curiosities.map((c) => (
+            <li>
+              <strong>{c.name}.</strong> {c.lore}
+            </li>
+          ))
+        }
+      </ul>
+    </noscript>
+    {
+      curiosities.map((c) => (
+        <dialog class="curio-dialog" id={`curio-dialog-${c.id}`} aria-labelledby={`curio-title-${c.id}`}>
+          <h3 id={`curio-title-${c.id}`} class="curio-title">
+            {c.name}
+          </h3>
+          <p class="curio-lore">{c.lore}</p>
+          <form method="dialog">
+            <button class="curio-close">Close</button>
+          </form>
+        </dialog>
+      ))
+    }
+    <span id="after-curiosities"></span>
+  </section>
+</section>
+
+<script>
+  import '../../scripts/map';
+</script>
+
+<style is:global>
+  /* The SVG arrives via set:html, so its rules are deliberately global,
+     scoped under .world-map. State classes/attrs are set by scripts/map.ts;
+     everything animates transform/opacity/stroke-dashoffset only (Tier M). */
+  .world-map {
+    position: relative;
+  }
+  .world-map .map-frame svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── Anchors (progressive enhancement over real links) ─────────────── */
+  .world-map .map-anchor {
+    cursor: pointer;
+  }
+  .world-map .map-anchor:focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 2px;
+  }
+  .world-map .map-anchor:hover [data-lesson] circle,
+  .world-map .map-anchor:focus-visible [data-lesson] circle,
+  .world-map .map-anchor[data-kind='lesson']:hover circle,
+  .world-map .map-anchor[data-kind='lesson']:focus-visible circle {
+    stroke: var(--rubric);
+  }
+
+  /* ── Progress states (data-state from the journal store) ───────────── */
+  .world-map .map-anchor[data-kind='lesson'][data-state='complete'] circle {
+    fill: var(--gilt);
+  }
+  .world-map .map-anchor[data-kind='lesson'][data-state='current'] circle {
+    stroke: var(--rubric);
+    stroke-width: 2.5;
+  }
+
+  .world-map .map-halo {
+    opacity: 0;
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .world-map .map-anchor[data-state='current'] .map-halo {
+    opacity: 0.3;
+    animation: ads-halo-pulse 2.4s ease-in-out infinite;
+  }
+
+  .world-map .map-seal {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .world-map .map-seal-art {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .world-map .map-anchor[data-state='complete'] .map-seal {
+    opacity: 1;
+  }
+  .world-map .map-anchor[data-state='complete'] .map-seal .map-seal-art {
+    animation: ads-seal-stamp 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Route inking: scripts/map.ts measures the path and sets --len; the
+     dotted survey line re-inks solid behind a completed unit. */
+  .world-map [data-segment].inked {
+    transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes ads-halo-pulse {
+    0%,
+    100% {
+      opacity: 0.18;
+      transform: scale(0.96);
+    }
+    50% {
+      opacity: 0.38;
+      transform: scale(1.04);
+    }
+  }
+  @keyframes ads-seal-stamp {
+    from {
+      opacity: 0;
+      transform: scale(1.2) rotate(3deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(-4deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .world-map .map-anchor[data-state='current'] .map-halo,
+    .world-map .map-anchor[data-state='complete'] .map-seal .map-seal-art {
+      animation: none;
+    }
+    .world-map .map-anchor[data-state='complete'] .map-seal .map-seal-art {
+      transform: rotate(-4deg);
+    }
+    .world-map [data-segment].inked {
+      transition: none;
+    }
+  }
+  /* The manual "reduce flourish" toggle mirrors the media query. */
+  html[data-reduce-flourish] .world-map .map-anchor[data-state='current'] .map-halo,
+  html[data-reduce-flourish] .world-map .map-anchor[data-state='complete'] .map-seal .map-seal-art {
+    animation: none;
+  }
+  html[data-reduce-flourish] .world-map [data-segment].inked {
+    transition: none;
+  }
+
+  /* ── Hover/focus label ─────────────────────────────────────────────── */
+  .world-map .map-label {
+    position: absolute;
+    z-index: 2;
+    margin: 0;
+    padding: 4px 10px;
+    max-width: 32ch;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-700);
+    box-shadow: 2px 2px 0 var(--shadow-umber);
+    font-family: var(--font-display);
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink-900);
+    pointer-events: none;
+  }
+
+  /* ── Curiosities (skippable group; dialog-pattern popovers) ────────── */
+  .world-map .curiosities {
+    padding: 12px 24px 0;
+  }
+  .world-map .curio-skip {
+    display: inline-block;
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .world-map .curio-heading {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 20px;
+    color: var(--ink-700);
+  }
+  .world-map .curio-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .world-map .curio-button {
+    appearance: none;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-hairline);
+    padding: 3px 10px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .world-map .curio-button:hover {
+    color: var(--rubric);
+    border-color: var(--ink-700);
+  }
+  .world-map .curio-static {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    font-family: var(--font-display);
+    font-size: 15px;
+    color: var(--ink-700);
+  }
+  .world-map .curio-dialog {
+    max-width: 44ch;
+    padding: 24px 28px;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-700);
+    box-shadow: 4px 4px 0 var(--shadow-umber);
+    color: var(--ink-900);
+  }
+  .world-map .curio-dialog::backdrop {
+    background: rgba(43, 31, 23, 0.35);
+  }
+  .world-map .curio-title {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 22px;
+  }
+  .world-map .curio-lore {
+    margin: 0 0 16px;
+    font-family: var(--font-display);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .world-map .curio-close {
+    appearance: none;
+    background: none;
+    border: 1px solid var(--ink-700);
+    padding: 4px 14px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .world-map .curio-close:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
+  /* The map's curiosity engravings become pointer hotspots once JS wires
+     them; the buttons above stay the keyboard route. */
+  .world-map [data-curiosity].curio-hot {
+    cursor: pointer;
+  }
+</style>

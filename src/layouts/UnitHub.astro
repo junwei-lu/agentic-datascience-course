@@ -1,0 +1,513 @@
+---
+/**
+ * Unit hub — the full parchment treatment (design/02 §Layout system):
+ * map-detail crop of the landmark (the 96px opener crop, in its vignette
+ * ring) → engraved unit numeral + EB Garamond title → "POSITIONS TO
+ * ABSORB" role seals (from the unit's lessons' `absorbs` frontmatter, with
+ * the canonical outline filling in unshipped stops) → the opener narrative
+ * (units/*.mdx body) with an ink drop cap → the lesson stops as a
+ * mini-route with level marks, durations and milestone tickets → deckle
+ * edge into the first lesson.
+ *
+ * Progress states ride the same `[data-stop]`/`[data-unit-progress]` hooks
+ * as the map and itinerary (scripts/map.ts; journal store only).
+ */
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+
+import Roster from '../components/furniture/Roster.astro';
+import { LEVEL_GLYPHS } from '../lib/course';
+import { loadRoute } from '../lib/route-data';
+import { withBase } from '../lib/paths';
+import Base from './Base.astro';
+
+interface Props {
+  unit: CollectionEntry<'units'>;
+}
+
+const openerFiles = import.meta.glob<string>('../assets/atlas/landmarks/*-96.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const { unit } = Astro.props;
+const { Content } = await render(unit);
+
+const route = await loadRoute();
+const hub = route.find((u) => u.unit === unit.data.unit);
+if (!hub) throw new Error(`UnitHub: unit "${unit.data.unit}" missing from the course outline.`);
+
+const opener = openerFiles[`../assets/atlas/landmarks/${hub.landmarkId.replace(/^lm-/, '')}-96.svg`] ?? '';
+const NUMERALS: Record<string, string> = { a: 'I', b: 'II', c: 'III', d: 'IV', e: 'V', f: 'VI' };
+const numeral = NUMERALS[hub.unit];
+
+const positions = hub.stops
+  .filter((s) => s.absorbs)
+  .map((s) => ({ code: s.code, role: s.absorbs as string }));
+
+const firstLesson = hub.stops.find((s) => s.published) ?? null;
+const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
+---
+
+<Base
+  title={`Unit ${hub.unit.toUpperCase()} — ${unit.data.title}`}
+  description={unit.data.tagline ?? `${unit.data.title}: ${hub.landmark}.`}
+>
+  <article class="unit-hub">
+    <!-- ── The parchment opener ──────────────────────────────────────── -->
+    <header class="hub-opener texture-parchment" data-unit-progress={hub.unit}>
+      <p class="hub-breadcrumb">
+        <a href={withBase('/')}>The map</a>
+        <span aria-hidden="true">·</span>
+        <span aria-current="page">Unit {hub.unit.toUpperCase()}</span>
+        <button class="hub-roster-trigger" type="button" data-roster-trigger>Roster</button>
+      </p>
+
+      <div class="hub-masthead">
+        <span class="hub-crop" aria-hidden="true" set:html={opener} />
+        <div class="hub-titles" data-numeral={numeral}>
+          <p class="hub-kicker">Unit {hub.unit.toUpperCase()} · {hub.landmark}</p>
+          <h1 class="hub-title">{unit.data.title}</h1>
+          {unit.data.tagline && <p class="hub-tagline">{unit.data.tagline}</p>}
+          <p class="hub-meta">
+            {hub.stops.length} lessons · ~{Math.round(totalMinutes / 60 * 10) / 10} h
+            <span class="sr-only" data-status></span>
+          </p>
+        </div>
+      </div>
+
+      {
+        positions.length > 0 && (
+          <section class="hub-positions" aria-labelledby={`positions-h-${hub.unit}`}>
+            <h2 class="positions-h" id={`positions-h-${hub.unit}`}>
+              Positions to absorb
+            </h2>
+            <ul class="positions-list">
+              {positions.map((p) => (
+                <li class="position-chip">
+                  <span class="position-seal" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 28 28" fill="none" focusable="false">
+                      <g fill="var(--wax)">
+                        <circle cx="14" cy="14" r="11" />
+                        <circle cx="4.8" cy="17.3" r="2.5" />
+                        <circle cx="23.3" cy="9.6" r="2.2" />
+                        <circle cx="17.9" cy="24.5" r="1.9" />
+                      </g>
+                      <circle cx="14" cy="14" r="8.3" stroke="var(--parchment-50)" stroke-width="1.05" />
+                      <path
+                        d="M14 8.2l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"
+                        stroke="var(--parchment-50)"
+                        stroke-width="1.75"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span class="position-text">
+                    <span class="position-code">{p.code}</span> {p.role}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <div class="hub-narrative">
+        <Content />
+      </div>
+
+      <!-- ── The mini-route ──────────────────────────────────────────── -->
+      <nav class="hub-route" aria-label={`Unit ${hub.unit.toUpperCase()} lessons`}>
+        <h2 class="route-h">The stops</h2>
+        <ol class="route-stops">
+          {
+            hub.stops.map((stop) => (
+              <li
+                class="route-stop"
+                {...(stop.published
+                  ? {
+                      'data-stop': stop.id,
+                      'data-unit': hub.unit,
+                      'data-sc': stop.scenarioIds.join(' '),
+                      'data-qz': stop.quizId ?? '',
+                    }
+                  : { 'data-unshipped': '' })}
+              >
+                <span class="stop-dot" aria-hidden="true" />
+                <span class="stop-code">{stop.code}</span>
+                <span class="stop-main">
+                  {stop.href ? (
+                    <a class="stop-link" href={stop.href}>
+                      {stop.title}
+                    </a>
+                  ) : (
+                    <span class="stop-link is-prep">
+                      {stop.title} <em class="stop-prep">in preparation</em>
+                    </span>
+                  )}
+                  <span class="stop-meta">
+                    <span class="stop-level">
+                      <span aria-hidden="true">{LEVEL_GLYPHS[stop.level]}</span> {stop.level}
+                    </span>
+                    <span class="stop-duration">~{stop.duration} min</span>
+                    <span class="stop-ticket" data-ticket={stop.code}>
+                      <span class="sr-only">milestone </span>
+                      advances {stop.code}
+                      <span class="stop-punch" aria-hidden="true" />
+                    </span>
+                  </span>
+                </span>
+                <span class="sr-only" data-status />
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+
+      {
+        firstLesson && (
+          <p class="hub-begin">
+            <a class="begin-link" href={firstLesson.href}>
+              Begin at {firstLesson.code} — {firstLesson.title} →
+            </a>
+          </p>
+        )
+      }
+    </header>
+    <div class="deckle-edge" aria-hidden="true"></div>
+  </article>
+
+  <Roster />
+</Base>
+
+<script>
+  import '../scripts/map';
+</script>
+
+<style>
+  .unit-hub {
+    margin: 0;
+  }
+  .hub-opener {
+    background: var(--parchment-100);
+    padding: 28px 24px 0;
+  }
+  .hub-opener > * {
+    max-width: 880px;
+    margin-inline: auto;
+  }
+
+  .hub-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 auto 28px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .hub-breadcrumb a {
+    color: var(--ink-700);
+  }
+  .hub-breadcrumb a:hover {
+    color: var(--rubric);
+  }
+  .hub-roster-trigger {
+    margin-left: auto;
+    appearance: none;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-700);
+    padding: 3px 12px;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: var(--ink-900);
+    cursor: pointer;
+  }
+  .hub-roster-trigger:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
+
+  /* ── Masthead: crop + numeral + title ──────────────────────────────── */
+  .hub-masthead {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .hub-crop {
+    flex: none;
+  }
+  .hub-crop :global(svg) {
+    display: block;
+    width: 128px;
+    height: 128px;
+  }
+  .hub-titles {
+    position: relative;
+    min-width: 0;
+  }
+  /* The engraved numeral: pseudo-element content (decorative watermark,
+     kept out of the DOM text / accessibility tree). */
+  .hub-titles::before {
+    content: attr(data-numeral);
+    position: absolute;
+    right: 0;
+    top: -18px;
+    font-family: var(--font-display);
+    font-size: 96px;
+    line-height: 1;
+    color: var(--ink-900);
+    opacity: 0.08;
+    pointer-events: none;
+  }
+  .hub-kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .hub-title {
+    margin: 6px 0 6px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: clamp(36px, 6vw, 52px);
+    line-height: 1.1;
+    color: var(--ink-900);
+  }
+  .hub-tagline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 16.5px;
+    color: var(--ink-700);
+  }
+  .hub-meta {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    /* ink-700: ink-500 is below AA at this size on parchment-100 */
+    color: var(--ink-700);
+  }
+  @media (max-width: 599px) {
+    .hub-masthead {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+  }
+
+  /* ── Positions to absorb (hiring notice) ───────────────────────────── */
+  .hub-positions {
+    margin-top: 32px;
+    border-block: 1px solid var(--ink-hairline);
+    padding: 14px 0;
+  }
+  .positions-h {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .positions-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .position-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 12px 3px 6px;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-hairline);
+  }
+  .position-seal {
+    display: inline-flex;
+  }
+  .position-text {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .position-code {
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+
+  /* ── Opener narrative with the ink drop cap ────────────────────────── */
+  .hub-narrative {
+    margin-top: 32px;
+    font-family: var(--font-display);
+    font-size: var(--text-vignette);
+    line-height: var(--leading-vignette);
+    color: var(--ink-900);
+  }
+  .hub-narrative :global(p:first-of-type)::first-letter {
+    font-size: 4.6em;
+    float: left;
+    line-height: 0.78;
+    padding: 6px 10px 0 0;
+    color: var(--rubric);
+  }
+
+  /* ── Mini-route ────────────────────────────────────────────────────── */
+  .hub-route {
+    margin-top: 40px;
+  }
+  .route-h {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 24px;
+    color: var(--ink-900);
+  }
+  .route-stops {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border-left: 2px dashed var(--ink-500);
+  }
+  .route-stop {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 0 12px 18px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .route-stop:last-child {
+    border-bottom: none;
+  }
+  .stop-dot {
+    position: absolute;
+    left: -16.5px;
+    top: 19px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-500);
+    background: var(--parchment-100);
+  }
+  .route-stop[data-state='complete'] .stop-dot {
+    background: var(--gilt);
+    border-color: var(--ink-700);
+  }
+  .route-stop[data-state='current'] .stop-dot {
+    border-color: var(--rubric);
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.35);
+  }
+  .route-stop[data-unshipped] .stop-dot {
+    border-style: dotted;
+  }
+  .stop-code {
+    flex: none;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    border: 1px solid var(--ink-700);
+    padding: 0 7px;
+    background: var(--paper-2);
+  }
+  .stop-main {
+    min-width: 0;
+  }
+  .stop-link {
+    font-size: 17px;
+    color: var(--rubric);
+  }
+  .stop-link.is-prep {
+    color: var(--ink-700);
+  }
+  .stop-prep {
+    font-family: var(--font-display);
+    font-size: 14px;
+    color: var(--ink-700);
+    white-space: nowrap;
+  }
+  .stop-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .stop-duration {
+    color: var(--ink-700);
+  }
+  .stop-ticket {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    background: var(--parchment-50);
+    border-block: 1px solid var(--ink-700);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .stop-punch {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px dashed var(--ink-700);
+  }
+  .stop-ticket[data-punched] .stop-punch {
+    border-style: solid;
+    background: var(--paper);
+  }
+
+  .hub-begin {
+    margin-top: 36px;
+    padding-bottom: 44px;
+    text-align: center;
+  }
+  .begin-link {
+    display: inline-block;
+    padding: 10px 24px;
+    border: 3px double var(--ink-700);
+    background: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--rubric);
+  }
+  .begin-link:hover {
+    background: var(--parchment-50);
+  }
+
+  /* Deckle edge into the first lesson (the boundary device). */
+  .unit-hub {
+    border-bottom: 2px solid var(--ink-700);
+  }
+  .deckle-edge {
+    height: 28px;
+    background: linear-gradient(var(--parchment-200), var(--parchment-300));
+    mask-image: url('../assets/atlas/furniture/deckle-edge-bottom.svg');
+    mask-size: 100% 100%;
+    -webkit-mask-image: url('../assets/atlas/furniture/deckle-edge-bottom.svg');
+    -webkit-mask-size: 100% 100%;
+  }
+</style>

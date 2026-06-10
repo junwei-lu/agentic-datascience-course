@@ -2,18 +2,17 @@
 /**
  * /units/<unit>/ (hub) and /units/<unit>/<lesson>/ (lesson) routes.
  *
- * The hub here is a deliberate placeholder — a simple list of the unit's
- * lessons; the real parchment hub (landmark crop, role stamps, mini-route)
- * is A3. Lessons render through LessonPage with prev/next computed from
- * collection order. `draft: true` entries are excluded from paths and nav
- * in production builds (visible in dev).
+ * Hubs render through the UnitHub layout (the full parchment treatment —
+ * landmark crop, positions to absorb, opener narrative, mini-route);
+ * lessons render through LessonPage with prev/next computed from collection
+ * order. `draft: true` entries are excluded from paths and nav in
+ * production builds (visible in dev).
  */
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 
-import Base from '../../layouts/Base.astro';
 import LessonPage from '../../layouts/LessonPage.astro';
-import { withBase } from '../../lib/paths';
+import UnitHub from '../../layouts/UnitHub.astro';
 
 export async function getStaticPaths() {
   const published = <T extends { data: { draft: boolean } }>(entry: T) =>
@@ -29,11 +28,7 @@ export async function getStaticPaths() {
   return [
     ...units.map((unit) => ({
       params: { slug: unit.data.unit },
-      props: {
-        kind: 'unit' as const,
-        unit,
-        lessons: lessons.filter((l) => l.data.unit === unit.data.unit),
-      },
+      props: { kind: 'unit' as const, unit },
     })),
     ...lessons.map((lesson, i) => ({
       params: { slug: `${lesson.data.unit}/${lesson.data.lesson.toLowerCase()}` },
@@ -51,7 +46,6 @@ type Props =
   | {
       kind: 'unit';
       unit: CollectionEntry<'units'>;
-      lessons: CollectionEntry<'lessons'>[];
     }
   | {
       kind: 'lesson';
@@ -61,112 +55,12 @@ type Props =
     };
 
 const props = Astro.props;
-const UnitContent = props.kind === 'unit' ? (await render(props.unit)).Content : null;
 ---
 
 {
   props.kind === 'lesson' ? (
     <LessonPage lesson={props.lesson} prev={props.prev} next={props.next} />
   ) : (
-    <Base
-      title={`Unit ${props.unit.data.unit.toUpperCase()} — ${props.unit.data.title}`}
-      description={props.unit.data.tagline ?? props.unit.data.title}
-    >
-      <div class="unit-hub">
-        <p class="hub-kicker">
-          Unit {props.unit.data.unit.toUpperCase()} · {props.unit.data.landmark}
-        </p>
-        <h1>{props.unit.data.title}</h1>
-        <div class="hub-narrative">{UnitContent && <UnitContent />}</div>
-        <h2>Lessons</h2>
-        <ol class="hub-lessons">
-          {props.lessons.map((lesson) => (
-            <li>
-              <a href={withBase(`/units/${lesson.data.unit}/${lesson.data.lesson.toLowerCase()}/`)}>
-                <span class="lesson-code">{lesson.data.lesson}</span>
-                <span class="lesson-title">{lesson.data.title}</span>
-                <span class="lesson-meta">
-                  {lesson.data.level} · ~{lesson.data.duration} min
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
-        <p class="hub-note">
-          (Placeholder hub — the full parchment treatment arrives at anchor A3.)
-        </p>
-      </div>
-    </Base>
+    <UnitHub unit={props.unit} />
   )
 }
-
-<style>
-  .unit-hub {
-    max-width: 720px;
-    margin-inline: auto;
-    padding: 48px 24px;
-  }
-  .hub-kicker {
-    font-family: var(--font-mono);
-    font-size: var(--text-chip);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ink-700);
-  }
-  h1 {
-    font-family: var(--font-display);
-    font-feature-settings: 'smcp' 1;
-    font-weight: 400;
-    font-size: 44px;
-    margin: 12px 0 20px;
-  }
-  .hub-narrative {
-    font-family: var(--font-display);
-    font-size: var(--text-vignette);
-    line-height: var(--leading-vignette);
-  }
-  h2 {
-    font-family: var(--font-serif);
-    font-size: 24px;
-    margin-top: 40px;
-  }
-  .hub-lessons {
-    list-style: none;
-    margin: 16px 0;
-    padding: 0;
-    border-top: 3px double var(--ink-700);
-  }
-  .hub-lessons a {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 12px;
-    padding: 12px 4px;
-    border-bottom: 1px solid var(--ink-hairline);
-    text-decoration: none;
-    color: var(--ink-900);
-  }
-  .lesson-code {
-    font-family: var(--font-mono);
-    font-weight: 600;
-    font-size: 14px;
-    border: 1px solid var(--ink-700);
-    padding: 1px 8px;
-  }
-  .lesson-title {
-    color: var(--rubric);
-  }
-  .lesson-meta {
-    margin-left: auto;
-    font-family: var(--font-mono);
-    font-size: var(--text-chip);
-    color: var(--ink-500);
-  }
-  .hub-note {
-    margin-top: 28px;
-    font-family: var(--font-display);
-    font-style: italic;
-    color: var(--ink-500);
-    font-size: 15px;
-  }
-</style>

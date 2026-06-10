@@ -1,0 +1,117 @@
+---
+/**
+ * The Ledger — the lesson's table-of-contents overlay (design/02 §Layout:
+ * "Ledger (ToC overlay)" in the top strip; design/03 §Lesson pages). A
+ * native `<dialog>` (Escape closes, focus managed by the platform) listing
+ * the lesson's section anchors in template order — the anchors are the
+ * section components' stable ids, so the list cannot drift from the page.
+ * Following a link closes the overlay (scripts/drawers.ts).
+ */
+interface Props {
+  /** Lesson code for the heading, e.g. "C2". */
+  code: string;
+}
+
+const { code } = Astro.props;
+
+/** The six-section template (+ the slip), in reading order. */
+const SECTIONS: { href: string; label: string; kicker: string }[] = [
+  { href: '#pain', label: 'The Pain', kicker: '§1' },
+  { href: '#why-when', label: 'Why / When', kicker: '§2' },
+  { href: '#mechanics', label: 'Mechanics', kicker: '§3' },
+  { href: '#exercise', label: 'Field Assignment', kicker: '§4' },
+  { href: '#pitfalls', label: 'Pitfalls', kicker: '§5' },
+  { href: '#parity-note', label: 'Parity Note', kicker: '§6' },
+];
+---
+
+<dialog class="ledger-toc" id="ledger-toc" aria-labelledby="ledger-toc-heading">
+  <h2 id="ledger-toc-heading" class="lt-heading">Ledger — {code}</h2>
+  <nav aria-label="Lesson sections">
+    <ol class="lt-list">
+      {
+        SECTIONS.map((s) => (
+          <li class="lt-row">
+            <span class="lt-kicker" aria-hidden="true">
+              {s.kicker}
+            </span>
+            <a class="lt-link" href={s.href}>
+              {s.label}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+  <form method="dialog">
+    <button class="lt-close">Close</button>
+  </form>
+</dialog>
+
+<script>
+  import '../../scripts/drawers';
+</script>
+
+<style>
+  .ledger-toc {
+    min-width: min(340px, 90vw);
+    padding: 24px 28px;
+    border: 1px solid var(--ink-700);
+    background: var(--paper);
+    box-shadow: 4px 4px 0 var(--shadow-umber);
+    color: var(--ink-900);
+  }
+  .ledger-toc::backdrop {
+    background: rgba(43, 31, 23, 0.35);
+  }
+  .lt-heading {
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 3px double var(--ink-700);
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 24px;
+  }
+  .lt-list {
+    list-style: none;
+    margin: 0 0 18px;
+    padding: 0;
+  }
+  .lt-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .lt-kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    color: var(--ink-500);
+  }
+  .lt-link {
+    color: var(--rubric);
+    text-decoration: none;
+    font-size: 16px;
+  }
+  .lt-link:hover {
+    text-decoration: underline;
+  }
+  .lt-close {
+    appearance: none;
+    background: none;
+    border: 1px solid var(--ink-700);
+    padding: 4px 14px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .lt-close:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
+</style>

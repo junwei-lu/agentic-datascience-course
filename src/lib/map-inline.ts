@@ -83,10 +83,18 @@ export function enhanceWorldMap(svg: string, links: readonly MapLink[], describe
   let out = svg;
 
   // Root: aria-describedby → the one-sentence description (design/03 §Map);
-  // role group so the real anchors stay in the accessibility tree.
-  out = out.replace('aria-labelledby="map-title"', `aria-labelledby="map-title" aria-describedby="map-desc"`);
-  out = out.replace(' role="img" ', ' role="group" ');
-  out = out.replace(
+  // role group so the real anchors stay in the accessibility tree. Each
+  // replace must land — a silent no-op here means the generated asset
+  // drifted and the a11y contract quietly broke.
+  const mustReplace = (s: string, find: string | RegExp, sub: string): string => {
+    const next = s.replace(find, sub);
+    if (next === s) throw new Error(`map-inline: root mutation "${find}" found nothing — asset drift?`);
+    return next;
+  };
+  out = mustReplace(out, 'aria-labelledby="map-title"', `aria-labelledby="map-title" aria-describedby="map-desc"`);
+  out = mustReplace(out, ' role="img" ', ' role="group" ');
+  out = mustReplace(
+    out,
     '</title>',
     `</title><desc id="map-desc">${describedBy}</desc>`,
   );
@@ -130,6 +138,26 @@ export function enhanceWorldMap(svg: string, links: readonly MapLink[], describe
     out = out.slice(0, start) + a + out.slice(start, end) + '</a>' + out.slice(end);
     ri += 1;
   }
+
+  // Reading order = route order (design/03 §Map: "real anchors in route
+  // order"). Wrapping alone leaves anchors in SVG *layer* order (stops
+  // paint before landmarks), which is what no-JS/virtual-cursor users get —
+  // so relocate every anchor, in route order, into a waypoints group at the
+  // landmarks layer's paint position. Unshipped engravings stay put.
+  const anchors: string[] = [];
+  for (const link of links) {
+    if (!link.href) continue;
+    const at = out.indexOf(`data-id="${link.id}"`);
+    if (at === -1) throw new Error(`map-inline: anchor for "${link.id}" lost during relocation`);
+    const start = out.lastIndexOf('<a ', at);
+    const end = out.indexOf('</a>', at) + '</a>'.length;
+    anchors.push(out.slice(start, end));
+    out = out.slice(0, start) + out.slice(end);
+  }
+  const lmLayer = out.indexOf('<g id="layer-landmarks"');
+  if (lmLayer === -1) throw new Error('map-inline: layer-landmarks not found');
+  const lmOpen = out.indexOf('>', lmLayer) + 1;
+  out = out.slice(0, lmOpen) + `<g id="layer-waypoints">${anchors.join('')}</g>` + out.slice(lmOpen);
 
   return out;
 }

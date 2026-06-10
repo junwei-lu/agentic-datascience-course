@@ -54,6 +54,20 @@ describe('enhanceWorldMap', () => {
     expect(out).toMatch(/data-id="b2" data-ri="2"[^>]*><g data-lesson="b2"/);
   });
 
+  it('relocates anchors so DOM reading order IS route order (no-JS contract)', () => {
+    // Reading order is what a virtual cursor walks: the source-order
+    // positions of the anchors must follow data-ri, not SVG layer order
+    // (layer-stops paints before layer-landmarks).
+    const positions = LINKS.filter((l) => l.href).map((l) => out.indexOf(`data-id="${l.id}"`));
+    expect(positions.every((p) => p !== -1)).toBe(true);
+    expect([...positions].sort((x, y) => x - y)).toEqual(positions);
+    // All relocated anchors live in the dedicated waypoints group, which
+    // sits at the landmarks layer's paint position.
+    const wp = out.indexOf('<g id="layer-waypoints">');
+    expect(wp).toBeGreaterThan(out.indexOf('<g id="layer-landmarks"'));
+    expect(positions.every((p) => p > wp && p < groupEnd(out, wp))).toBe(true);
+  });
+
   it('leaves unshipped groups as plain engravings', () => {
     expect(out).not.toMatch(/<a [^>]*data-id="a1"/);
     expect(out).not.toMatch(/<a [^>]*data-id="c"/);

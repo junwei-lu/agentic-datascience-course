@@ -63,7 +63,14 @@ const icon = (landmarkId: string): string =>
                       'data-sc': stop.scenarioIds.join(' '),
                       'data-qz': stop.quizId ?? '',
                     }
-                  : { 'data-unshipped': '' })}
+                  : {
+                      // Unshipped stops still enter the progress fold (a
+                      // unit must not seal while lessons are unreleased) —
+                      // data-unshipped keeps them out of paint/current.
+                      'data-stop': stop.id,
+                      'data-unit': unit.unit,
+                      'data-unshipped': '',
+                    })}
               >
                 <span class="it-dot" aria-hidden="true" />
                 <span class="it-code">{stop.code}</span>
@@ -79,7 +86,11 @@ const icon = (landmarkId: string): string =>
                 <span class="it-level">
                   <span aria-hidden="true">{LEVEL_GLYPHS[stop.level]}</span> {stop.level}
                 </span>
-                <span class="it-duration">~{stop.duration} min</span>
+                <span class="it-duration">
+                  {stop.duration >= 90
+                    ? `~${(stop.duration % 60 ? (stop.duration / 60).toFixed(1) : stop.duration / 60)} h`
+                    : `~${stop.duration} min`}
+                </span>
                 <span class="it-ticket" data-ticket={stop.code}>
                   <span class="sr-only">milestone </span>
                   {stop.code}

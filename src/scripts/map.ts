@@ -30,6 +30,8 @@ interface Stop {
   unit: string;
   sc: string[];
   qz: string | null;
+  /** false = released-later lesson: folds into unit progress, never painted. */
+  shipped: boolean;
   els: Element[];
 }
 
@@ -46,10 +48,12 @@ function collectStops(): Stop[] {
         unit: el.getAttribute('data-unit') ?? id.slice(0, 1),
         sc: (el.getAttribute('data-sc') ?? '').split(' ').filter(Boolean),
         qz: el.getAttribute('data-qz') || null,
+        shipped: !el.hasAttribute('data-unshipped'),
         els: [],
       };
       byId.set(id, stop);
     }
+    stop.shipped = stop.shipped || !el.hasAttribute('data-unshipped');
     stop.els.push(el);
   }
   // Lesson codes sort lexically into route order (a1 … f1).
@@ -105,16 +109,22 @@ function apply(): void {
   let currentUnit = '';
   let sawCurrent = false;
   for (const stop of stops) {
-    const done = lessonCompletion(journal, stop.id, {
-      scenarioIds: stop.sc,
-      quizId: stop.qz,
-    }).complete;
-    const state = done ? 'complete' : sawCurrent ? '' : 'current';
-    if (!done && !sawCurrent) {
-      sawCurrent = true;
-      currentUnit = stop.unit;
+    const done =
+      stop.shipped &&
+      lessonCompletion(journal, stop.id, {
+        scenarioIds: stop.sc,
+        quizId: stop.qz,
+      }).complete;
+    // Unshipped stops fold into unit progress (a unit must not seal while
+    // lessons are unreleased) but are never painted or chosen as current.
+    if (stop.shipped) {
+      const state = done ? 'complete' : sawCurrent ? '' : 'current';
+      if (!done && !sawCurrent) {
+        sawCurrent = true;
+        currentUnit = stop.unit;
+      }
+      for (const el of stop.els) paint(el, state);
     }
-    for (const el of stop.els) paint(el, state);
     unitDone.set(stop.unit, (unitDone.get(stop.unit) ?? true) && done);
   }
 

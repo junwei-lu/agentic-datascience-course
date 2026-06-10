@@ -1,0 +1,96 @@
+---
+/**
+ * /journal/ — the Field Journal page (design/02 §Field Journal: the
+ * progress page as the researcher's journal — ruled paper, dated entries,
+ * export/import, one line of privacy copy). The island IS the page
+ * (client:load); this shell provides the route, the header, and the
+ * build-time lesson metadata the derived-completion ledger needs.
+ * The Lab Roster drawer joins this page at A3.
+ */
+import { getCollection } from 'astro:content';
+
+import FieldJournal from '../components/journal/FieldJournal';
+import type { LessonRow } from '../components/journal/FieldJournal';
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+
+const published = <T extends { data: { draft: boolean } }>(entry: T) =>
+  import.meta.env.PROD ? !entry.data.draft : true;
+
+const prompts = await getCollection('journal-prompts');
+const promptFor = new Map(prompts.map((p) => [p.data.lesson, p.data.prompt]));
+
+const lessons: LessonRow[] = (await getCollection('lessons', published))
+  .sort((a, b) => `${a.data.unit}${a.data.lesson}`.localeCompare(`${b.data.unit}${b.data.lesson}`))
+  .map((l) => {
+    const code = l.data.lesson.toLowerCase();
+    return {
+      code,
+      lesson: l.data.lesson,
+      title: l.data.title,
+      unit: l.data.unit,
+      scenarioIds: l.data.scenarioIds,
+      quizId: l.data.quizId,
+      prompt: promptFor.get(code) ?? null,
+      href: withBase(`/units/${l.data.unit}/${code}/`),
+    };
+  });
+---
+
+<Base
+  title="Field Journal"
+  description="Your expedition's running record: incidents, prompt check-offs, notes, observed hours — kept in this browser, exportable as JSON."
+>
+  <div class="journal-page">
+    <header class="journal-header">
+      <p class="journal-kicker">
+        <a href={withBase('/')}>← The map</a>
+      </p>
+      <h1>Field Journal</h1>
+      <p class="journal-lede">
+        The lab's running record. Incidents file themselves from the simulations; prompts check
+        off as you log them; the hours column is yours to measure.
+      </p>
+    </header>
+    <FieldJournal client:load lessons={lessons} />
+  </div>
+</Base>
+
+<style>
+  .journal-page {
+    max-width: 1000px;
+    margin-inline: auto;
+    padding: 40px 24px 96px;
+  }
+  .journal-kicker {
+    margin: 0 0 18px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .journal-kicker a {
+    color: var(--ink-700);
+    text-decoration: none;
+  }
+  .journal-kicker a:hover {
+    color: var(--rubric);
+    text-decoration: underline;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1.15;
+  }
+  .journal-lede {
+    max-width: var(--measure);
+    margin: 0 0 28px;
+    font-family: var(--font-display);
+    font-size: var(--text-vignette);
+    line-height: var(--leading-vignette);
+    color: var(--ink-700);
+  }
+</style>

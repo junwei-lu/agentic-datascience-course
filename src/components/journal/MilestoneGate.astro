@@ -1,0 +1,35 @@
+---
+/**
+ * Build-time wrapper for the milestone-gate island. Authors drop
+ * `<MilestoneGate code="C2" />` inside the lesson's <Exercise> zone (the
+ * component is injected via LessonPage's components map — no imports); the
+ * checklist items come from src/content/milestones/<code>.yaml, the same
+ * file that mirrors `make check-<lesson>`.
+ */
+import { getEntry } from 'astro:content';
+
+import MilestoneGateIsland from './MilestoneGate';
+
+interface Props {
+  /** Milestone code, e.g. "C2" — must resolve in the milestones collection. */
+  code: string;
+}
+
+const { code } = Astro.props;
+
+const entry = await getEntry('milestones', code.toLowerCase());
+if (!entry) {
+  throw new Error(
+    `<MilestoneGate code="${code}" />: no checklist "${code.toLowerCase()}" in src/content/milestones/.`,
+  );
+}
+const { command, feeds, items } = entry.data;
+---
+
+<MilestoneGateIsland
+  client:visible
+  code={entry.data.code}
+  command={command}
+  feeds={feeds}
+  items={items}
+/>

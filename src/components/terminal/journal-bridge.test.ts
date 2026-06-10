@@ -24,7 +24,7 @@ const scenario: ScenarioData = {
     on_complete: [
       { emit: 'scenario.completed' },
       { unlock: 'quiz/c2' },
-      { journal_stub: '2024-03 schema drift caught at write time by PostToolUse hook' },
+      { journal_stub: '2023-02 schema drift caught at write time by PostToolUse hook' },
     ],
   },
   ui: { panes: ['terminal'], free_registry: [] },
@@ -84,7 +84,7 @@ describe('fileScenarioCompletion', () => {
       expect.objectContaining({
         lesson: 'c2',
         kind: 'incident',
-        text: '2024-03 schema drift caught at write time by PostToolUse hook',
+        text: '2023-02 schema drift caught at write time by PostToolUse hook',
       }),
     ]);
   });

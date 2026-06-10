@@ -18,7 +18,7 @@ const fs: FsView[] = [
   { path: '.claude/settings.json', note: 'no hooks yet' },
   { path: 'src/ingest.py' },
   { path: 'data/raw/yellow_2024-02.parquet' },
-  { path: 'warehouse.duckdb', badge: '+3.5M rows' },
+  { path: 'warehouse.duckdb', badge: '+2.9M rows' },
 ];
 
 const core: RegistryPackData = {
@@ -88,11 +88,11 @@ describe('cat_from_fs', () => {
     expect(evalRegistry('cat .claude/settings.json', [core], env())).toBe(
       '── .claude/settings.json ──\nno hooks yet',
     );
-    expect(evalRegistry('cat warehouse.duckdb', [core], env())).toContain('[+3.5M rows]');
+    expect(evalRegistry('cat warehouse.duckdb', [core], env())).toContain('[+2.9M rows]');
   });
   it('misses files that do not (yet) exist', () => {
-    expect(evalRegistry('cat journal/2024-03-drift.md', [core], env())).toBe(
-      'cat: journal/2024-03-drift.md: no such file in this simulation',
+    expect(evalRegistry('cat journal/2023-02-drift.md', [core], env())).toBe(
+      'cat: journal/2023-02-drift.md: no such file in this simulation',
     );
   });
 });

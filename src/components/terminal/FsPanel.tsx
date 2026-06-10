@@ -1,7 +1,7 @@
 /**
  * FsPanel — the Field Terminal's project-tree pane. Renders the DERIVED fs
  * (fs_initial folded with applied fs_effects) so badges update live as
- * steps complete ("+3.5M rows", "hooks", "rename map", "new").
+ * steps complete ("+2.9M rows", "hooks", "rename map", "new").
  */
 import type { FsView } from './registry';
 

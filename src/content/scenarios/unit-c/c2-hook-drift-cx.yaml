@@ -250,7 +250,7 @@ steps:
     callouts:
       - {
           anchor: "frame:3",
-          text: "Roster preview: the data manager is absorbed — permanent vigilance replaced by a 9-line config block. The quiz below is now unlocked.",
+          text: "Roster preview: the data manager is absorbed — permanent vigilance replaced by a 5-line config block. The quiz below is now unlocked.",
           tone: win,
         }
 

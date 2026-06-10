@@ -10,7 +10,9 @@
 # (11.9% of the full 2024-03 file = 426,190 rows), the 2002-12-31 pickup,
 # and the trip spanning 2024-03-10's nonexistent 02:00 hour. messy.csv is
 # the starter kit's 5,000-row sample of 2024-03 with those specimens
-# included; sample counts are scaled from the real full-month rates.
+# included; negative-fare/zero-distance/NULL counts scale from the real
+# full-month rates, while the misdated/zero-second rows are deliberately
+# over-seeded (the real month has only 23) so the cleaning beat catches them.
 schema: tsim/v1
 meta:
   id: a1-quick-win-cc

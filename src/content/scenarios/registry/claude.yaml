@@ -2,22 +2,36 @@
 # §Free-type registry). Session-only — slash commands never answer at the
 # shell prompt. The final regex rule catches unknown slash commands so a
 # typo is an interjection, never a step attempt.
+# Extended for the A2 command tour (issue #18, YAML-only): /model, /rewind,
+# /permissions, /resume.
 id: claude
 context: session
 rules:
   - match: { exact: "/help" }
     output: |-
       Claude Code (simulated) — commands wired in this sandbox:
-        /help      this list
-        /clear     drop the conversation; CLAUDE.md reloads next turn
-        /compact   summarize-and-continue (context hygiene, lesson A2)
-        /cost      session token ledger
-        /hooks     where hooks live
+        /help         this list
+        /model        model + reasoning effort
+        /clear        drop the conversation; instruction files reload next turn
+        /compact      summarize-and-continue (context hygiene, lesson A2)
+        /rewind       checkpoint preview (restore is disabled in this sandbox)
+        /permissions  what may run unasked
+        /resume       pick up an earlier session
+        /cost         session token ledger
+        /hooks        where hooks live
       Shell lookups (ls, cat <file>, pwd) also answer between steps.
+  - match: { exact: "/model" }
+    output: "Model: Fable 5 · reasoning effort: medium. low = cheap bulk passes · high = gnarly joins, slower and costlier. (simulated picker)"
   - match: { exact: "/clear" }
-    output: "Conversation cleared. CLAUDE.md and settings reload on the next turn. (simulated)"
+    output: "Conversation cleared. CLAUDE.md (when present) and settings reload on the next turn. (simulated)"
   - match: { exact: "/compact" }
     output: "Compacted: 14.2k → 3.1k tokens. Summary pinned; the session continues. (simulated)"
+  - match: { exact: "/rewind" }
+    output: "Checkpoints this session: #2 last tool run · #1 session start. Preview only in this sandbox — nothing restores. (simulated)"
+  - match: { exact: "/permissions" }
+    output: "Permission rules: defaults — file writes and shell commands ask first. B3 builds research-grade profiles. (simulated)"
+  - match: { exact: "/resume" }
+    output: "Sessions: 1 (this one). From the shell, `claude --resume` lists past sessions to pick up. (simulated)"
   - match: { exact: "/cost" }
     output: "Session ledger (simulated): 41.3k input · 6.2k output tokens this session."
   - match: { exact: "/hooks" }

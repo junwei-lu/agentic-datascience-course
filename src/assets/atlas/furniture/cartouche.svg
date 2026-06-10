@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 48px | stroke 2.5 primary / 1.5 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="480" height="220" fill="none" stroke-linejoin="round" viewBox="0 0 480 220"><title>Title cartouche frame (empty slot)</title><defs><pattern id="pat-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="m0 7 7-7m-8 1 2-2m5 9 2-2"/></pattern></defs><path fill="var(--parchment-100, #f3ead3)" d="M24 10h432l14 14v172l-14 14H24l-14-14V24z"/><path fill="url(#pat-hatch)" fill-rule="evenodd" d="M24 10h432l14 14v172l-14 14H24l-14-14V24zm6 8h420l12 12v160l-12 12H30l-12-12V30z" opacity=".45"/><path stroke="var(--ink-700, #52402c)" stroke-width="2.5" d="M24 10h432l14 14v172l-14 14H24l-14-14V24z"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.5" d="M30 18h420l12 12v160l-12 12H30l-12-12V30z"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.5" d="M46 32q-14 0-14 14m402-14q14 0 14 14M46 188q-14 0-14-14m402 14q14 0 14 14"/></svg>

@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>E1 — the beacon mechanism: lit without a keeper at the switch.</title><path stroke="var(--ink-700, #52402c)" stroke-width="1.75" d="M7 12a5 5 0 0 0 10 0m-5-8.5q2.2 2.7 0 5.5-2.2-2.8 0-5.5M12 17v2.5m-4 0h8m-7 2h6"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="M4.5 7.5 6.8 9m12.7-1.5L17.2 9"/></svg>

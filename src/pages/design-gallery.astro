@@ -1,0 +1,426 @@
+---
+/**
+ * /design-gallery/ — the Atlas asset kit's QA review surface (issue #24).
+ * Same prod-unlinked pattern as /dev/kitchen-sink/: ships in production
+ * builds, linked from no nav, ignored by Pagefind. Every asset renders at
+ * its target size(s), inlined so the site's tokens re-ink the artwork —
+ * audit at 100% and 200% browser zoom for stroke/weight outliers.
+ */
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+import RoleSeal from '../components/furniture/RoleSeal.astro';
+import MilestoneTicket from '../components/furniture/MilestoneTicket.astro';
+
+import worldMap from '../assets/atlas/world-map.svg?raw';
+import mottle from '../assets/textures/parchment-mottle.webp';
+import tooth from '../assets/textures/paper-tooth.webp';
+
+/* import.meta.glob requires literal options objects (Vite restriction). */
+const landmarkFiles = import.meta.glob<string>('../assets/atlas/landmarks/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const stopFiles = import.meta.glob<string>('../assets/atlas/stops/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const stampFiles = import.meta.glob<string>('../assets/atlas/stamps/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const furnitureFiles = import.meta.glob<string>('../assets/atlas/furniture/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const name = (p: string) => p.split('/').pop()!.replace('.svg', '');
+const entries = (files: Record<string, string>) =>
+  Object.entries(files)
+    .map(([p, svg]) => ({ name: name(p), svg }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+const landmarks = entries(landmarkFiles).filter((e) => !e.name.endsWith('-96'));
+const openers = entries(landmarkFiles).filter((e) => e.name.endsWith('-96'));
+const stops = entries(stopFiles);
+const stamps = entries(stampFiles);
+const furniture = entries(furnitureFiles).filter((e) => !e.name.startsWith('deckle'));
+const deckles = entries(furnitureFiles).filter((e) => e.name.startsWith('deckle'));
+---
+
+<Base
+  title="Design gallery — the Expedition Atlas asset kit"
+  description="QA review surface: every Atlas asset at target size, under the Engraver's Rules."
+>
+  <div class="gallery" data-pagefind-ignore="all">
+    <header>
+      <h1>The Atlas Asset Kit</h1>
+      <p class="lede">
+        Every asset in the kit, at target size, inlined so the site tokens ink it. Review at 100%
+        and 200% zoom.
+      </p>
+      <aside class="rules" aria-label="Engraver's Rules">
+        <h2>Engraver’s Rules — the consistency contract</h2>
+        <ul>
+          <li>
+            <strong>Stroke system:</strong> 1.75px primary on the 24px grid · 2.5px primary on the
+            48px grid · exactly one second weight per grid, the 60% detail stroke (1.05 / 1.5).
+          </li>
+          <li><strong>Butt caps, round joins.</strong> No round caps anywhere.</li>
+          <li>
+            <strong>Shading</strong> only via the three shared patterns —
+            <code>pat-hatch</code>, <code>pat-stipple</code>, <code>pat-contour</code> — identical
+            parameters in every file.
+          </li>
+          <li>
+            <strong>Fills:</strong> parchment tones + at most <em>one</em> accent (gilt, rubric, or
+            wax) per asset. No gradients; no filters except the two texture recipes.
+          </li>
+          <li>
+            <strong>Color via tokens:</strong> every paint is <code>var(--token, #fallback)</code> —
+            assets render standalone and re-ink when inlined.
+          </li>
+          <li>
+            <strong>Provenance:</strong> generated from <code>scripts/atlas/</code> by
+            <code>pnpm build:atlas</code> (SVGO’d, budget-checked); the map’s land is traced from
+            the course’s own taxi-zone shapefile.
+          </li>
+        </ul>
+      </aside>
+    </header>
+
+    <h2>The overworld map <span class="meta">world-map.svg · 1200×1400 · gz ≤120KB</span></h2>
+    <div class="map-frame" set:html={worldMap} />
+
+    <h2>Landmarks <span class="meta">48px icons · 96px opener crops</span></h2>
+    <div class="row wrap">
+      {
+        landmarks.map((l) => (
+          <figure class="cell">
+            <span class="art at-48" set:html={l.svg} />
+            <figcaption>{l.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+    <div class="row wrap">
+      {
+        openers.map((l) => (
+          <figure class="cell">
+            <span class="art at-96" set:html={l.svg} />
+            <figcaption>{l.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <h2>Lesson stops <span class="meta">24px mini-icons (second row at 200%)</span></h2>
+    <div class="row wrap">
+      {
+        stops.map((s) => (
+          <figure class="cell">
+            <span class="art at-24" set:html={s.svg} />
+            <figcaption>{s.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+    <div class="row wrap">
+      {
+        stops.map((s) => (
+          <figure class="cell">
+            <span class="art at-48" set:html={s.svg} />
+            <figcaption>{s.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <h2>Seals &amp; stamps <span class="meta">native size · stamps land at −4° in use</span></h2>
+    <div class="row wrap stamps">
+      {
+        stamps.map((s) => (
+          <figure class="cell">
+            <span class="art native" set:html={s.svg} />
+            <figcaption>{s.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+    <div class="row wrap">
+      <figure class="cell on-parchment tilt">
+        <span class="art native" set:html={stamps.find((s) => s.name === 'passed')?.svg} />
+        <figcaption>in-context settle (−4°)</figcaption>
+      </figure>
+      <figure class="cell">
+        <RoleSeal role="the data manager / QA who never sleeps" />
+        <figcaption>RoleSeal component (real art)</figcaption>
+      </figure>
+      <figure class="cell">
+        <MilestoneTicket code="C2" />
+        <MilestoneTicket code="A1" punched />
+        <figcaption>MilestoneTicket component (die-cut + punch)</figcaption>
+      </figure>
+    </div>
+
+    <h2>Furniture <span class="meta">fleurons 28px · asterism · compass 96px · cartouche</span></h2>
+    <div class="row wrap">
+      {
+        furniture.map((f) => (
+          <figure class="cell">
+            <span
+              class={`art ${
+                f.name === 'cartouche'
+                  ? 'at-cartouche'
+                  : f.name === 'compass-rose'
+                    ? 'at-96'
+                    : f.name === 'asterism'
+                      ? 'native'
+                      : 'at-28'
+              }`}
+              set:html={f.svg}
+            />
+            <figcaption>{f.name}</figcaption>
+          </figure>
+        ))
+      }
+      <figure class="cell">
+        <img src={withBase('/favicon.svg')} alt="Compass-rose favicon" width="32" height="32" />
+        <figcaption>favicon.svg (32px)</figcaption>
+      </figure>
+    </div>
+
+    <h2>Deckle-edge masks <span class="meta">alpha masks, applied from CSS</span></h2>
+    <div class="deckle-demos">
+      {
+        deckles.map((d) => (
+          <figure class="cell deckle-cell">
+            <div class={`deckle-demo ${d.name}`} aria-hidden="true" />
+            <figcaption>{d.name} (masking a parchment strip)</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <h2>Texture tiles <span class="meta">pre-rendered feTurbulence · 2×2+ repeat = seam check</span></h2>
+    <div class="row wrap">
+      <figure class="cell">
+        <div class="tex-swatch" style={`background-image:url(${mottle.src});background-size:256px 256px`}>
+        </div>
+        <figcaption>parchment-mottle.webp — tiled at 50% (seam check)</figcaption>
+      </figure>
+      <figure class="cell">
+        <div
+          class="tex-swatch on-band texture-parchment"
+        >
+          <p>multiplied over parchment-100 — the Pain-band treatment</p>
+        </div>
+        <figcaption>.texture-parchment utility in context</figcaption>
+      </figure>
+      <figure class="cell">
+        <div class="tex-swatch texture-paper" style="background-color: var(--paper)">
+          <p>paper tooth on --paper (≤4.5% darkening)</p>
+        </div>
+        <figcaption>.texture-paper utility in context</figcaption>
+      </figure>
+      <figure class="cell">
+        <div class="tex-swatch" style={`background-image:url(${tooth.src});background-size:128px 128px`}>
+        </div>
+        <figcaption>paper-tooth.webp — tiled at 50% (seam check)</figcaption>
+      </figure>
+    </div>
+
+    <p class="colophon">
+      ⁂ Drawn under the Engraver’s Rules; regenerate with <code>pnpm build:atlas</code>. See
+      <code>docs/assets.md</code> for the inventory and how to add an asset.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .gallery {
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 48px 24px 96px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 44px;
+    margin: 0 0 8px;
+  }
+  .lede {
+    max-width: var(--measure);
+    color: var(--ink-700);
+  }
+  .rules {
+    margin-top: 24px;
+    padding: 18px 22px;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-hairline);
+    border-top: 3px double var(--ink-700);
+    max-width: 860px;
+  }
+  .rules h2 {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 22px;
+  }
+  .rules ul {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 15.5px;
+    line-height: 1.6;
+  }
+  .rules code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--paper-2);
+    padding: 0 4px;
+  }
+  .gallery > h2 {
+    margin: 56px 0 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink-hairline);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .meta {
+    font-weight: 400;
+    color: var(--ink-500);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .map-frame {
+    max-width: 760px;
+    box-shadow: 2px 4px 14px var(--shadow-umber);
+  }
+  .map-frame :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 1400;
+  }
+  .row {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    margin-block: 14px;
+  }
+  .wrap {
+    flex-wrap: wrap;
+  }
+  .cell {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .cell figcaption {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-500);
+  }
+  .art {
+    display: inline-flex;
+  }
+  .art :global(svg) {
+    display: block;
+  }
+  .at-24 :global(svg) {
+    width: 24px;
+    height: 24px;
+  }
+  .at-28 :global(svg) {
+    width: 28px;
+    height: 28px;
+  }
+  .at-48 :global(svg) {
+    width: 48px;
+    height: 48px;
+  }
+  .at-96 :global(svg) {
+    width: 96px;
+    height: 96px;
+  }
+  .at-cartouche :global(svg) {
+    width: 360px;
+    height: 165px;
+  }
+  /* .native cells render at the SVG's intrinsic width/height attributes. */
+  .stamps .cell {
+    padding: 10px;
+  }
+  .on-parchment {
+    background: var(--parchment-100);
+    padding: 18px 26px;
+  }
+  .tilt .art {
+    transform: rotate(-4deg);
+  }
+  .deckle-demos {
+    display: grid;
+    gap: 20px;
+  }
+  .deckle-cell {
+    align-items: stretch;
+  }
+  .deckle-demo {
+    height: 32px;
+    max-width: 860px;
+    background: linear-gradient(var(--parchment-200), var(--parchment-300));
+  }
+  .deckle-demo.deckle-edge-bottom {
+    mask-image: url('../assets/atlas/furniture/deckle-edge-bottom.svg');
+    mask-size: 100% 100%;
+    -webkit-mask-image: url('../assets/atlas/furniture/deckle-edge-bottom.svg');
+    -webkit-mask-size: 100% 100%;
+  }
+  .deckle-demo.deckle-edge-top {
+    mask-image: url('../assets/atlas/furniture/deckle-edge-top.svg');
+    mask-size: 100% 100%;
+    -webkit-mask-image: url('../assets/atlas/furniture/deckle-edge-top.svg');
+    -webkit-mask-size: 100% 100%;
+  }
+  .tex-swatch {
+    width: 280px;
+    height: 200px;
+    border: 1px solid var(--ink-hairline);
+    display: grid;
+    place-items: center;
+    padding: 12px;
+  }
+  .tex-swatch p {
+    font-size: 13.5px;
+    max-width: 24ch;
+    text-align: center;
+    color: var(--ink-700);
+    margin: 0;
+  }
+  .on-band {
+    background-color: var(--parchment-100);
+  }
+  .colophon {
+    margin-top: 64px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--ink-500);
+  }
+  .colophon code {
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 0.85em;
+  }
+</style>

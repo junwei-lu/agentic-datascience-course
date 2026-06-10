@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>F1 — the paper goes to press.</title><path stroke="var(--ink-700, #52402c)" stroke-width="1.75" d="M5.5 20.5V5h13v15.5M5.5 5 7 3.5h10L18.5 5M9 11h6v3.5H9zm-5.5 9.5h17"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="M12 5v6M8.5 8h7m-6 8.5h5v4h-5z"/></svg>

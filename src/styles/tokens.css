@@ -18,6 +18,7 @@
   --parchment-200: #eaddbe; /* inactive tabs, recessed manuscript UI */
   --parchment-300: #e4d4ac; /* map land tone */
   --parchment-400: #c4a875; /* aged edges, vignette feather (decorative only) */
+  --map-park-fill: #c5c49a; /* derived park tone: parchment-300 shifted toward verdigris (#layer-parks only) */
 
   /* ── Inks ──────────────────────────────────────────────────────────── */
   /* Contrast notes are measured on --paper. */

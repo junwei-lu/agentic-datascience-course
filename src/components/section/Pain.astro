@@ -34,11 +34,9 @@
     padding: 48px 24px 0;
     margin-block-end: 48px;
   }
-  /* Texture-ready: the pre-rendered parchment-mottle WebP multiplies in
-     here once the texture tiles ship (banned behind body text >15%). */
-  .texture-parchment {
-    background-image: none;
-  }
+  /* The parchment-mottle texture multiplies in via the global
+     `.texture-parchment` utility (strength baked into the tile, inside the
+     design's caps — see src/styles/global.css). */
   .pain-inner {
     max-width: var(--measure);
     margin-inline: auto;
@@ -64,19 +62,19 @@
     line-height: var(--leading-vignette); /* 1.7 */
     color: var(--ink-900);
   }
-  /* Deckle edge into the handbook: placeholder CSS mask (a gentle torn
-     scallop) until the reusable deckle SVG mask path lands; ends in the
-     ink rule + short parchment→paper fade. */
-  .deckle-edge {
-    height: 26px;
-    margin-top: 32px;
-    background: linear-gradient(var(--parchment-100), var(--parchment-200));
+  /* Deckle edge into the handbook: the real torn-edge mask from the asset
+     kit (furniture/deckle-edge-bottom.svg, alpha mask) over an aged-edge
+     gradient; the band itself closes with the ink rule. */
+  .section-pain {
     border-bottom: 2px solid var(--ink-700);
-    mask-image: radial-gradient(18px 12px at 12px 0, black 70%, transparent 71%);
-    mask-size: 29px 100%;
-    mask-repeat: repeat-x;
-    -webkit-mask-image: radial-gradient(18px 12px at 12px 0, black 70%, transparent 71%);
-    -webkit-mask-size: 29px 100%;
-    -webkit-mask-repeat: repeat-x;
+  }
+  .deckle-edge {
+    height: 28px;
+    margin-top: 32px;
+    background: linear-gradient(var(--parchment-200), var(--parchment-300));
+    mask-image: url('../../assets/atlas/furniture/deckle-edge-bottom.svg');
+    mask-size: 100% 100%;
+    -webkit-mask-image: url('../../assets/atlas/furniture/deckle-edge-bottom.svg');
+    -webkit-mask-size: 100% 100%;
   }
 </style>

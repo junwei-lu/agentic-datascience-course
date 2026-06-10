@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>A2 — the speaking trumpet: say it plainly, the crew repeats it back.</title><path stroke="var(--ink-700, #52402c)" stroke-width="1.75" d="M6.8 15.2 15 5.5l4.6 4-8.6 9.7zm12.8-5.7a3 3 0 0 1-1 4.4"/><g stroke="var(--ink-700, #52402c)" stroke-width="1.05"><circle cx="5.6" cy="17.2" r="1.7"/><path d="m14 16.5 2.5 3m.5-6 3 2.5m-8.5 3.5 1 3"/></g></svg>

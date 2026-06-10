@@ -2,8 +2,9 @@
 /**
  * Milestone chip: a perforated ticket reading "ADVANCES C2" (design/02
  * §Header chips). Visibly punched when the exercise gate completes — the
- * punched state wires up with the journal store (A2); the hole is already
- * in the markup.
+ * punched state wires up with the journal store (A2). This is the CSS
+ * mirror of the kit's canonical ticket art (stamps/milestone-ticket.svg):
+ * die-cut notches on the short edges (alpha mask), double rule, punch hole.
  */
 interface Props {
   /** Milestone code, e.g. "C2". */
@@ -22,27 +23,42 @@ const { code, punched = false } = Astro.props;
 <style>
   .milestone-ticket {
     --ticket-ground: var(--parchment-100);
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 10px;
     margin: 0;
-    padding: 5px 14px;
+    padding: 6px 16px;
     background: var(--ticket-ground);
-    border: 1px solid var(--ink-700);
+    border-block: 1.5px solid var(--ink-700);
     font-family: var(--font-mono);
     font-size: var(--text-chip);
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--ink-900);
-    /* Perforated short edges (placeholder for the real ticket SVG):
-       dashed tear-off rules until the stamp/seal kit lands. */
-    border-left-style: dashed;
-    border-right-style: dashed;
+    /* Die-cut notches on the short edges, as in the canonical SVG. The two
+       radial layers intersect; without mask-composite support the edges
+       simply render square. */
+    mask-image:
+      radial-gradient(circle 3px at 0 50%, transparent 2.6px, #000 3px),
+      radial-gradient(circle 3px at 100% 50%, transparent 2.6px, #000 3px);
+    mask-size: 100% 9.4px;
+    mask-repeat: repeat-y;
+    mask-composite: intersect;
+  }
+  /* Inner detail rule (60% weight of the frame). */
+  .milestone-ticket::before {
+    content: '';
+    position: absolute;
+    inset: 3px 7px;
+    border: 1px solid var(--ink-700);
+    opacity: 0.7;
+    pointer-events: none;
   }
   .punch {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     border: 1px dashed var(--ink-700);
     background: var(--ticket-ground);

@@ -1,0 +1,53 @@
+---
+/**
+ * Terminal-scenario placeholder. The authoring contract puts
+ * `<TerminalScenario id="…" />` between Mechanics and Exercise (design/03
+ * §Authoring pattern), so the components map must resolve it from the first
+ * golden lesson on; the interactive simulator engine (tsim/v1: guided
+ * run-buttons ⇄ type-it, predict frames, approval branching) replaces this
+ * at anchor A4. The scenario id is validated against the scenarios
+ * collection by validate-content.ts via frontmatter `scenarioIds`.
+ */
+interface Props {
+  /** Scenario id from the scenarios collection, e.g. "c2-hook-drift-cc". */
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<section class="scenario-slot" data-scenario={id} id="terminal-scenario">
+  <h2 class="scenario-label">Guided Run</h2>
+  <p class="scenario-note">
+    The terminal for <code>{id}</code> is being rigged — the interactive simulator arrives with
+    the survey instruments at anchor A4.
+  </p>
+</section>
+
+<style>
+  .scenario-slot {
+    max-width: 1000px;
+    margin: 0 auto var(--space-section);
+    padding: 16px 20px;
+    border: 1px solid var(--ink-hairline);
+    background: var(--paper-2);
+    /* Reserve height now to keep CLS at zero when the island lands. */
+    min-height: 120px;
+  }
+  .scenario-label {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 22px;
+  }
+  .scenario-note {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ink-700);
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+  }
+</style>

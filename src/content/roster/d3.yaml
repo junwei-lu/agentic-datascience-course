@@ -1,0 +1,6 @@
+# Lab-roster row for D3 (one row per lesson).
+lesson: d3
+role: "overnight RA"
+feature: "/loop supervision + Goal Mode runs over background estimation"
+humanTime: "one night shift per estimation batch — and the course runs several batches"
+agentTime: "~10 min to write the check or the objective; the night itself belongs to the machine"

@@ -1,9 +1,11 @@
 # Check Your Bearings — C2 checkpoint bank (quiz/v1).
-# Stub exercises four of the eight question types; full bank lands at A2.
+# Policy (design/04): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4);
+# every option carries feedback_md; source_anchor → real C2 heading anchors.
 id: c2
 lesson: "C2"
 pass_threshold: 0.8
 questions:
+  # ── shared #1: the lesson's central distinction ──────────────────────
   - id: c2-q1
     type: mcq
     tool: both
@@ -11,84 +13,94 @@ questions:
     concept_tags: [enforcement-vs-prompting]
     stem_md: "Your instruction file already warns about TLC schema drift. Why did the March ingest still corrupt the panel?"
     options:
-      - {
-          id: a,
-          text_md: "The warning was advice, not a law — nothing mechanically checked the write",
-          feedback_md: "Correct. Prompted behavior can be ignored under pressure; enforced behavior cannot.",
-        }
-      - {
-          id: b,
-          text_md: "The agent never read the instruction file",
-          feedback_md: "It did — the session banner shows it loaded. Reading advice is not enforcing it.",
-        }
-      - {
-          id: c,
-          text_md: "DuckDB silently coerces renamed columns",
-          feedback_md: "No — the column simply never arrived; every row was NULL.",
-        }
+      - id: a
+        text_md: "The warning was advice, not a law — nothing mechanically checked the write"
+        feedback_md: "Correct. Prompted behavior can be ignored under pressure; enforced behavior cannot. That gap is the whole reason hooks exist."
+      - id: b
+        text_md: "The agent never read the instruction file"
+        feedback_md: "It did — the session banner shows it loaded. Reading advice is not enforcing it; the data manager's job is checking, not knowing."
+      - id: c
+        text_md: "DuckDB silently coerces renamed columns"
+        feedback_md: "No coercion happened — the requested column never arrived, so every March row was NULL. The corruption was an absence, which is why nothing crashed."
     answer: [a]
-    explanation_md: "Instructions brief; hooks enforce. C2's whole argument in one line."
+    explanation_md: "Instruction files brief; hooks enforce. Advice versus law — C2's whole argument in one line."
     source_anchor: "/units/c/c2/#why-when"
 
+  # ── shared #2: the lifecycle, in order ───────────────────────────────
   - id: c2-q2
+    type: order
+    tool: both
+    difficulty: core
+    concept_tags: [hooks.events]
+    stem_md: "Put the hook events in the order the system experiences them during the supervised March re-ingest."
+    items:
+      - { id: brief, text_md: "SessionStart prints the data-version hash and row counts into context" }
+      - { id: pre, text_md: "PreToolUse inspects the proposed call and lets the non-raw write proceed" }
+      - { id: run, text_md: "The ingest tool call itself runs (exit 0 — it believes it succeeded)" }
+      - { id: post, text_md: "PostToolUse runs the contract suite against the warehouse" }
+      - { id: verdict, text_md: "Exit 2 blocks the result; the suite's stderr returns to the agent" }
+    answer: [brief, pre, run, post, verdict]
+    explanation_md: "SessionStart fires once at open; PreToolUse can veto a call before it runs; PostToolUse judges what already ran — which is why the ingest's own green exit code saves nothing."
+    source_anchor: "/units/c/c2/#the-hook-model"
+
+  # ── CC dialect: exit codes as verdicts (POE) ─────────────────────────
+  - id: c2-q3
     type: predict_output
     tool: cc
     difficulty: core
     concept_tags: [hooks.exit-codes, enforcement-vs-prompting]
-    stem_md: "This PostToolUse hook script ends with `sys.exit(2)` after printing a failed contract. What does the agent experience?"
+    stem_md: "This PostToolUse hook's script ends with `sys.exit(2)` after printing a failed contract to stderr. What does the agent experience?"
     code_md: |
       ```json
       {"PostToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python scripts/validate_contracts.py"}]}]}
       ```
     options:
-      - {
-          id: a,
-          text_md: "Nothing; exit codes are logged but invisible to the model",
-          feedback_md: "Exit 2 is the blocking verdict; its stderr is injected into the agent's context.",
-        }
-      - {
-          id: b,
-          text_md: "The tool result is blocked and the hook's stderr is fed back to the agent",
-          feedback_md: "Correct — verdict plus evidence. That feedback loop powered the C2 scenario.",
-        }
-      - {
-          id: c,
-          text_md: "The session terminates",
-          feedback_md: "Blocking stops the action, not the session.",
-        }
+      - id: a
+        text_md: "Nothing; exit codes are logged but invisible to the model"
+        feedback_md: "Exit 2 is the blocking verdict, and its stderr is injected into the agent's context — the gate and the engineer talk to each other."
+      - id: b
+        text_md: "The tool result is blocked and the hook's stderr is fed back to the agent"
+        feedback_md: "Correct — verdict plus evidence. The agent reads exactly what the contract suite saw, which is what lets it propose the rename-map fix."
+      - id: c
+        text_md: "The session terminates"
+        feedback_md: "Blocking stops the action, not the session. The agent keeps working — now with the failure report in front of it."
     answer: [b]
-    explanation_md: "Exit 0 = pass, 2 = block-and-report. Blocking gates are how 'please validate' becomes physics."
+    explanation_md: "Exit 0 = pass, exit 2 = block-and-report, other non-zero = advisory. Blocking gates are how 'please validate' becomes physics."
     source_anchor: "/units/c/c2/#blocking-vs-advisory"
 
-  - id: c2-q3
-    type: order
-    tool: both
-    difficulty: core
-    concept_tags: [hooks.lifecycle]
-    stem_md: "Put the C2 incident in the order the system experienced it."
-    items:
-      - { id: write, text_md: "Ingest writes March rows to the warehouse" }
-      - { id: hook, text_md: "PostToolUse hook runs the contract suite" }
-      - { id: block, text_md: "Exit 2 blocks the result; stderr returns to the agent" }
-      - { id: fix, text_md: "Agent proposes the rename-map edit for approval" }
-    answer: [write, hook, block, fix]
-    explanation_md: "PostToolUse fires AFTER the tool runs — it judges what just happened, then reports back."
-
+  # ── CX dialect: which config layer owns hooks ────────────────────────
   - id: c2-q4
-    type: match
-    tool: both
-    difficulty: stretch
-    concept_tags: [dialect.hooks]
-    stem_md: "Match each hook surface to its tool (dialect check)."
-    pairs:
-      - {
-          left_md: "`hooks` block in `settings.json`",
-          right_md: "Claude Code",
-          feedback_md: "CC hooks live in the settings layers.",
-        }
-      - {
-          left_md: "`[hooks]` in `config.toml`",
-          right_md: "Codex",
-          feedback_md: "Codex hooks live in `hooks.json` or `[hooks]` in config.toml (stable v0.124+).",
-        }
-    explanation_md: "Same event vocabulary on both sides (PreToolUse, PostToolUse, …); only the config surface differs."
+    type: config_read
+    tool: cx
+    difficulty: core
+    concept_tags: [hooks.config-layers]
+    stem_md: "Both layers below are in force when you open a session in the repo. What governs warehouse writes during this run? (dialect check)"
+    code_md: |
+      ```toml
+      # ~/.codex/config.toml — user layer
+      [hooks]
+      session_start = [
+        { command = "python ~/notes/brief.py" },
+      ]
+      ```
+
+      ```toml
+      # config.toml — project layer, committed with the repo
+      [hooks]
+      post_tool_use = [
+        { matcher = "shell", command = "python scripts/validate_contracts.py" },
+      ]
+      ```
+    options:
+      - id: a
+        text_md: "The project layer's post_tool_use gate is in force, and the user layer's session_start briefing also runs — layers merge per event"
+        feedback_md: "Correct. Merging is per event, not per file: a repo-shipped gate cannot be silently disabled by a user table that never mentions post_tool_use — and your personal briefing follows you into the repo."
+      - id: b
+        text_md: "The user layer wins wholesale — it declares a [hooks] table, so the project's gate never registers"
+        feedback_md: "That would let any laptop quietly disarm a team's contract gate. Layers merge per event; declaring one event does not claim ownership of the rest."
+      - id: c
+        text_md: "The project layer wins wholesale — inside this repo, the user's session_start briefing is suppressed"
+        feedback_md: "Nothing suppresses the user entry; both run. The pitfall cuts the other way too — the global hook you forgot about follows you into every project."
+    answer: [a]
+    explanation_md: "Know which config layer owns hooks: entries from every layer merge per event and all of them run. Audit the effective table, not the file you happen to have open."
+    source_anchor: "/units/c/c2/#where-hooks-live"

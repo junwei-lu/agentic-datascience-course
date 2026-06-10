@@ -1,0 +1,6 @@
+# Lab-roster row for B2 (one row per lesson).
+lesson: b2
+role: "careful senior who plans before touching data"
+feature: "repo scaffold + pinned environments + read-only Plan mode reconnaissance"
+humanTime: "~1 week at project start (setup, download babysitting, plan review) + the joins redone when structure rots"
+agentTime: "an afternoon — most of it download wall-clock, not attention"

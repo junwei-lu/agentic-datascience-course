@@ -1,6 +1,6 @@
 # Lab-roster row for C2 (one row per lesson).
 lesson: c2
-role: "data manager"
-feature: "PostToolUse contract hooks"
-humanTime: "2 weeks of vigilance per quarter"
-agentTime: "a 9-line config block, ~20s per run"
+role: "data manager / QA who never sleeps"
+feature: "write-time contract hooks (PreToolUse/PostToolUse + the validation suite)"
+humanTime: "permanent vigilance — est. 2 weeks/year of load-checking and release-note reading"
+agentTime: "half a day to install and test the 9-line block; ~20 s per run thereafter"

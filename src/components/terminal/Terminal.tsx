@@ -387,6 +387,8 @@ export default function Terminal({ scenarios, packs, session }: TerminalProps) {
               {state.phase === 'awaiting-predict' && step?.predict && (
                 <PredictSlip
                   key={step.id}
+                  scenarioId={active.meta.id}
+                  stepId={step.id}
                   predict={step.predict}
                   onFile={(optionId) => dispatch({ type: 'ANSWER_PREDICT', optionId })}
                 />
@@ -471,9 +473,13 @@ export default function Terminal({ scenarios, packs, session }: TerminalProps) {
 /* ── predict slip (examination-slip radio UI) ────────────────────────── */
 
 function PredictSlip({
+  scenarioId,
+  stepId,
   predict,
   onFile,
 }: {
+  scenarioId: string;
+  stepId: string;
   predict: NonNullable<ScenarioData['steps'][number]['predict']>;
   onFile: (optionId: string) => void;
 }) {
@@ -485,7 +491,8 @@ function PredictSlip({
         <label key={o.id} className="ft-predict-option">
           <input
             type="radio"
-            name="ft-predict"
+            /* instance-scoped: two scenarios on one page must not share a radio group */
+            name={`ft-predict-${scenarioId}-${stepId}`}
             value={o.id}
             checked={selected === o.id}
             onChange={() => setSelected(o.id)}

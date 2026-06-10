@@ -47,7 +47,9 @@ const packs = (await getCollection('registry'))
   .map((p) => p.data);
 ---
 
-<section class="scenario-slot" data-scenario={id} id="terminal-scenario">
+{/* id is instance-scoped (two scenarios per lesson are planned for D1/D4);
+    data-scenario stays the stable hook for anything that selects by scenario. */}
+<section class="scenario-slot" data-scenario={id} id={`terminal-scenario-${id}`}>
   <h2 class="scenario-label">Guided Run — {primary.data.meta.title}</h2>
   <Terminal client:visible scenarios={{ cc, cx }} packs={packs} session={family} />
   <noscript>

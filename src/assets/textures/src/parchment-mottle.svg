@@ -1,0 +1,20 @@
+<!--!
+  TEXTURE RECIPE - parchment mottle (design/02 SS Space, shape, shadow, texture)
+  feTurbulence fractalNoise baseFrequency 0.012 0.017, octaves 3, stitchTiles
+  - the ONE sanctioned filter source (with paper-tooth); never shipped live.
+  Luminance is baked to [0.88, 1.0] (warm shadows) so a full-strength CSS
+  multiply equals the spec's 0.30-0.35 multiply over parchment tones.
+  Rendered to ../parchment-mottle.webp by `pnpm render:textures`.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <filter id="mottle" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="3" seed="7" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 .2126 .7152 .0722 0 0 0 0 0 0 1"/>
+    <feComponentTransfer>
+      <feFuncR type="linear" slope=".11" intercept=".89"/>
+      <feFuncG type="linear" slope=".12" intercept=".88"/>
+      <feFuncB type="linear" slope=".14" intercept=".86"/>
+    </feComponentTransfer>
+  </filter>
+  <rect width="512" height="512" filter="url(#mottle)"/>
+</svg>

@@ -111,6 +111,27 @@
   max-width: 45ch;
 }
 
+/*
+ * Texture utilities — the two pre-rendered feTurbulence tiles
+ * (src/assets/textures/*.webp; recipes in src/assets/textures/src/,
+ * baked by `pnpm render:textures`). Multiply-blended over the element's
+ * own ground color; strength is baked into the tiles (mottle ≤12% peak
+ * darkening, tooth ≤4.5%) so usage stays inside the design's opacity caps
+ * and the 4% contrast-margin rule. Texture is banned behind code,
+ * terminals, data tables, quiz inputs, diagrams, and math — never apply
+ * these classes there.
+ */
+.texture-parchment {
+  background-image: url('../assets/textures/parchment-mottle.webp');
+  background-size: 512px 512px;
+  background-blend-mode: multiply;
+}
+.texture-paper {
+  background-image: url('../assets/textures/paper-tooth.webp');
+  background-size: 256px 256px;
+  background-blend-mode: multiply;
+}
+
 /* Skip-to-content link: visually hidden until focused. */
 .skip-link {
   position: absolute;

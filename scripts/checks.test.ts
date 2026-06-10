@@ -3,7 +3,15 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { checkSectionOrder, dialectViolations, type DialectPair, type SectionRef } from './checks';
+import {
+  calloutAnchorErrors,
+  checkSectionOrder,
+  dialectViolations,
+  hintLadderWarnings,
+  type DialectPair,
+  type ScenarioStepRef,
+  type SectionRef,
+} from './checks';
 
 const refs = (...names: string[]): SectionRef[] => names.map((name, i) => ({ name, line: i + 1 }));
 
@@ -97,5 +105,92 @@ describe('dialectViolations (02-policy dialect table)', () => {
     // infix $ accessors (R) and uppercase shell vars are not $skill calls
     expect(dialectViolations('cols$column_type in R', 'cc', pairs)).toEqual([]);
     expect(dialectViolations('echo $HOME', 'cc', pairs)).toEqual([]);
+  });
+});
+
+describe('calloutAnchorErrors (authoring §4: anchors resolve at build time)', () => {
+  const step = (over: Partial<ScenarioStepRef> = {}): ScenarioStepRef => ({
+    id: 'add-hook',
+    frames: [
+      { text: 'Adding a PostToolUse hook.' },
+      {
+        text: 'Bash(duckdb … avg(airport_fee IS NULL))',
+        text_r: 'Bash(Rscript … avg(airport_fee IS NULL))',
+        lang_sensitive: true,
+      },
+      { text: 'Hook installed.' },
+    ],
+    callouts: [],
+    ...over,
+  });
+
+  it('accepts in-range frame anchors and matching line anchors', () => {
+    expect(
+      calloutAnchorErrors([
+        step({ callouts: [{ anchor: 'frame:1' }, { anchor: 'frame:3' }, { anchor: 'line:/PostToolUse/' }] }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('fails frame anchors that dangle (0, out of range) with step id + anchor', () => {
+    const errs = calloutAnchorErrors([step({ callouts: [{ anchor: 'frame:0' }, { anchor: 'frame:99' }] })]);
+    expect(errs).toHaveLength(2);
+    expect(errs[0]).toMatch(/step "add-hook" callout anchor "frame:0" dangles/);
+    expect(errs[1]).toMatch(/"frame:99" dangles — the step has 3 main frame\(s\)/);
+  });
+
+  it('fails malformed anchors (the engine would silently drop them)', () => {
+    const errs = calloutAnchorErrors([
+      step({ callouts: [{ anchor: 'frames:1' }, { anchor: 'line:no-slashes' }, { anchor: 'line://' }] }),
+    ]);
+    expect(errs).toHaveLength(3);
+    for (const e of errs) expect(e).toMatch(/is malformed/);
+  });
+
+  it('fails line anchors with invalid regexes', () => {
+    const errs = calloutAnchorErrors([step({ callouts: [{ anchor: 'line:/((/' }] })]);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/"line:\/\(\(\/" has an invalid regex/);
+  });
+
+  it('fails line anchors that match no main frame, naming the resolution', () => {
+    const errs = calloutAnchorErrors([step({ callouts: [{ anchor: 'line:/BLOCKING/' }] })]);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/matches no main frame text in py or r resolution/);
+  });
+
+  it('requires a match in BOTH language resolutions of a lang_sensitive frame', () => {
+    // matches the py text only — text_r replaces it in R mode
+    const pyOnly = calloutAnchorErrors([step({ callouts: [{ anchor: 'line:/duckdb/' }] })]);
+    expect(pyOnly).toHaveLength(1);
+    expect(pyOnly[0]).toMatch(/matches no main frame text in r resolution/);
+    // matches the text_r only
+    const rOnly = calloutAnchorErrors([step({ callouts: [{ anchor: 'line:/Rscript/' }] })]);
+    expect(rOnly).toHaveLength(1);
+    expect(rOnly[0]).toMatch(/matches no main frame text in py resolution/);
+    // matches the shared substring — fine in both
+    expect(calloutAnchorErrors([step({ callouts: [{ anchor: 'line:/airport_fee IS NULL/' }] })])).toEqual([]);
+  });
+
+  it('ignores steps without callouts', () => {
+    expect(calloutAnchorErrors([step({ callouts: undefined })])).toEqual([]);
+  });
+});
+
+describe('hintLadderWarnings (>2 authored hints are never shown)', () => {
+  const withHints = (hints: string[]): ScenarioStepRef => ({
+    id: 'launch',
+    frames: [{ text: 'banner' }],
+    input: { hints },
+  });
+
+  it('accepts 0–2 authored hints', () => {
+    expect(hintLadderWarnings([withHints([]), withHints(['a']), withHints(['a', 'b'])])).toEqual([]);
+  });
+
+  it('warns on a 3rd authored hint with the step id', () => {
+    const warns = hintLadderWarnings([withHints(['a', 'b', 'c'])]);
+    expect(warns).toHaveLength(1);
+    expect(warns[0]).toMatch(/step "launch" authors 3 hints — the ladder uses only the first 2/);
   });
 });

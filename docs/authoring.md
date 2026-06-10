@@ -131,6 +131,12 @@ filename stem, `variant_of` = the base id shared by twins.
   No separate R scenario files.
 - Callout anchors (`frame:<n>`, `line:/regex/`) are resolved at build time by
   the validator — a dangling anchor fails CI, not the user.
+- Anchor resolution: `line:/regex/` lands on the **first** main frame whose
+  language-resolved text matches (`text_r` in R mode — anchor a substring
+  present in both), so anchor a unique substring; branch-detour frames can
+  never carry anchors — anchors index the step's **main** frames only.
+- The hint ladder is nudge → answer shape → ghost-type: at most the first
+  **2** authored hints are shown; a 3rd is ignored (the validator warns).
 - Free-type interjections answer from the **current derived fs state** and
   never consume an attempt.
 - The CX twin reuses the CC beat structure; only dialect frames change

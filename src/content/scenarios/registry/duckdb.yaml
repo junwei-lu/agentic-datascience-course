@@ -1,0 +1,21 @@
+# Free-type registry pack: DuckDB lookups against the simulated warehouse
+# (design/04 §Free-type registry). Ordered: the lesson's own queries are
+# canned first; a generic catch-all keeps unknown SQL gentle.
+id: duckdb
+context: shell
+rules:
+  - match: { keywords: { require: [["duckdb"], ["airport_fee"], ["null", "is null", "missing"]] } }
+    output: |-
+      ┌─────────┬────────────────┐
+      │ month   │ airport_fee ∅  │
+      ├─────────┼────────────────┤
+      │ 2024-02 │ 0.2%           │
+      │ 2024-03 │ 100.0%         │
+      └─────────┴────────────────┘  (simulated)
+  - match: { keywords: { require: [["duckdb"], ["count", "rows"]] } }
+    output: "trips_raw [2024-03]: 3,512,418 rows (simulated count)"
+  - match: { keywords: { require: [["duckdb"], ["show tables", "information_schema", ".tables"]] } }
+    output: "trips_raw · trips_clean · zones · weather_hourly (simulated catalog)"
+  - match: { regex: "^duckdb\\b" }
+    output: "DuckDB (simulated): query accepted, but only the lesson's queries are canned here. The C3 warehouse scenario runs the real ones."
+fallback: "duckdb <db> -c \"<sql>\" is the shape this sandbox understands."

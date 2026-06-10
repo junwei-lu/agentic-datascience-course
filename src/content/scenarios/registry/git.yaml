@@ -1,0 +1,21 @@
+# Free-type registry pack: git lookups in the simulated project repo
+# (design/04 §Free-type registry).
+id: git
+context: shell
+rules:
+  - match: { regex: "^git status\\b" }
+    output: |-
+      On branch main
+      nothing to commit, working tree clean  (simulated)
+  - match: { regex: "^git log\\b" }
+    output: |-
+      a3f21c9 ingest: 2024-03 monthly load
+      8c04b17 contracts: tighten airport_fee dtype check
+      52e9d40 init: weather-mobility scaffold  (simulated)
+  - match: { regex: "^git diff\\b" }
+    output: "(no diff — the working tree is clean in this simulation)"
+  - match: { regex: "^git (branch|worktree list)\\b" }
+    output: "* main  (worktrees arrive in lesson D2)"
+  - match: { regex: "^git\\b" }
+    output: "git (simulated): only status, log, diff, branch are wired in this sandbox."
+fallback: "git status / git log / git diff are wired in this sandbox."

@@ -4,7 +4,7 @@
 id: core
 context: shell
 rules:
-  - match: { exact: "ls" }
+  - match: { regex: "^ls(\\s+-[a-zA-Z]+)*(\\s+\\S+)?$" }
     template: filetree_ls
   - match: { regex: "^cat\\s+\\S+$" }
     template: cat_from_fs

@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 48px | stroke 2.5 primary / 1.5 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): rubric | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="138" height="40" fill="none" stroke-linejoin="round" viewBox="0 0 138 40"><title>Verdict stamp: TRY AGAIN</title><path stroke="var(--rubric, #9e2b25)" stroke-dasharray="57 2 88 3 64 2 31 1.5 70 2.5 47 2 26 4" stroke-width="2.5" d="M2 2h134v36H2z"/><path stroke="var(--rubric, #9e2b25)" stroke-dasharray="83 2 41 1.5 95 3 52 2 76 2.5 38 3.5" stroke-width="1.5" d="M7.5 7.5h123v25H7.5z"/><text x="76" y="24.5" fill="var(--rubric, #9e2b25)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="12.5" font-weight="600" letter-spacing="2.2" text-anchor="middle">TRY AGAIN</text><path stroke="var(--rubric, #9e2b25)" stroke-width="1.5" d="M21 25a6.5 6.5 0 1 1 1.5-7m0-5.5V18H17"/></svg>

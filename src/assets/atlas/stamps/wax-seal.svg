@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 48px | stroke 2.5 primary / 1.5 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): wax | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" fill="none" stroke-linejoin="round" viewBox="0 0 96 96"><title>Wax seal base — the lab’s mark; role emblems land in wave 3.</title><g fill="var(--wax, #a33d2f)"><circle cx="48" cy="48" r="38"/><circle cx="17" cy="59" r="8.5"/><circle cx="79" cy="33" r="7.5"/><circle cx="62" cy="84" r="6.5"/><circle cx="28" cy="19" r="6"/></g><circle cx="48" cy="48" r="28.5" stroke="var(--parchment-50, #fbf6ea)" stroke-width="2.5"/><circle cx="48" cy="48" r="33" stroke="var(--parchment-50, #fbf6ea)" stroke-dasharray="2 3.4" stroke-width="1.5"/><path stroke="var(--parchment-50, #fbf6ea)" stroke-width="2.5" d="m48 31 4.4 12.6L65 48l-12.6 4.4L48 65l-4.4-12.6L31 48l12.6-4.4z"/><circle cx="48" cy="48" r="2.2" fill="var(--parchment-50, #fbf6ea)"/></svg>

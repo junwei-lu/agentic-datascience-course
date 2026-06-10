@@ -1,9 +1,13 @@
 ---
 /**
  * Role chip: a 28px wax seal + ribbon "ABSORBS: THE DATA MANAGER"
- * (design/02 §Header chips). The seal is a simple placeholder SVG until the
- * engraved role-emblem kit lands (asset inventory, wave 3). Renders nothing
- * when the lesson absorbs no role.
+ * (design/02 §Header chips). The seal is the Atlas kit's wax-seal base
+ * (stamps/wax-seal.svg) at 24px-grid weights — an irregular wax blob with
+ * an embossed ring and four-point instrument star; per-role emblems land
+ * in wave 3. Renders nothing when the lesson absorbs no role.
+ *
+ * ENGRAVER'S RULES — grid 24px · stroke 1.75 primary / 1.05 detail ·
+ * butt caps, round joins · accent: wax.
  */
 interface Props {
   /** Frontmatter `absorbs`, e.g. "the data manager / QA who never sleeps". */
@@ -21,15 +25,33 @@ const { role } = Astro.props;
         width="28"
         height="28"
         viewBox="0 0 28 28"
+        fill="none"
         aria-hidden="true"
         focusable="false"
       >
-        <circle cx="14" cy="14" r="13" fill="var(--wax)" />
-        <circle cx="14" cy="14" r="9.5" fill="none" stroke="var(--paper)" stroke-width="1.5" />
-        <path
-          d="M14 8.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"
-          fill="var(--paper)"
+        <g fill="var(--wax)">
+          <circle cx="14" cy="14" r="11" />
+          <circle cx="4.8" cy="17.3" r="2.5" />
+          <circle cx="23.3" cy="9.6" r="2.2" />
+          <circle cx="17.9" cy="24.5" r="1.9" />
+          <circle cx="8.2" cy="5.5" r="1.8" />
+        </g>
+        <circle
+          cx="14"
+          cy="14"
+          r="8.3"
+          fill="none"
+          stroke="var(--parchment-50)"
+          stroke-width="1.05"
         />
+        <path
+          d="M14 8.2l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"
+          fill="none"
+          stroke="var(--parchment-50)"
+          stroke-width="1.75"
+          stroke-linejoin="round"
+        />
+        <circle cx="14" cy="14" r="0.9" fill="var(--parchment-50)" />
       </svg>
       <span class="ribbon">Absorbs: {role}</span>
     </p>

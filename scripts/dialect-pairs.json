@@ -1,0 +1,20 @@
+{
+  "$comment": "Dialect-term lint data (syllabus/02-parallel-coverage-policy §Dialect table). Each pair: a regex for the Claude Code term and one for the Codex term. The CC pattern must never match inside <ToolTab tool=\"cx\"> and vice versa. Patterns are JS regex sources, applied with the 'm' flag, word-boundary style. The skill-invocation patterns match single-segment /name and $name tokens after whitespace/quotes/parens only (multi-segment paths and infix $accessors don't match).",
+  "pairs": [
+    {
+      "concept": "instruction file",
+      "cc": "\\bCLAUDE\\.md\\b",
+      "cx": "\\bAGENTS(\\.override)?\\.md\\b"
+    },
+    {
+      "concept": "settings file",
+      "cc": "\\bsettings\\.json\\b",
+      "cx": "\\bconfig\\.toml\\b"
+    },
+    {
+      "concept": "skill invocation",
+      "cc": "(^|[\\s\"'`(])\\/[a-z][a-z0-9-]+(?=$|[\\s\"'`).,:;!?])",
+      "cx": "(^|[\\s\"'`(])\\$[a-z][a-z0-9-]+(?=$|[\\s\"'`).,:;!?])"
+    }
+  ]
+}

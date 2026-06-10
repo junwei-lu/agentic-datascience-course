@@ -1,0 +1,77 @@
+---
+import '../styles/global.css';
+import { withBase } from '../lib/paths';
+
+// ?url imports give us the hashed, base-path-safe asset URLs for preloads.
+import ebGaramondRegularUrl from '../assets/fonts/EBGaramond-Regular.woff2?url';
+import sourceSerifRomanUrl from '../assets/fonts/SourceSerif4Variable-Roman.woff2?url';
+import plexMonoRegularUrl from '../assets/fonts/IBMPlexMono-Regular.woff2?url';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <!-- Preload the three above-the-fold-critical faces. -->
+    <link
+      rel="preload"
+      href={sourceSerifRomanUrl}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={ebGaramondRegularUrl}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={plexMonoRegularUrl}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!--
+      No-flash preference stub: mirrors persisted tool/lang prefs onto
+      <html data-tool data-lang> before first paint so variant CSS never
+      flashes. STUB — the full version (?tool=/?lang= URL params +
+      persistence) lands at A1 with the Instrument Plate.
+    -->
+    <script is:inline>
+      (function () {
+        var t = null;
+        var l = null;
+        try {
+          t = localStorage.getItem('ads:tool');
+          l = localStorage.getItem('ads:lang');
+        } catch (e) {
+          /* storage unavailable — fall through to defaults */
+        }
+        var d = document.documentElement;
+        d.dataset.tool = t === 'cx' ? 'cx' : 'cc';
+        d.dataset.lang = l === 'r' ? 'r' : 'py';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <main id="main">
+      <slot />
+    </main>
+  </body>
+</html>

@@ -1,0 +1,131 @@
+/*
+ * Global stylesheet: tokens → fonts → Tailwind 4 → theme bridge → base.
+ * tokens.css is imported first so every layer below consumes semantic
+ * custom properties only.
+ */
+@import './tokens.css';
+@import './fonts.css';
+@import 'tailwindcss';
+
+/*
+ * Tailwind 4 theme bridge.
+ *
+ * `@theme inline` maps the semantic tokens onto Tailwind names so
+ * utilities like `bg-paper`, `text-ink-900`, `border-cc-ink` generate
+ * (inline = utilities resolve the var() reference, keeping tokens.css as
+ * the single source of truth).
+ *
+ * The entire default palette is wiped first (`--color-*: initial`):
+ * NO cool grays anywhere — the anti-similarity audit requires zero
+ * cool-gray hex; the only sanctioned blues are --py-ink and --info.
+ * Default radii are wiped too: paper furniture is radius 0 by default;
+ * the only sanctioned radii are 4px inputs and 8px code cards
+ * (`rounded-input`, `rounded-code`) plus circles for seals.
+ */
+@theme inline {
+  --color-*: initial;
+
+  /* Grounds */
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-terminal: var(--paper-terminal);
+  --color-parchment-50: var(--parchment-50);
+  --color-parchment-100: var(--parchment-100);
+  --color-parchment-200: var(--parchment-200);
+  --color-parchment-300: var(--parchment-300);
+  --color-parchment-400: var(--parchment-400);
+
+  /* Inks */
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-ink-500: var(--ink-500);
+  --color-rubric: var(--rubric);
+  --color-wax: var(--wax);
+  --color-gilt: var(--gilt);
+
+  /* House inks */
+  --color-cc-ink: var(--cc-ink);
+  --color-cc-ink-deep: var(--cc-ink-deep);
+  --color-cc-wash: var(--cc-wash);
+  --color-cx-ink: var(--cx-ink);
+  --color-cx-ink-deep: var(--cx-ink-deep);
+  --color-cx-wash: var(--cx-wash);
+  --color-py-ink: var(--py-ink);
+  --color-py-ink-deep: var(--py-ink-deep);
+  --color-py-wash: var(--py-wash);
+  --color-r-ink: var(--r-ink);
+  --color-r-ink-deep: var(--r-ink-deep);
+  --color-r-wash: var(--r-wash);
+
+  /* Status */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  /* Hairlines (1px rules at 25% ink) */
+  --color-ink-hairline: var(--ink-hairline);
+
+  /* Type families (font-display / font-serif / font-mono utilities) */
+  --font-display: 'EB Garamond', 'EB Garamond Fallback', Georgia, serif;
+  --font-serif: 'Source Serif 4', 'Source Serif 4 Fallback', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Mono Fallback', Menlo, monospace;
+
+  /* Radii: 0 default (paper), 4 inputs, 8 code cards, full for seals */
+  --radius-*: initial;
+  --radius-input: var(--radius-input);
+  --radius-code: var(--radius-code);
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-body); /* 17px */
+    line-height: var(--leading-body); /* 1.65 */
+    background: var(--paper);
+    color: var(--ink-900);
+  }
+
+  /* Focus: 2px rubric outline + 2px paper offset (design/02 §A11y). */
+  :focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--parchment-200);
+  }
+}
+
+/* Measure helpers: body measure is 65ch. */
+@utility measure {
+  max-width: var(--measure);
+}
+@utility measure-narrow {
+  max-width: 45ch;
+}
+
+/* Skip-to-content link: visually hidden until focused. */
+.skip-link {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  padding: 8px 16px;
+  background: var(--paper);
+  color: var(--rubric);
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--ink-hairline);
+  transform: translateY(-150%);
+}
+.skip-link:focus-visible {
+  transform: none;
+}

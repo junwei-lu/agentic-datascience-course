@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck (astro check + tsc)
+        run: pnpm check
+
+      - name: Validate content
+        run: pnpm validate:content
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build (astro build + pagefind)
+        run: pnpm build
+
+      - name: Lint base paths in dist
+        run: pnpm lint:base
+
+      - name: Link check (linkinator over astro preview)
+        run: |
+          pnpm preview &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4321/agentic-datascience-course/ >/dev/null && break
+            sleep 1
+          done
+          npx linkinator http://localhost:4321/agentic-datascience-course/ --recurse --skip "github.com"
+
+      - name: Upload dist artifact (PR review)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist

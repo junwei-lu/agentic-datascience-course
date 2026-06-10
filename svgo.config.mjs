@@ -9,7 +9,9 @@
  *    preserved by removeComments' default pattern);
  *  - <title> elements are the accessibility/lore layer — never removed
  *    (not in preset-default; do not add removeTitle);
- *  - the favicon's internal <style> (dark-tab flip) must not be inlined.
+ *  - the favicon's internal <style> (dark-tab flip) must not be inlined;
+ *  - role="img" on the map root is part of the a11y contract (design/03
+ *    §Map) — removeUnknownsAndDefaults strips role by default.
  */
 export default {
   multipass: true,
@@ -20,6 +22,7 @@ export default {
         overrides: {
           cleanupIds: false,
           inlineStyles: false,
+          removeUnknownsAndDefaults: { keepRoleAttr: true },
         },
       },
     },

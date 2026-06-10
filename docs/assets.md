@@ -17,7 +17,7 @@ there at 100% and 200% zoom.
 | Grids | 24px (stop icons, small furniture) · 48px (landmarks, stamps, marginalia, the map's icon scale) · 96px (opener crops, seals) |
 | Strokes | **two weights per grid, ever**: primary 1.75px on 24 / 2.5px on 48; detail = 60% (1.05 / 1.5) |
 | Caps & joins | butt caps (SVG default — never set `stroke-linecap="round"`), `stroke-linejoin="round"` |
-| Shading | only the three shared `<pattern>` defs — `pat-hatch`, `pat-stipple`, `pat-contour` — defined **verbatim in each file that shades** (no sprite yet; identical parameters by construction in `scripts/atlas/svg.mjs`) |
+| Shading | only the three shared `<pattern>` defs — `pat-hatch`, `pat-stipple`, `pat-contour` — sourced from `scripts/atlas/svg.mjs` (no sprite yet; identical parameters by construction). SVGO drops unused defs, so each shipped file carries only the patterns it uses: `pat-hatch` is byte-identical in every file that shades; `pat-stipple`/`pat-contour` ship where used |
 | Fills | parchment tones + **max one accent** per asset (gilt, rubric, or wax); no gradients; no filters (the two texture recipes are the only sanctioned feTurbulence sources) |
 | Color | every paint is `var(--token, #literal)` so assets render standalone (`<img>`, favicon) *and* re-ink from `tokens.css` when inlined |
 | Text | real text, never outlines: EB Garamond for map labels/cartouche (small caps via `font-variant`), IBM Plex Mono for stamps/codes — both via the font tokens with system fallbacks |

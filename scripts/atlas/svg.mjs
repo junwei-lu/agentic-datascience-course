@@ -69,9 +69,10 @@ export function header(grid, accent = 'none') {
 }
 
 /**
- * The three shared shading patterns. Defined verbatim in every file that
- * shades (sprite-free assets must stand alone); parameters are identical
- * everywhere by construction.
+ * The three shared shading patterns (sprite-free assets must stand alone);
+ * parameters are identical everywhere by construction. NB: SVGO drops unused
+ * defs, so a shipped file carries only the patterns it actually references —
+ * pat-hatch is byte-identical in every file that shades.
  */
 export function patternDefs(...names) {
   const all = {

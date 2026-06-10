@@ -302,7 +302,7 @@ export const stamps = {
     h: 40,
     title: 'Verdict stamp: TRY AGAIN',
     body: () =>
-      `${stampFrame(138, 40, T.rubric)}${stampText(76, 24.5, T.rubric, 'TRY AGAIN', 12.5)}<path d="M21 25a6.5 6.5 0 1 1 1.5-7M22.5 12.5v5.5H17" fill="none" stroke="${T.rubric}" stroke-width="${W.detail48}" stroke-linejoin="round"/>`,
+      `${stampFrame(138, 40, T.rubric)}${stampText(76, 24.5, T.rubric, 'TRY AGAIN', 12.5)}<path d="M21 25a6.5 6.5 0 1 1 1.5-7M22.5 12.5v5.5H17" fill="none" stroke="${T.rubric}" stroke-width="${W.primary48}" stroke-linejoin="round"/>`,
   },
   passed: {
     accent: 'success (verdigris)',

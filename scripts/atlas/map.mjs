@@ -107,7 +107,7 @@ const LM_LABELS = {
   c: { lines: ['The Waterworks', 'UNIT C'], x: 422, y: 796, anchor: 'start' },
   d: { lines: ['Grand Central', 'UNIT D'], x: 452, y: 728, anchor: 'start' },
   e: { lines: ['The Lighthouse', 'UNIT E'], x: 604, y: 566, anchor: 'start' },
-  f: { lines: ['The Printing House', 'UNIT F'], x: 226, y: 846, anchor: 'end' },
+  f: { lines: ['The Printing House', 'UNIT F'], x: 220, y: 846, anchor: 'end' },
 };
 
 /* ── Build ────────────────────────────────────────────────────────────── */
@@ -212,7 +212,9 @@ export function buildMap(geoDir) {
     place(310, 560, 'Hudson River', { size: 15, rotate: -75, kind: 'water' }),
     place(444, 836, 'East River', { size: 13, rotate: -72, kind: 'water' }),
     place(222, 1014, 'The Upper Bay', { size: 15, kind: 'water' }),
-    place(430, 1320, 'The Lower Bay', { size: 15, kind: 'water' }),
+    // The Lower Bay proper is off-sheet; the on-sheet channel between the
+    // Staten Island fragment and Bay Ridge is the Narrows (period-honest).
+    place(158, 1318, 'The Narrows', { size: 13, rotate: -75, kind: 'water' }),
     place(1100, 380, 'Long Island Sound', { size: 15, rotate: -25, kind: 'water' }),
     place(553, 398, 'Harlem River', { size: 12, rotate: -52, kind: 'water' }),
     place(905, 1330, 'Jamaica Bay', { size: 13, kind: 'water' }),
@@ -220,11 +222,13 @@ export function buildMap(geoDir) {
     place(422, 1112, 'PROSPECT PARK', { size: 10 }),
   ].join('\n');
 
-  /* marginalia */
+  /* marginalia — the south-sheet pieces live in the Narrows/Upper Bay water
+     column (the clipped south-Brooklyn landmass closes along the bottom
+     neatline, so everything east of x≈170 down there is land tone). */
   const MG = {
-    'storm-front': [228, 1140],
+    'storm-front': [120, 1190],
     'weather-vane': [600, 940],
-    'sea-serpent': [180, 1230],
+    'sea-serpent': [112, 1248],
     'pigeon-post': [566, 470],
     'ticker-tape': [206, 806],
     'survey-balloon': [382, 498],
@@ -236,15 +240,17 @@ export function buildMap(geoDir) {
     )
     .join('\n');
 
-  /* uncharted fog (units D, E, F unshipped at A3) */
+  /* uncharted fog (units D, E, F unshipped at A3); the optional last entry
+     shifts the caption east so it clears the B3/C1 stop labels (d) and the
+     "UNIT F" landmark label (f). */
   const fog = [
-    ['d', 418, 678, 64, 36],
+    ['d', 426, 678, 70, 34, 4],
     ['e', 530, 580, 66, 32],
-    ['f', 295, 860, 62, 31],
+    ['f', 302, 860, 64, 31, 4],
   ]
     .map(
-      ([u, x, y, rx, ry]) =>
-        `<g data-uncharted-for="${u}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${T.p100}" opacity=".92"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${T.ink500}" stroke-width="${W.detail48}" stroke-dasharray="5 4"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-family="${T.fontDisplay}" font-style="italic" font-size="11.5" letter-spacing="1.2" fill="${T.rubric}">HIC SVNT DRACONES</text></g>`,
+      ([u, x, y, rx, ry, tdx = 0]) =>
+        `<g data-uncharted-for="${u}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${T.p100}" opacity=".92"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${T.ink500}" stroke-width="${W.detail48}" stroke-dasharray="5 4"/><text x="${x + tdx}" y="${y + 4}" text-anchor="middle" font-family="${T.fontDisplay}" font-style="italic" font-size="11.5" letter-spacing="1.2" fill="${T.rubric}">HIC SVNT DRACONES</text></g>`,
     )
     .join('\n');
 
@@ -269,7 +275,7 @@ export function buildMap(geoDir) {
 <g font-family="${T.fontDisplay}" font-size="10" text-anchor="middle" fill="${T.ink700}"><text x="0" y="16">0</text><text x="64" y="16">1</text><text x="128" y="16">2</text><text x="192" y="16">3</text></g>
 </g>`;
 
-  const ship = `<g id="plate-ship" transform="translate(350 1278)" aria-hidden="true">
+  const ship = `<g id="plate-ship" transform="translate(140 1136)" aria-hidden="true">
 <g fill="none" stroke="${T.ink700}" stroke-width="${W.detail48}" stroke-linejoin="round"><path d="M0 22q10 8 32 0l6-8H-4zM10 12V-8q14 6 0 20M16 12V-4q12 5 0 16M10 -8v20M28 14h-24"/></g>
 </g>`;
 

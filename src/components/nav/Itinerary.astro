@@ -1,0 +1,342 @@
+---
+/**
+ * The itinerary ledger — the REAL `<nav>` (design/02 §The overworld map:
+ * "the map is a front door, never the only door"; design/03 §Navigation).
+ * All sixteen lessons in route order, grouped by unit, with level/duration
+ * chips and milestone ticket marks. Pure static HTML — SEO, no-JS, screen
+ * readers — with completion dots painted on by scripts/map.ts from the
+ * journal store (the same `[data-stop]` hooks as the map).
+ *
+ * Below 900px the home map hides and this becomes the vertical itinerary:
+ * the same landmark icons ride a dashed route down the left edge (CSS only).
+ * Unshipped lessons list as "in preparation" and never link.
+ */
+import { LEVEL_GLYPHS } from '../../lib/course';
+import { loadRoute } from '../../lib/route-data';
+
+const landmarkFiles = import.meta.glob<string>('../../assets/atlas/landmarks/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const route = await loadRoute();
+const icon = (landmarkId: string): string =>
+  landmarkFiles[`../../assets/atlas/landmarks/${landmarkId.replace(/^lm-/, '')}.svg`] ?? '';
+---
+
+<nav class="itinerary" id="itinerary" aria-label="Itinerary — the sixteen lessons in route order">
+  <header class="it-head">
+    <h2 class="it-title">The Itinerary</h2>
+    <p class="it-sub">Sixteen lessons, six landmarks, one expedition. The ledger is the route.</p>
+  </header>
+
+  <ol class="it-units">
+    {
+      route.map((unit) => (
+        <li class="it-unit">
+          <div class="it-unit-head" data-unit-progress={unit.unit}>
+            <span class="it-icon" aria-hidden="true" set:html={icon(unit.landmarkId)} />
+            <p class="it-unit-name">
+              <span class="it-unit-kicker">Unit {unit.unit.toUpperCase()}</span>
+              {unit.href ? (
+                <a class="it-unit-link" href={unit.href}>
+                  {unit.title} <span class="it-landmark">· {unit.landmark}</span>
+                </a>
+              ) : (
+                <span class="it-unit-link is-uncharted">
+                  {unit.title} <span class="it-landmark">· {unit.landmark}</span>
+                  <em class="it-uncharted-note">uncharted — ships with a later anchor</em>
+                </span>
+              )}
+              <span class="sr-only" data-status />
+            </p>
+          </div>
+          <ol class="it-stops">
+            {unit.stops.map((stop) => (
+              <li
+                class="it-stop"
+                {...(stop.published
+                  ? {
+                      'data-stop': stop.id,
+                      'data-unit': unit.unit,
+                      'data-sc': stop.scenarioIds.join(' '),
+                      'data-qz': stop.quizId ?? '',
+                    }
+                  : {
+                      // Unshipped stops still enter the progress fold (a
+                      // unit must not seal while lessons are unreleased) —
+                      // data-unshipped keeps them out of paint/current.
+                      'data-stop': stop.id,
+                      'data-unit': unit.unit,
+                      'data-unshipped': '',
+                    })}
+              >
+                <span class="it-dot" aria-hidden="true" />
+                <span class="it-code">{stop.code}</span>
+                {stop.href ? (
+                  <a class="it-lesson-link" href={stop.href}>
+                    {stop.title}
+                  </a>
+                ) : (
+                  <span class="it-lesson-link is-prep">
+                    {stop.title} <em class="it-prep">in preparation</em>
+                  </span>
+                )}
+                <span class="it-level">
+                  <span aria-hidden="true">{LEVEL_GLYPHS[stop.level]}</span> {stop.level}
+                </span>
+                <span class="it-duration">
+                  {stop.duration >= 90
+                    ? `~${(stop.duration % 60 ? (stop.duration / 60).toFixed(1) : stop.duration / 60)} h`
+                    : `~${stop.duration} min`}
+                </span>
+                <span class="it-ticket" data-ticket={stop.code}>
+                  <span class="sr-only">milestone </span>
+                  {stop.code}
+                  <span class="it-punch" aria-hidden="true" />
+                </span>
+                <span class="sr-only" data-status />
+              </li>
+            ))}
+          </ol>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<script>
+  import '../../scripts/map';
+</script>
+
+<style>
+  .itinerary {
+    max-width: 880px;
+    margin-inline: auto;
+    padding: 0 24px;
+  }
+  .it-head {
+    border-bottom: 3px double var(--ink-700);
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+  }
+  .it-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 32px;
+    color: var(--ink-900);
+  }
+  .it-sub {
+    margin: 4px 0 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--ink-500);
+  }
+
+  .it-units {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* ── Unit group head: landmark icon + engraved name ─────────────────── */
+  .it-unit-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 0 8px;
+  }
+  .it-icon {
+    flex: none;
+    width: 48px;
+    height: 48px;
+  }
+  .it-icon :global(svg) {
+    display: block;
+    width: 48px;
+    height: 48px;
+  }
+  .it-unit-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .it-unit-name {
+    margin: 0;
+  }
+  .it-unit-link {
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-size: 22px;
+    color: var(--ink-900);
+    text-decoration: none;
+  }
+  a.it-unit-link:hover {
+    color: var(--rubric);
+    text-decoration: underline;
+  }
+  .it-landmark {
+    color: var(--ink-700);
+  }
+  .it-uncharted-note {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-style: italic;
+    color: var(--ink-500);
+  }
+  /* Unit completion: a wax dot beside the icon (decorative; the per-lesson
+     dots and status text carry the meaning). */
+  .it-unit-head[data-state='complete'] .it-icon {
+    position: relative;
+  }
+  .it-unit-head[data-state='complete'] .it-icon::after {
+    content: '';
+    position: absolute;
+    right: -4px;
+    top: -4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--wax);
+  }
+
+  /* ── Lesson rows: the ledger ────────────────────────────────────────── */
+  .it-stops {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--ink-hairline);
+  }
+  .it-stop {
+    display: grid;
+    grid-template-columns: 18px 44px minmax(0, 1fr) 132px 76px auto;
+    align-items: baseline;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .it-dot {
+    align-self: center;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-500);
+    background: transparent;
+  }
+  .it-stop[data-state='complete'] .it-dot {
+    background: var(--gilt);
+    border-color: var(--ink-700);
+  }
+  .it-stop[data-state='current'] .it-dot {
+    border-color: var(--rubric);
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.35);
+  }
+  .it-stop[data-unshipped] .it-dot {
+    border-style: dotted;
+  }
+  .it-code {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink-900);
+  }
+  .it-lesson-link {
+    font-size: 16px;
+    color: var(--rubric);
+  }
+  .it-lesson-link.is-prep {
+    color: var(--ink-700);
+  }
+  .it-prep {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    color: var(--ink-500);
+    white-space: nowrap;
+  }
+  .it-level,
+  .it-duration {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    font-variant-numeric: tabular-nums;
+  }
+  .it-duration {
+    text-align: right;
+    color: var(--ink-500);
+  }
+
+  /* Milestone ticket mark (the kit's perforated-ticket vocabulary). */
+  .it-ticket {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 8px;
+    background: var(--parchment-100);
+    border-block: 1px solid var(--ink-700);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--ink-700);
+  }
+  .it-punch {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px dashed var(--ink-700);
+  }
+  .it-ticket[data-punched] .it-punch {
+    border-style: solid;
+    background: var(--paper);
+  }
+
+  /* ── <900px: the vertical itinerary (dashed route + landmark icons) ── */
+  @media (max-width: 899px) {
+    .it-units {
+      position: relative;
+      margin-left: 23px;
+      border-left: 2px dashed var(--ink-500);
+    }
+    .it-unit-head {
+      margin-left: -26px; /* the landmark rides the route line */
+    }
+    .it-icon {
+      background: var(--paper);
+      outline: 6px solid var(--paper);
+    }
+    .it-stops {
+      border-top: 0;
+    }
+    .it-stop {
+      display: block;
+      position: relative;
+      padding: 9px 0 9px 28px;
+    }
+    .it-dot {
+      position: absolute;
+      left: -5.5px; /* centered on the route line */
+      top: 16px;
+      background-color: var(--paper);
+    }
+    .it-code {
+      margin-right: 8px;
+    }
+    .it-level,
+    .it-duration,
+    .it-ticket {
+      margin-right: 12px;
+    }
+    .it-duration {
+      text-align: left;
+    }
+  }
+</style>

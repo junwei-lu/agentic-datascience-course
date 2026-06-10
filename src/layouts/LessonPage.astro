@@ -47,6 +47,8 @@ import Quiz from '../components/quiz/Quiz.astro';
 import MilestoneGate from '../components/journal/MilestoneGate.astro';
 import JournalDots from '../components/journal/JournalDots';
 import TerminalScenario from '../components/terminal/TerminalScenario.astro';
+import LedgerToc from '../components/nav/LedgerToc.astro';
+import Roster from '../components/furniture/Roster.astro';
 
 interface Props {
   lesson: CollectionEntry<'lessons'>;
@@ -114,10 +116,8 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
         </nav>
       </div>
       <div class="strip-right">
-        <!-- Ledger ToC overlay lands at A3 -->
-        <button class="ledger-button" type="button" disabled title="Ledger — table of contents (coming at A3)">
-          Ledger
-        </button>
+        <button class="ledger-button" type="button" data-ledger-trigger>Ledger</button>
+        <button class="ledger-button" type="button" data-roster-trigger>Roster</button>
         <!-- Per-lesson journal dots (read · simulation · check · prompt),
              live off ads:journal:v1; this island also carries the page's
              scroll tracking and the JournalPrompt-checkbox wiring. -->
@@ -181,6 +181,9 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
         )
       }
     </nav>
+
+    <LedgerToc code={fm.lesson} />
+    <Roster />
   </div>
 </Base>
 
@@ -239,7 +242,12 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     font-size: var(--text-chip);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--ink-500);
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .ledger-button:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
   }
   /* (journal-dot styles live with the island: components/journal/journal.css) */
 

@@ -1,0 +1,454 @@
+---
+/**
+ * The Lab Roster drawer (design/02 §Lab Roster) — a ledger spread inside a
+ * site-wide `<dialog>`: left page, the position cards (engraved role
+ * emblems, not portraits); right page, the running-totals ledger.
+ *
+ * NOTE on emblems: the shipped Atlas kit (48 SVGs, docs/assets.md) carries
+ * NO per-role emblems yet — wave 3 work. Cards therefore use the RoleSeal
+ * wax base + the role's name in small caps (the kit's documented fallback);
+ * swap to `atlas/emblems/*` when they land.
+ *
+ * Position state is journal-derived at runtime: each card carries the same
+ * `[data-stop]` hooks the map and itinerary use, so scripts/map.ts paints
+ * `data-state="complete"` → the card stamps ABSORBED. Learner-logged
+ * observedHours (ads:journal:v1 roster key) override course estimates in
+ * the ledger via scripts/drawers.ts. Triggers: any `[data-roster-trigger]`
+ * button (lesson top strip, home, hubs — never Base).
+ */
+import { getCollection } from 'astro:content';
+
+import { loadRoute } from '../../lib/route-data';
+import { withBase } from '../../lib/paths';
+
+/** The canonical positions (design/02) → the lesson that absorbs each. */
+const POSITIONS: { role: string; lesson: string }[] = [
+  { role: 'the data manager', lesson: 'c2' },
+  { role: 'the methodologist', lesson: 'c1' },
+  { role: 'the data engineer', lesson: 'c3' },
+  { role: 'the RA pool', lesson: 'd1' },
+  { role: 'the overnight RA', lesson: 'd3' },
+  { role: 'the adviser', lesson: 'd1' },
+  { role: 'the referee', lesson: 'd4' },
+  { role: 'the lab manager', lesson: 'e2' },
+  { role: 'the reproducibility checker', lesson: 'e1' },
+];
+
+const route = await loadRoute();
+const stops = new Map(route.flatMap((u) => u.stops.map((s) => [s.id, { ...s, unit: u.unit }])));
+
+const rosterRows = (await getCollection('roster'))
+  .map((r) => r.data)
+  .filter((r) => stops.get(r.lesson)?.published)
+  .sort((a, b) => a.lesson.localeCompare(b.lesson));
+const rowFor = new Map(rosterRows.map((r) => [r.lesson, r]));
+
+/** Cards: the canonical nine + any shipped roster row not among them. */
+const cards = [
+  ...POSITIONS,
+  ...rosterRows
+    .filter((r) => !POSITIONS.some((p) => p.lesson === r.lesson))
+    .map((r) => ({ role: `the ${r.role}`, lesson: r.lesson })),
+].map((p) => {
+  const stop = stops.get(p.lesson);
+  return {
+    ...p,
+    code: p.lesson.toUpperCase(),
+    row: rowFor.get(p.lesson) ?? null,
+    published: stop?.published ?? false,
+    unit: stop?.unit ?? p.lesson.slice(0, 1),
+    sc: stop?.scenarioIds ?? [],
+    qz: stop?.quizId ?? null,
+  };
+});
+---
+
+<dialog class="roster-drawer" id="lab-roster" aria-labelledby="roster-heading">
+  <div class="roster-spread">
+    <header class="roster-head">
+      <h2 id="roster-heading" class="roster-title">The Lab Roster</h2>
+      <p class="roster-sub">
+        Engraved positions, not portraits. A seat fills itself when its lesson is complete.
+      </p>
+      <form method="dialog">
+        <button class="roster-close" aria-label="Close the roster">Close</button>
+      </form>
+    </header>
+
+    <div class="roster-pages">
+      <!-- Left page: the position cards -->
+      <section class="roster-page roster-positions" aria-label="Positions">
+        <h3 class="page-h">Positions</h3>
+        <ul class="position-cards">
+          {
+            cards.map((card) => (
+              <li
+                class="position-card"
+                {...(card.published
+                  ? {
+                      'data-stop': card.lesson,
+                      'data-unit': card.unit,
+                      'data-sc': card.sc.join(' '),
+                      'data-qz': card.qz ?? '',
+                    }
+                  : {})}
+              >
+                <span class="emblem" aria-hidden="true">
+                  {/* RoleSeal wax base — per-role emblems are wave 3 */}
+                  <svg width="44" height="44" viewBox="0 0 28 28" fill="none" focusable="false">
+                    <ellipse class="emblem-oval" cx="14" cy="14" rx="13" ry="13" />
+                    <g class="emblem-wax" fill="var(--wax)">
+                      <circle cx="14" cy="14" r="11" />
+                      <circle cx="4.8" cy="17.3" r="2.5" />
+                      <circle cx="23.3" cy="9.6" r="2.2" />
+                      <circle cx="17.9" cy="24.5" r="1.9" />
+                    </g>
+                    <circle
+                      class="emblem-ring"
+                      cx="14"
+                      cy="14"
+                      r="8.3"
+                      stroke="var(--parchment-50)"
+                      stroke-width="1.05"
+                    />
+                    <path
+                      class="emblem-star"
+                      d="M14 8.2l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"
+                      stroke="var(--parchment-50)"
+                      stroke-width="1.75"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+                <div class="position-body">
+                  <p class="position-role">{card.role}</p>
+                  <p class="position-vacant">
+                    Position vacant <span class="position-engages">— engaged at {card.code}</span>
+                  </p>
+                  <div class="position-absorbed-block">
+                    <p class="absorbed-stamp" aria-hidden="true">
+                      Absorbed
+                    </p>
+                    {card.row && <p class="position-feature">{card.row.feature}</p>}
+                    {card.row && (
+                      <p class="position-numbers">
+                        <span class="num-human">est. human-RA: {card.row.humanTime}</span>
+                        <span class="num-arrow" aria-hidden="true">
+                          →
+                        </span>
+                        <span class="num-agent" data-observed-for={card.lesson}>
+                          agent: {card.row.agentTime}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  <span class="sr-only" data-status />
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <!-- Right page: the running totals ledger -->
+      <section class="roster-page roster-totals" aria-label="Running totals">
+        <h3 class="page-h">Running Totals</h3>
+        {
+          rosterRows.length === 0 ? (
+            <p class="totals-empty">No rows filed yet — the ledger opens with the first lesson.</p>
+          ) : (
+            <table class="totals-table">
+              <thead>
+                <tr>
+                  <th scope="col">Lesson</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Est. human-RA</th>
+                  <th scope="col">Agent (yours when measured)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rosterRows.map((row) => (
+                  <tr>
+                    <th scope="row">{row.lesson.toUpperCase()}</th>
+                    <td>{row.role}</td>
+                    <td>{row.humanTime}</td>
+                    <td data-observed-for={row.lesson}>{row.agentTime}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr class="totals-sum">
+                  <th scope="row" colspan="2">
+                    Positions absorbed
+                  </th>
+                  <td colspan="2" data-roster-total>
+                    0 of {cards.length}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          )
+        }
+        <p class="honest-column">
+          The honest column: every place a human had to step in lives in the
+          <a href={withBase('/journal/')}>Field Journal&rsquo;s failure log</a>. Your measured
+          hours there override these estimates here.
+        </p>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  // map.ts paints the position-card [data-stop] states; drawers.ts opens
+  // the drawer and keeps the ledger numbers honest.
+  import '../../scripts/map';
+  import '../../scripts/drawers';
+</script>
+
+<style>
+  /* ── The drawer itself ────────────────────────────────────────────────── */
+  .roster-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(880px, 94vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-left: 3px double var(--ink-700);
+    background: var(--parchment-50);
+    color: var(--ink-900);
+  }
+  .roster-drawer::backdrop {
+    background: rgba(43, 31, 23, 0.35);
+  }
+  .roster-spread {
+    height: 100%;
+    overflow-y: auto;
+    padding: 28px 32px 40px;
+  }
+  .roster-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 4px 16px;
+    border-bottom: 3px double var(--ink-700);
+    padding-bottom: 12px;
+  }
+  .roster-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 30px;
+  }
+  .roster-sub {
+    grid-column: 1;
+    margin: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14.5px;
+    color: var(--ink-500);
+  }
+  .roster-close {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    appearance: none;
+    background: none;
+    border: 1px solid var(--ink-700);
+    padding: 4px 14px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .roster-close:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
+
+  .roster-pages {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    margin-top: 20px;
+  }
+  @media (min-width: 720px) {
+    .roster-pages {
+      grid-template-columns: 1.2fr 1fr;
+    }
+    .roster-totals {
+      border-left: 1px solid var(--ink-hairline);
+      padding-left: 28px;
+    }
+  }
+  .page-h {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+
+  /* ── Position cards ───────────────────────────────────────────────────── */
+  .position-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .position-card {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--ink-hairline);
+    background: var(--paper);
+  }
+  .emblem {
+    flex: none;
+  }
+  /* Vacant: dotted oval, wax hidden. */
+  .emblem-oval {
+    fill: none;
+    stroke: var(--ink-500);
+    stroke-width: 1.05;
+    stroke-dasharray: 3 3;
+  }
+  .emblem-wax,
+  .emblem-ring,
+  .emblem-star {
+    opacity: 0.18; /* ghost of the seal until absorbed */
+  }
+  .position-card[data-state='complete'] .emblem-oval {
+    stroke-dasharray: none;
+    stroke: var(--ink-700);
+  }
+  .position-card[data-state='complete'] .emblem-wax,
+  .position-card[data-state='complete'] .emblem-ring,
+  .position-card[data-state='complete'] .emblem-star {
+    opacity: 1;
+  }
+  .position-body {
+    min-width: 0;
+  }
+  .position-role {
+    margin: 0;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-size: 17px;
+    color: var(--ink-900);
+  }
+  .position-vacant {
+    margin: 2px 0 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .position-card[data-state='complete'] .position-vacant {
+    display: none;
+  }
+  .position-absorbed-block {
+    display: none;
+  }
+  .position-card[data-state='complete'] .position-absorbed-block {
+    display: block;
+  }
+  .absorbed-stamp {
+    display: inline-block;
+    margin: 4px 0 6px;
+    padding: 1px 8px;
+    border: 1.5px solid var(--wax);
+    color: var(--wax);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    transform: rotate(-4deg);
+  }
+  .position-feature {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: var(--ink-700);
+  }
+  /* The numbers dominant (design/02). */
+  .position-numbers {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .num-human {
+    color: var(--ink-500);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  .num-agent {
+    color: var(--ink-900);
+    font-weight: 600;
+  }
+
+  /* ── Totals ledger ────────────────────────────────────────────────────── */
+  .totals-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .totals-table th,
+  .totals-table td {
+    text-align: left;
+    padding: 7px 8px 7px 0;
+    border-bottom: 1px solid var(--ink-hairline);
+    vertical-align: top;
+  }
+  .totals-table thead th {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .totals-table tbody th {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+  .totals-table td[data-observed-for] {
+    font-variant-numeric: tabular-nums;
+  }
+  .totals-sum th,
+  .totals-sum td {
+    border-top: 3px double var(--ink-700);
+    border-bottom: none;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  td[data-observed] {
+    color: var(--success);
+  }
+  .totals-empty,
+  .honest-column {
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-style: italic;
+    color: var(--ink-700);
+  }
+  .honest-column {
+    margin-top: 18px;
+  }
+  .honest-column a {
+    color: var(--rubric);
+  }
+</style>

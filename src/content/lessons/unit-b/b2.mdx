@@ -8,7 +8,7 @@ absorbs: "the careful senior who plans before touching data"
 milestone: "B2"
 tier: spotlight
 spotlightOwner: cc
-rCoverage: partial
+rCoverage: full
 features: [plan-mode, repo-scaffold, environments, checkpoints, sessions]
 scenarioIds: []
 quizId: null
@@ -136,8 +136,14 @@ BASE=https://d37ci6vzurychx.cloudfront.net/trip-data
 while read -r ym; do                       # months.txt: 2023-01 … 2024-12
   for color in yellow green; do
     out="data/raw/${color}_${ym}.parquet"
-    [ -f "$out" ] || curl -fsSL -o "$out" \
-      "${BASE}/${color}_tripdata_${ym}.parquet"
+    # Download to a temp name and move only on success: an interrupted
+    # curl must never leave a truncated file for the checksum manifest
+    # to canonize.
+    [ -f "$out" ] || {
+      curl -fsSL -o "${out}.tmp" \
+        "${BASE}/${color}_tripdata_${ym}.parquet"
+      mv "${out}.tmp" "$out"
+    }
   done
 done < scripts/months.txt
 
@@ -145,8 +151,9 @@ shasum -a 256 data/raw/*.parquet > data/raw/SHA256SUMS
 ```
 
 The manifest is the point, not the download. TLC re-publishes months —
-silently, with revised rows — and `shasum -a 256 -c SHA256SUMS` is how
-you find out on your terms instead of mid-revision. The checksums are
+silently, with revised rows — and `shasum -a 256 -c data/raw/SHA256SUMS`
+(from the repo root, where the manifest's paths resolve) is how you find
+out on your terms instead of mid-revision. The checksums are
 also the data-version hash that C2's session briefing will print at
 the start of every session.
 

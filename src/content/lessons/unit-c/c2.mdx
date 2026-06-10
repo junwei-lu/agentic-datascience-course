@@ -92,9 +92,11 @@ is the same in both tools:
 ### Blocking vs advisory
 
 Exit codes are verdicts. **Exit 0** is a pass: silence, the work
-proceeds. **Exit 2** is the blocking verdict: the tool call (or its
-result) is rejected, and everything your script printed to stderr is fed
-back into the agent's context — the gate and the engineer talk to each
+proceeds. **Exit 2** is the blocking verdict: before the tool runs, the
+call is stopped cold; after it runs, the agent is halted on the spot —
+the write happened, but it cannot be built on until the failure is
+addressed — and everything your script printed to stderr is fed back
+into the agent's context, so the gate and the engineer talk to each
 other. Any other non-zero exit is advisory: surfaced to you, ignored by
 the machinery. The C2 rule of thumb: integrity gates block; everything
 else is a comment.
@@ -104,8 +106,8 @@ else is a comment.
 In Claude Code, hooks are a `hooks` block in `.claude/settings.json`
 (user, project, and local layers merge). In Codex, they live in
 `hooks.json` at the repo root or the `[hooks]` table of `config.toml`,
-stable since v0.124. Same events, same verdicts — only the surface
-differs.
+stable since v0.124 (as of June 2026). Same events, same verdicts —
+only the surface differs.
 
 ### Four research-native recipes
 
@@ -266,7 +268,7 @@ LATEST = "month = (SELECT max(month) FROM trips_raw)"
 for col, ceiling in NULL_CEILING.items():
     if col in cols:
         rate = con.sql(
-            f"SELECT avg({col} IS NULL) FROM trips_raw WHERE {LATEST}"
+            f"SELECT avg(({col} IS NULL)::INT) FROM trips_raw WHERE {LATEST}"
         ).fetchone()[0]
         if rate > ceiling:
             failures.append(f"{col}: {rate:.1%} null in latest month "
@@ -306,7 +308,7 @@ latest <- "month = (SELECT max(month) FROM trips_raw)"
 for (col in names(null_ceiling)) {
   if (col %in% names(types)) {
     rate <- dbGetQuery(con, sprintf(
-      "SELECT avg(%s IS NULL) FROM trips_raw WHERE %s", col, latest))[[1]]
+      "SELECT avg((%s IS NULL)::INT) FROM trips_raw WHERE %s", col, latest))[[1]]
     if (rate > null_ceiling[[col]])
       failures <- c(failures,
                     sprintf("%s: %.1f%% null in latest month", col, 100 * rate))

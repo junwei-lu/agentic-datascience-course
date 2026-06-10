@@ -74,7 +74,9 @@ questions:
     tool: cx
     difficulty: core
     concept_tags: [hooks.config-layers]
-    stem_md: "Both layers below are in force when you open a session in the repo. What governs warehouse writes during this run? (dialect check)"
+# The quiz engine (A2) labels non-active-tool questions "dialect check"
+# dynamically — never hard-code it in stems.
+    stem_md: "Both layers below are in force when you open a session in the repo. What governs warehouse writes during this run?"
     code_md: |
       ```toml
       # ~/.codex/config.toml — user layer

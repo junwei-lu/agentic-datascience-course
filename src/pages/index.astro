@@ -1,17 +1,76 @@
 ---
-
+// Temporary placeholder page (A3 replaces this with the real atlas home).
+// Its job here: prove the token bridge, the three font families (incl. true
+// small caps), and the base layout render correctly under the base path.
+import Base from '../layouts/Base.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Base
+  title="The Research Lab You Configure"
+  description="An interactive graduate course on running a one-person data science lab with agentic coding tools — Claude Code and Codex, in Python and R."
+>
+  <div class="mx-auto max-w-[720px] px-6 py-24">
+    <p
+      class="font-mono text-chip tracking-[0.14em] uppercase text-ink-700 border border-ink-hairline inline-block px-3 py-1"
+    >
+      Unit A · Foundations · A0
+    </p>
+
+    <h1
+      class="font-display text-ink-900 mt-8 text-[44px] leading-[1.15] font-normal sm:text-[56px]"
+      style="font-feature-settings: 'smcp' 1;"
+    >
+      The Research Lab You Configure
+    </h1>
+
+    <p class="measure mt-8 text-ink-900">
+      You are a lone researcher chartering a lab to survey how weather moves a
+      city. This site is the expedition&rsquo;s two books — the
+      <em>Atlas</em> for everything narrative, the <em>Lab Manual</em> for
+      everything technical — and over sixteen lessons you will hire, brief,
+      and audit a staff of coding agents until the lab runs itself. One ink,
+      two papers.
+    </p>
+
+    <div class="mt-10 flex flex-wrap items-center gap-3">
+      <span
+        class="font-mono text-chip uppercase tracking-[0.1em] text-cc-ink-deep bg-cc-wash border-t-2 border-cc-ink px-3 py-1"
+      >
+        ✳ Claude Code
+      </span>
+      <span
+        class="font-mono text-chip uppercase tracking-[0.1em] text-cx-ink-deep bg-cx-wash border-t-2 border-cx-ink px-3 py-1"
+      >
+        ⬡ Codex
+      </span>
+      <span
+        class="font-mono text-chip uppercase tracking-[0.1em] text-py-ink-deep bg-py-wash px-3 py-1"
+      >
+        Python
+      </span>
+      <span
+        class="font-mono text-chip uppercase tracking-[0.1em] text-r-ink-deep bg-r-wash px-3 py-1"
+      >
+        R
+      </span>
+    </div>
+
+    <p
+      class="mt-16 text-center text-[22px] text-ink-700"
+      aria-hidden="true"
+    >
+      ⁂
+    </p>
+
+    <p class="measure mx-auto mt-4 text-center font-display italic text-ink-500 text-[15px]">
+      Site under construction — the survey begins at anchor A1.
+    </p>
+  </div>
+</Base>
+
+<style>
+  /* Local helper: chip size from the token scale. */
+  .text-chip {
+    font-size: var(--text-chip);
+  }
+</style>

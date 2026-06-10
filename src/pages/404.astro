@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+---
+
+<Base
+  title="404 — Uncharted Territory"
+  description="This page is off the map."
+>
+  <div class="mx-auto max-w-[720px] px-6 py-24 text-center">
+    <p class="font-mono text-[12.5px] uppercase tracking-[0.14em] text-ink-700">
+      404 — Off the map
+    </p>
+    <h1
+      class="font-display text-ink-900 mt-6 text-[44px] leading-[1.15] font-normal"
+      style="font-feature-settings: 'smcp' 1;"
+    >
+      Hic Sunt Dracones
+    </h1>
+    <p class="measure mx-auto mt-6 text-ink-700">
+      This page lies in uncharted territory — it may not be drawn yet, or the
+      route has moved.
+    </p>
+    <p class="mt-10">
+      <a href={withBase('/')} class="text-rubric underline underline-offset-4">
+        Return to the harbor
+      </a>
+    </p>
+  </div>
+</Base>

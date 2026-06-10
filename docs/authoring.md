@@ -187,6 +187,38 @@ Addendum (contract-v1.1): author `<MilestoneGate code="<lesson>" />` as the
 last element inside `<Exercise>` — it renders the milestone checklist as
 interactive check-offs wired to the journal store.
 
+Addendum (contract-v1.1, A4 interactives — all additive):
+
+- **`<DiffExplorer id="b1-ab" />`** — the before/after transcript explorer
+  (design/04 widget 7). Transcripts live in `src/content/diffs/<id>.yaml`
+  (`diff/v1`, `src/schemas/diff.ts`): two sides `a`/`b` of typed lines
+  (`kind: prompt|banner|system|agent|tool_call|tool_result|success|error|note`)
+  plus a `divergence` map of 1-based inclusive `[start, end]` ranges per
+  side (omit a side for an insertion). Inline alternative — each TOP-LEVEL
+  element in a slot is one transcript line:
+
+  ```mdx
+  <DiffExplorer title="…" prompt="…" labelA="…" labelB="…"
+    divergence={[{ a: [2, 2], b: [2, 4], note: '…' }]}>
+    <Fragment slot="a"><p>line 1</p><p>line 2</p></Fragment>
+    <Fragment slot="b">…</Fragment>
+  </DiffExplorer>
+  ```
+
+- **`<SpotTheBug id="c2-schema-diff" />`** — the spot-the-bug review bench
+  (design/04 widget 5; C2 + D4 planted-bug beats). Bench data lives in
+  `src/content/benches/<id>.yaml` (`bench/v1`, `src/schemas/bench.ts`):
+  `lines` (with `guilty: true` on the bug and `feedback` on innocents),
+  `max_guesses` (default 3), `concept_tags` from the frozen taxonomy, and
+  the `reveal`. Completed runs record `benches.<id> = {found, guesses,
+  firstRunFound, attempts}` plus concept tallies via
+  `recordBenchResult()` (journal store, additive container).
+
+- **`<IncidentReport caught="hook|referee" number={…} date="…"
+  subject="…" fields={[['Label', 'value'], …]}>`** — reserved furniture for
+  the two planted-bug beats ONLY (design/02 §Callout family). The stamp
+  animates on scroll-into-view; reduced motion / no JS show it statically.
+
 ## 7. Voice
 
 A senior researcher writing for graduate students. Precise; dry wit earns its

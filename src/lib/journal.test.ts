@@ -191,6 +191,61 @@ describe('recordQuizAttempt', () => {
   });
 });
 
+/* ── spot-the-bug benches (contract-v1.1 additive) ──────────────────────── */
+
+describe('recordBenchResult', () => {
+  it('records {found, guesses}, attempts, and freezes firstRunFound', async () => {
+    const { recordBenchResult, readJournal } = await fresh();
+    recordBenchResult('c2-schema-diff', { found: false, guesses: 3 });
+    expect(readJournal().benches['c2-schema-diff']).toMatchObject({
+      attempts: 1,
+      found: false,
+      guesses: 3,
+      firstRunFound: false, // productive failure, recorded honestly
+    });
+    recordBenchResult('c2-schema-diff', { found: true, guesses: 1 });
+    expect(readJournal().benches['c2-schema-diff']).toMatchObject({
+      attempts: 2,
+      found: true, // sticky once true
+      guesses: 1, // most recent run
+      firstRunFound: false, // a later success never rewrites the first encounter
+    });
+  });
+
+  it('feeds the shared concepts ledger like recordQuizAttempt does', async () => {
+    const { recordBenchResult, recordQuizAttempt, readJournal } = await fresh();
+    recordBenchResult('c2-schema-diff', {
+      found: true,
+      guesses: 2,
+      concepts: { 'project.schema-drift': { seen: 1, firstCorrect: 0 } },
+    });
+    recordQuizAttempt('c2', {
+      firstTryPct: 1,
+      finalPct: 1,
+      passThreshold: 0.8,
+      concepts: { 'project.schema-drift': { seen: 1, firstCorrect: 1 } },
+    });
+    expect(readJournal().concepts['project.schema-drift']).toEqual({
+      seen: 2,
+      firstCorrect: 1,
+    });
+  });
+
+  it('a v1 export without benches migrates to an empty container; unknown keys survive a bench write', async () => {
+    seed({
+      version: 1,
+      quizzes: { c2: { passed: true } },
+      futureTopLevel: { keep: 'me' },
+    });
+    const { recordBenchResult, readJournal } = await fresh();
+    expect(readJournal().benches).toEqual({});
+    recordBenchResult('c2-schema-diff', { found: true, guesses: 1 });
+    expect(stored().futureTopLevel).toEqual({ keep: 'me' });
+    expect(stored().quizzes.c2.passed).toBe(true);
+    expect(stored().benches['c2-schema-diff'].found).toBe(true);
+  });
+});
+
 /* ── unlock logic ───────────────────────────────────────────────────────── */
 
 describe('isQuizUnlocked', () => {

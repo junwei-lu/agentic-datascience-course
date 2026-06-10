@@ -35,6 +35,9 @@ import Figure from '../../components/furniture/Figure.astro';
 import WatchThisSpace from '../../components/furniture/WatchThisSpace.astro';
 import InstrumentPlate from '../../components/nav/InstrumentPlate.astro';
 import Quiz from '../../components/quiz/Quiz.astro';
+import DiffExplorer from '../../components/diff/DiffExplorer.astro';
+import SpotTheBug from '../../components/bench/SpotTheBug.astro';
+import IncidentReport from '../../components/furniture/IncidentReport.astro';
 import { Code } from 'astro-expressive-code/components';
 
 const pySnippet = `import duckdb
@@ -216,6 +219,49 @@ const markedSnippet = `def check(contract, frame):
       <Pitfall tool="cc"><p>A bare Bash matcher fires on every shell call.</p></Pitfall>
       <Pitfall tool="cx"><p>Know which config layer owns hooks.</p></Pitfall>
     </Pitfalls>
+
+    <h2>diff/DiffExplorer — B1's A/B demo (data path, awaiting b1.mdx)</h2>
+    <DiffExplorer id="b1-ab" />
+
+    <h2>diff/DiffExplorer — slot path (each top-level element = one line)</h2>
+    <DiffExplorer
+      title="Slot-path smoke test"
+      prompt="The same two lines, one divergence."
+      labelA="before"
+      labelB="after"
+      divergence={[{ a: [2, 2], b: [2, 2], note: 'Only the second line moved.' }]}
+    >
+      <Fragment slot="a">
+        <p>A shared opening line.</p>
+        <p>
+          The before state, with <code>inline code</code> intact.
+        </p>
+      </Fragment>
+      <Fragment slot="b">
+        <p>A shared opening line.</p>
+        <p>
+          The after state, with <em>emphasis</em> intact.
+        </p>
+      </Fragment>
+    </DiffExplorer>
+
+    <h2>bench/SpotTheBug — C2's schema-diff bench</h2>
+    <SpotTheBug id="c2-schema-diff" />
+
+    <h2>furniture/IncidentReport — stamp animates on scroll-into-view</h2>
+    <IncidentReport
+      caught="hook"
+      number={1}
+      date="2023-02"
+      subject="schema drift — airport_fee → Airport_fee (casing flip, dtype unchanged)"
+      fields={[
+        ['Cause', 'TLC renamed the column; a name-based merge nulled all 2,913,955 February rows'],
+        ['Detection', 'PostToolUse contract hook — exit 2, stderr returned to the agent'],
+        ['Time to detection', '1 run (~20 s); eleven days when nothing was watching'],
+      ]}
+    >
+      <p>Reserved furniture — only the two planted-bug beats may use it.</p>
+    </IncidentReport>
 
     <h2>quiz/Quiz (placeholder slot)</h2>
     <Quiz id="c2" />

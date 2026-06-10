@@ -58,6 +58,18 @@ export interface ConceptTally {
   firstCorrect: number;
 }
 
+/** One spot-the-bug review bench (additive container, contract-v1.1). */
+export interface BenchRecord {
+  /** The bug was found on SOME completed run (sticky once true). */
+  found?: boolean;
+  /** Filings used on the most recent completed run. */
+  guesses?: number;
+  /** Found on the FIRST run — the bench's "mastered" analogue (frozen). */
+  firstRunFound?: boolean;
+  attempts?: number;
+  [key: string]: unknown;
+}
+
 export interface MilestoneRecord {
   checkedAt?: string;
   items?: boolean[];
@@ -81,6 +93,8 @@ export interface JournalState {
   quizzes: Record<string, QuizRecord>;
   concepts: Record<string, ConceptTally>;
   milestones: Record<string, MilestoneRecord>;
+  /** Spot-the-bug benches (added in contract-v1.1; absent in older exports). */
+  benches: Record<string, BenchRecord>;
   journal: JournalEntry[];
   roster: { observedHours: Record<string, number>; [key: string]: unknown };
   settings: { reduceFlourish?: boolean; [key: string]: unknown };
@@ -101,6 +115,7 @@ export function emptyJournal(): JournalState {
     quizzes: {},
     concepts: {},
     milestones: {},
+    benches: {},
     journal: [],
     roster: { observedHours: {} },
     settings: {},
@@ -125,6 +140,7 @@ function migrate(raw: unknown): JournalState {
   state.milestones = isRecord(raw.milestones)
     ? (raw.milestones as JournalState['milestones'])
     : {};
+  state.benches = isRecord(raw.benches) ? (raw.benches as JournalState['benches']) : {};
   state.journal = Array.isArray(raw.journal)
     ? (raw.journal.filter(isRecord) as JournalEntry[])
     : [];
@@ -206,6 +222,7 @@ function update(mutate: (state: JournalState) => void): JournalState {
     quizzes: { ...current.quizzes },
     concepts: { ...current.concepts },
     milestones: { ...current.milestones },
+    benches: { ...current.benches },
     journal: [...current.journal],
     roster: { ...current.roster, observedHours: { ...current.roster.observedHours } },
     settings: { ...current.settings },
@@ -295,6 +312,45 @@ export function recordQuizAttempt(quizId: string, attempt: QuizAttempt): void {
 export function recordQuizUnlockOverride(quizId: string): void {
   update((s) => {
     s.quizzes[quizId] = { ...s.quizzes[quizId], unlockOverride: true };
+  });
+}
+
+export interface BenchResult {
+  /** The guilty line set was found before the filings ran out. */
+  found: boolean;
+  /** Filings used this run (1–max_guesses). */
+  guesses: number;
+  /** Per-concept_tag tallies for this run (seen/firstCorrect deltas). */
+  concepts?: Record<string, ConceptTally>;
+}
+
+/**
+ * Record one completed spot-the-bug run (recordQuizAttempt's sibling,
+ * contract-v1.1 additive). `found` is sticky once true; `firstRunFound`
+ * freezes after the first recorded run — productive failure is the point,
+ * so a later success never rewrites the first encounter. Concept tallies
+ * accumulate into the same `concepts` ledger the quizzes feed; unit-closer
+ * review sampling keys on them.
+ */
+export function recordBenchResult(benchId: string, result: BenchResult): void {
+  update((s) => {
+    const prev: BenchRecord = { ...s.benches[benchId] };
+    const attempts = (typeof prev.attempts === 'number' ? prev.attempts : 0) + 1;
+    const next: BenchRecord = {
+      ...prev,
+      attempts,
+      guesses: result.guesses,
+      found: prev.found === true || result.found,
+    };
+    if (attempts === 1) next.firstRunFound = result.found;
+    s.benches[benchId] = next;
+    for (const [tag, tally] of Object.entries(result.concepts ?? {})) {
+      const t = s.concepts[tag];
+      s.concepts[tag] = {
+        seen: (t?.seen ?? 0) + tally.seen,
+        firstCorrect: (t?.firstCorrect ?? 0) + tally.firstCorrect,
+      };
+    }
   });
 }
 

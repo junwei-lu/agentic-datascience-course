@@ -1,0 +1,127 @@
+# B1's A/B demonstration (syllabus: unit-b-onboarding §B1 beat 3) — the same
+# prompt with and without the lab manual; the transcripts diverge line by line.
+#
+# Month correction (same family as the issue-#21 drift fix): the curriculum's
+# draft prompt said "January", but the project's pinned study window is
+# 2024-02 / 2024-03 / 2024-06 (figures-pipeline data_window) and the answer
+# key — figures-pipeline/out/b1-ab-rowcounts.{json,svg} — carries those three
+# months only. The demo therefore summarizes FEBRUARY 2024. Every number in
+# side A is the answer key's 2024-02 column (cleaned panel, borough × month);
+# side B's 3,007,526 is the real raw row count of yellow_2024-02
+# (warehouse_stats.json). Side B fails structurally, not numerically: the
+# taxi_zones shapefile holds 263 polygons while the lookup CSV holds 265 rows
+# (zones 264 "Unknown" / 265 "N/A" exist only in the CSV), so its inner join
+# silently drops exactly the rows side A reports honestly. No counts were
+# invented for the fumbled run — it never earns any.
+#
+# CX twin (b1-ab-cx) follows the c2 scenario pattern: same beat structure,
+# dialect frames only (codex ❯ prompt prefix, AGENTS.md for CLAUDE.md).
+schema: diff/v1
+id: b1-ab
+lesson: "B1"
+tool: cc
+lang: any
+title: "The A/B demonstration — one prompt, two labs"
+prompt: "Summarize February 2024 pickups by borough."
+
+a:
+  label: "With the lab manual"
+  sublabel: "CLAUDE.md present — the agent opens the session briefed"
+  lines:
+    - { kind: prompt, text: "Summarize February 2024 pickups by borough." }
+    - {
+        kind: system,
+        text: "Loaded CLAUDE.md — weather-mobility lab manual: data dictionary in docs/ · never load a full Parquet, query through DuckDB · borough comes from taxi_zone_lookup.csv via PULocationID (the shapefile is for maps, not joins) · counts come from the cleaned panel — raw files carry refunds and voided meters · timezone America/New_York",
+      }
+    - {
+        kind: agent,
+        text: "The manual routes counting through panel_zone_hour — the cleaned panel already joins pickups to boroughs. One aggregate query.",
+      }
+    - {
+        kind: tool_call,
+        text: "Bash(duckdb warehouse.duckdb -c \"SELECT borough, sum(pickups) AS pickups FROM panel_zone_hour WHERE strftime(ts_local, '%Y-%m') = '2024-02' GROUP BY 1 ORDER BY 2 DESC\")",
+      }
+    - {
+        kind: tool_result,
+        text: "Manhattan 2,675,686 · Queens 243,807 · Brooklyn 27,555 · Unknown 9,456 · Bronx 6,884 · N/A 1,316 · EWR 270 · Staten Island 54   (8 rows, 0.4 s)",
+      }
+    - {
+        kind: agent,
+        text: "February 2024, cleaned panel: 2,965,028 pickups. Manhattan dominates with 2,675,686 (90.2%); Queens 243,807 — that's JFK and LaGuardia; Brooklyn 27,555; Bronx 6,884; EWR 270; Staten Island 54. 'Unknown' (9,456) and 'N/A' (1,316) are the lookup table's own honesty rows — zones 264 and 265, reported rather than dropped.",
+      }
+    - {
+        kind: success,
+        text: "One query, six lines of SQL. The Parquet never left disk.",
+      }
+
+b:
+  label: "Without the lab manual"
+  sublabel: "no instruction file — a permanently new RA, un-onboarded"
+  lines:
+    - { kind: prompt, text: "Summarize February 2024 pickups by borough." }
+    - {
+        kind: system,
+        text: "No CLAUDE.md found — session opens cold: no data dictionary, no conventions, no warnings.",
+      }
+    - {
+        kind: agent,
+        text: "I'll load the February file into pandas and aggregate by borough.",
+      }
+    - {
+        kind: tool_call,
+        text: "Bash(python -c \"import pandas as pd; df = pd.read_parquet('data/raw/yellow_2024-02.parquet'); print(len(df), 'rows')\")",
+      }
+    - {
+        kind: tool_result,
+        text: "3007526 rows   (full file deserialized into memory; ~28 s)",
+      }
+    - {
+        kind: agent,
+        text: "Loaded 3,007,526 rows — 19 columns, and none of them is a borough. I need a zone table; trying the obvious filename.",
+      }
+    - {
+        kind: tool_call,
+        text: "Bash(python -c \"... df.merge(pd.read_csv('data/raw/zones.csv'), left_on='PULocationID', right_on='LocationID') ...\")",
+      }
+    - { kind: error, text: "FileNotFoundError: 'data/raw/zones.csv'" }
+    - {
+        kind: agent,
+        text: "There's a data/raw/taxi_zones.zip — a shapefile. I'll install geopandas and read the attribute table.",
+      }
+    - { kind: tool_call, text: "Bash(pip install geopandas)" }
+    - {
+        kind: tool_result,
+        text: "Successfully installed geopandas pyproj shapely fiona ... (a GIS stack, to do one CSV join)",
+      }
+    - {
+        kind: tool_call,
+        text: "Bash(python -c \"... zones = gpd.read_file('taxi_zones.shp'); df.merge(zones, left_on='PULocationID', right_on='LocationID').groupby('Borough').size() ...\")",
+      }
+    - { kind: error, text: "KeyError: 'Borough' — column is spelled 'borough' in the shapefile" }
+    - {
+        kind: agent,
+        text: "Fixed the casing and the join runs — but two flags before I report numbers. First, these are raw rows: no filter for refunds, voided meters, or out-of-month timestamps. Second, the shapefile has 263 polygons and the data references zone ids past that — every pickup in zones 264 and 265 just vanished from the inner join without an error.",
+      }
+    - {
+        kind: agent,
+        text: "Do you have a canonical zone lookup and a documented cleaning procedure I should be using?",
+      }
+    - {
+        kind: note,
+        text: "Four tool calls, one GIS install, the whole Parquet resident in memory — and the run ends on the question an onboarding file answers.",
+      }
+
+# 1-based inclusive [start, end] line ranges per side.
+divergence:
+  - a: [2, 2]
+    b: [2, 2]
+    note: "The briefing. Same session start — one agent opens knowing the project's conventions, the other opens cold. Everything downstream follows from this line."
+  - a: [3, 4]
+    b: [3, 6]
+    note: "The first move. Briefed: one aggregate query through DuckDB. Cold: the whole 3,007,526-row Parquet deserialized into memory — the exact thing the manual's one-line rule forbids."
+  - a: [5, 6]
+    b: [7, 14]
+    note: "The zone join. The manual names the join (taxi_zone_lookup.csv via PULocationID); without it the agent guesses a filename, installs a GIS stack for a CSV join, trips on column casing, and silently loses zones 264–265 to an inner join."
+  - a: [7, 7]
+    b: [15, 16]
+    note: "The close. Side A files cleaned, citable counts that match the answer key. Side B ends with raw, unfiltered rows and a question — honest, but it is the question CLAUDE.md exists to pre-answer."

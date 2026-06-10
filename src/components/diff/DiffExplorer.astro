@@ -1,0 +1,471 @@
+---
+/**
+ * DiffExplorer — the before/after transcript explorer (design/04 §Widget
+ * catalog row 7: contrasting cases, "the lesson teaches itself"; B1's A/B
+ * demo is the launch instance).
+ *
+ * Static-first: both transcripts are fully server-rendered; divergence
+ * washes, gutter region marks, and the first-divergence anchor are in the
+ * HTML. The only client JS is a ~1 KB enhancement that reveals an A/B/Both
+ * toggle below 1280px (≥1280px renders side-by-side, no JS involved).
+ * With JS off both panes render stacked — nothing is lost but the toggle.
+ *
+ * AUTHORING — two equivalent shapes:
+ *
+ * 1. Data path (one-liner; transcripts live in src/content/diffs/<id>.yaml,
+ *    schema diff/v1 in src/schemas/diff.ts):
+ *
+ *      <DiffExplorer id="b1-ab" />
+ *
+ * 2. Slot path (transcripts authored inline; EACH TOP-LEVEL ELEMENT in a
+ *    slot is one transcript line):
+ *
+ *      <DiffExplorer
+ *        title="The A/B demonstration"
+ *        prompt="Summarize February 2024 pickups by borough."
+ *        labelA="WITH the lab manual"
+ *        labelB="WITHOUT the lab manual"
+ *        divergence={[{ a: [2, 2], b: [2, 2], note: 'The briefing.' }]}
+ *      >
+ *        <Fragment slot="a">
+ *          <p>line 1 …</p>
+ *          <p>line 2 …</p>
+ *        </Fragment>
+ *        <Fragment slot="b">…</Fragment>
+ *      </DiffExplorer>
+ *
+ *    `divergence` ranges are 1-based inclusive [start, end] per side; omit
+ *    a side when the region exists only in the other (an insertion).
+ *
+ * Injected via LessonPage's components map — lesson MDX never imports it.
+ */
+import { getEntry } from 'astro:content';
+
+import type { DiffEntry, DiffLine, DivergenceRegion } from '../../schemas/diff';
+import { firstDivergentLine, nextInstance, regionByLine, splitTopLevel } from './lines';
+
+interface Props {
+  /** Entry id in the diffs collection (data path). */
+  id?: string;
+  /** Slot-path props (ignored when `id` is given). */
+  title?: string;
+  prompt?: string;
+  labelA?: string;
+  labelB?: string;
+  sublabelA?: string;
+  sublabelB?: string;
+  divergence?: DivergenceRegion[];
+}
+
+const props = Astro.props;
+
+let entry: DiffEntry | undefined;
+if (props.id) {
+  const found = await getEntry('diffs', props.id);
+  if (!found) {
+    throw new Error(`<DiffExplorer id="${props.id}" />: no entry "${props.id}" in src/content/diffs/.`);
+  }
+  entry = found.data;
+}
+
+interface PaneLine {
+  /** Pre-rendered HTML for the line body. */
+  html: string;
+  kind?: DiffLine['kind'];
+}
+
+const escapeHtml = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const PROMPT_PREFIX = { cc: 'claude ❯', cx: 'codex ❯', both: '❯' } as const;
+
+const renderDataLine = (line: DiffLine, tool: DiffEntry['tool']): PaneLine => ({
+  kind: line.kind,
+  html:
+    line.kind === 'prompt'
+      ? `<span class="dx-prefix">${PROMPT_PREFIX[tool]}</span> ${escapeHtml(line.text)}`
+      : escapeHtml(line.text),
+});
+
+async function paneLines(side: 'a' | 'b'): Promise<PaneLine[]> {
+  if (entry) return entry[side].lines.map((l) => renderDataLine(l, entry!.tool));
+  const html = Astro.slots.has(side) ? await Astro.slots.render(side) : '';
+  return splitTopLevel(html).map((h) => ({ html: h }));
+}
+
+const linesA = await paneLines('a');
+const linesB = await paneLines('b');
+if (linesA.length === 0 || linesB.length === 0) {
+  throw new Error('<DiffExplorer>: both transcripts are required (id=… or slots a/b).');
+}
+
+const title = entry?.title ?? props.title ?? 'Before / after';
+const prompt = entry?.prompt ?? props.prompt;
+const divergence = entry?.divergence ?? props.divergence ?? [];
+const sides = {
+  a: { label: entry?.a.label ?? props.labelA ?? 'A', sublabel: entry?.a.sublabel ?? props.sublabelA, lines: linesA },
+  b: { label: entry?.b.label ?? props.labelB ?? 'B', sublabel: entry?.b.sublabel ?? props.sublabelB, lines: linesB },
+} as const;
+
+const regions = {
+  a: regionByLine('a', linesA.length, divergence),
+  b: regionByLine('b', linesB.length, divergence),
+};
+const firstLine = { a: firstDivergentLine('a', divergence), b: firstDivergentLine('b', divergence) };
+
+const uid = `dx-${entry?.id ?? `inline-${nextInstance()}`}`;
+const notes = divergence.filter((d) => d.note);
+const MARKS = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
+const mark = (n: number): string => MARKS[n - 1] ?? `(${n})`;
+---
+
+<figure class="dx" id={uid} data-diff-explorer>
+  <figcaption class="dx-head">
+    <span class="dx-title">{title}</span>
+    {prompt && (
+      <span class="dx-prompt">
+        <span class="dx-prompt-label">One prompt</span>
+        “{prompt}”
+      </span>
+    )}
+    <span class="dx-controls">
+      <span class="dx-toggle" role="group" aria-label="Which transcript to show" hidden>
+        <button type="button" data-dx-show="a" aria-pressed="false">A</button>
+        <button type="button" data-dx-show="b" aria-pressed="false">B</button>
+        <button type="button" data-dx-show="both" aria-pressed="true">Both</button>
+      </span>
+      {firstLine.a !== undefined && (
+        <a class="dx-jump" href={`#${uid}-a-l${firstLine.a}`}>First divergence ↓</a>
+      )}
+    </span>
+  </figcaption>
+
+  <div class="dx-panes" data-show="both">
+    {(['a', 'b'] as const).map((side) => (
+      <section class="dx-pane" data-pane={side} aria-label={`Transcript ${side.toUpperCase()} — ${sides[side].label}`}>
+        <header class="dx-pane-head">
+          <span class="dx-pane-tag">{side.toUpperCase()}</span>
+          <span class="dx-pane-label">
+            {sides[side].label}
+            {sides[side].sublabel && <small>{sides[side].sublabel}</small>}
+          </span>
+          <span class="dx-pane-count">{sides[side].lines.length} lines</span>
+        </header>
+        <ol class="dx-lines">
+          {sides[side].lines.map((line, i) => {
+            const n = i + 1;
+            const region = regions[side][n];
+            return (
+              <li
+                class="dx-line"
+                data-kind={line.kind}
+                data-hit={region !== undefined ? '' : undefined}
+                id={`${uid}-${side}-l${n}`}
+              >
+                <span class="dx-gutter" aria-hidden="true">
+                  {region !== undefined ? mark(region) : ''}
+                </span>
+                {region !== undefined && (
+                  <span class="visually-hidden">Divergence {region}: </span>
+                )}
+                <span class="dx-text" set:html={line.html} />
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ))}
+  </div>
+
+  {notes.length > 0 && (
+    <footer class="dx-notes">
+      <span class="dx-notes-label">Where they part ways</span>
+      <ol>
+        {divergence.map(
+          (d, i) =>
+            d.note && (
+              <li>
+                <span class="dx-note-mark" aria-hidden="true">{mark(i + 1)}</span>
+                {d.note}
+              </li>
+            ),
+        )}
+      </ol>
+    </footer>
+  )}
+</figure>
+
+<script>
+  // ~1 KB enhancement: reveal the A/B/Both toggle (CSS confines its effect
+  // to <1280px, where the panes stack). The jump link re-shows pane A first
+  // so the anchor target is never display:none.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-diff-explorer]')) {
+    const toggle = root.querySelector<HTMLElement>('.dx-toggle');
+    const panes = root.querySelector<HTMLElement>('.dx-panes');
+    if (!toggle || !panes) continue;
+    toggle.hidden = false;
+    const buttons = toggle.querySelectorAll<HTMLButtonElement>('button[data-dx-show]');
+    const show = (which: string): void => {
+      panes.dataset.show = which;
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.dxShow === which));
+    };
+    for (const b of buttons) b.addEventListener('click', () => show(b.dataset.dxShow ?? 'both'));
+    root.querySelector('.dx-jump')?.addEventListener('click', () => {
+      if (panes.dataset.show === 'b') show('both');
+    });
+  }
+</script>
+
+<style>
+  .dx {
+    margin: 28px 0;
+    border: 3px double var(--ink-700);
+    background: var(--paper-terminal);
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────────── */
+  .dx-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 18px;
+    padding: 10px 14px;
+    border-bottom: 3px double var(--ink-700);
+    background: var(--paper);
+  }
+  .dx-title {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .dx-prompt {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15.5px;
+    color: var(--ink-900);
+  }
+  .dx-prompt-label {
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    margin-right: 6px;
+  }
+  .dx-controls {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .dx-toggle button {
+    appearance: none;
+    background: var(--paper);
+    border: 1px solid var(--ink-hairline);
+    padding: 3px 10px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .dx-toggle button + button {
+    margin-left: -1px;
+  }
+  .dx-toggle button[aria-pressed='true'] {
+    color: var(--ink-900);
+    border-color: var(--ink-700);
+    box-shadow: inset 0 -3px 0 var(--rubric);
+  }
+  .dx-jump {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--rubric);
+  }
+
+  /* ── Panes: stacked by default, side-by-side ≥1280px ────────────────── */
+  .dx-panes {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 1280px) {
+    .dx-panes {
+      grid-template-columns: 1fr 1fr;
+    }
+    .dx-pane + .dx-pane {
+      border-left: 1px solid var(--ink-hairline);
+    }
+  }
+  /* Toggle effect confined to narrow widths (the JS only flips data-show). */
+  @media (max-width: 1279.98px) {
+    .dx-panes[data-show='a'] .dx-pane[data-pane='b'],
+    .dx-panes[data-show='b'] .dx-pane[data-pane='a'] {
+      display: none;
+    }
+    .dx-pane + .dx-pane {
+      border-top: 1px solid var(--ink-hairline);
+    }
+  }
+
+  .dx-pane-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--ink-hairline);
+    background: var(--parchment-50);
+  }
+  .dx-pane-tag {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 0 7px;
+    border: 1px solid var(--ink-700);
+    color: var(--ink-900);
+  }
+  .dx-pane-label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-900);
+  }
+  .dx-pane-label small {
+    display: block;
+    font-weight: 400;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--ink-500);
+  }
+  .dx-pane-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-500);
+  }
+
+  /* ── Lines ──────────────────────────────────────────────────────────── */
+  .dx-lines {
+    list-style: none;
+    margin: 0;
+    padding: 10px 0 14px;
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    line-height: 1.55;
+  }
+  .dx-line {
+    display: flex;
+    gap: 8px;
+    padding: 2px 12px 2px 6px;
+  }
+  .dx-gutter {
+    flex: none;
+    width: 22px;
+    text-align: center;
+    color: var(--rubric);
+    font-size: 13px;
+  }
+  .dx-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    color: var(--ink-900);
+  }
+  /* Slot-path lines arrive as whole elements — flatten their box. */
+  .dx-text :global(p) {
+    display: inline;
+    margin: 0;
+  }
+  /* Divergence: rubric wash + rubric gutter rule (the lesson's red ink). */
+  .dx-line[data-hit] {
+    background: var(--wash-hazard);
+    box-shadow: inset 3px 0 0 var(--rubric);
+  }
+
+  /* Field-Terminal line vocabulary (data path). */
+  .dx-line[data-kind='prompt'] .dx-text :global(.dx-prefix) {
+    color: var(--cc-ink-deep);
+    font-weight: 600;
+  }
+  .dx-line[data-kind='banner'] .dx-text,
+  .dx-line[data-kind='system'] .dx-text {
+    color: var(--ink-500);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .dx-line[data-kind='tool_call'] .dx-text,
+  .dx-line[data-kind='tool_result'] .dx-text {
+    margin-left: 18px;
+    padding-left: 10px;
+    border-left: 2px solid var(--ink-hairline);
+    color: var(--ink-700);
+  }
+  .dx-line[data-kind='success'] .dx-text {
+    color: var(--success);
+  }
+  .dx-line[data-kind='error'] .dx-text {
+    color: var(--danger);
+  }
+  .dx-line[data-kind='note'] .dx-text {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14.5px;
+    color: var(--ink-500);
+  }
+
+  /* ── Divergence notes ───────────────────────────────────────────────── */
+  .dx-notes {
+    padding: 10px 14px 12px;
+    border-top: 3px double var(--ink-700);
+    background: var(--paper);
+  }
+  .dx-notes-label {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .dx-notes ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    color: var(--ink-700);
+  }
+  .dx-notes li {
+    padding: 2px 0;
+  }
+  .dx-note-mark {
+    color: var(--rubric);
+    margin-right: 8px;
+  }
+
+  /* Anchor jumps land below any sticky furniture. */
+  .dx-line {
+    scroll-margin-top: 72px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

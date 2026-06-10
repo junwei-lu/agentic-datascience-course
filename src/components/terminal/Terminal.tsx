@@ -225,16 +225,28 @@ export default function Terminal({ scenarios, packs, session }: TerminalProps) {
     }
   }, [state.pendingCompletion]);
 
-  /* approval keyboard: y/n anywhere in the island while awaiting */
+  /* approval keyboard: y/n while awaiting — listener lives on THIS island's
+     root (never document), so keystrokes in other widgets or a sibling
+     Terminal can't cross-fire; editable targets and modifier chords are
+     ignored. The approval group is focused on entry so plain y/n still
+     works without a click. */
   const rootRef = useRef<HTMLDivElement>(null);
+  const approvalRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (state.phase !== 'awaiting-approval') return;
+    approvalRef.current?.focus();
+    const root = rootRef.current;
+    if (!root) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return; // browser shortcuts may contain y/n
+      const t = e.target;
+      if (t instanceof HTMLElement && t.closest('input, textarea, select, [contenteditable="true"]'))
+        return;
       if (e.key === 'y' || e.key === 'Y') dispatch({ type: 'APPROVE', answer: 'y' });
       else if (e.key === 'n' || e.key === 'N') dispatch({ type: 'APPROVE', answer: 'n' });
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    root.addEventListener('keydown', onKey);
+    return () => root.removeEventListener('keydown', onKey);
   }, [state.phase]);
 
   /* typed-mode input + ghost-typing (third hint strike) */
@@ -356,7 +368,13 @@ export default function Terminal({ scenarios, packs, session }: TerminalProps) {
               )}
 
               {state.phase === 'awaiting-approval' && (
-                <div className="ft-approval" role="group" aria-label="Approval required">
+                <div
+                  className="ft-approval"
+                  role="group"
+                  aria-label="Approval required"
+                  ref={approvalRef}
+                  tabIndex={-1}
+                >
                   <button type="button" onClick={() => dispatch({ type: 'APPROVE', answer: 'y' })}>
                     <kbd>y</kbd> approve
                   </button>

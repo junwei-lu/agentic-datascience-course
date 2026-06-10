@@ -44,6 +44,8 @@ import Callout from '../components/furniture/Callout.astro';
 import Figure from '../components/furniture/Figure.astro';
 import WatchThisSpace from '../components/furniture/WatchThisSpace.astro';
 import Quiz from '../components/quiz/Quiz.astro';
+import MilestoneGate from '../components/journal/MilestoneGate.astro';
+import JournalDots from '../components/journal/JournalDots';
 import TerminalScenario from '../components/terminal/TerminalScenario.astro';
 
 interface Props {
@@ -77,6 +79,7 @@ const COMPONENTS = {
   Figure,
   WatchThisSpace,
   Quiz,
+  MilestoneGate,
   TerminalScenario,
 };
 
@@ -115,10 +118,15 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
         <button class="ledger-button" type="button" disabled title="Ledger — table of contents (coming at A3)">
           Ledger
         </button>
-        <!-- Journal progress dots wire to ads:journal:v1 at A2 -->
-        <span class="journal-dots" data-journal-dots aria-hidden="true">
-          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        </span>
+        <!-- Per-lesson journal dots (read · simulation · check · prompt),
+             live off ads:journal:v1; this island also carries the page's
+             scroll tracking and the JournalPrompt-checkbox wiring. -->
+        <JournalDots
+          client:idle
+          lesson={fm.lesson.toLowerCase()}
+          scenarioIds={fm.scenarioIds}
+          quizId={fm.quizId}
+        />
       </div>
     </header>
 
@@ -233,16 +241,7 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     text-transform: uppercase;
     color: var(--ink-500);
   }
-  .journal-dots {
-    display: inline-flex;
-    gap: 5px;
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    border: 1px solid var(--ink-500);
-  }
+  /* (journal-dot styles live with the island: components/journal/journal.css) */
 
   /* ── Lesson header ─────────────────────────────────────────────────── */
   .lesson-header {

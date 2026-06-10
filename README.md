@@ -1,0 +1,3 @@
+# Agentic Data Science — Course Site
+
+This is the static site for **"The Research Lab You Configure"**, an interactive graduate tutorial on using agentic coding tools (Claude Code and Codex, in Python and R) to run a one-person data science lab. It is built with Astro 5 (islands architecture), React 19, Tailwind CSS 4, and MDX content collections, styled as an expedition atlas meets lab manual, and deployed to GitHub Pages at https://junwei-lu.github.io/agentic-datascience-course/ (live URL placeholder until the repo goes public). The design and syllabus source documents live outside this repository, in the parent project folder (`design/`, `syllabus/`).

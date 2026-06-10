@@ -58,10 +58,11 @@ export const GOLDEN_SCRIPT: EngineEvent[] = [
   // a genuine miss (attempt + gentle note), then one hint
   { type: 'SUBMIT_INPUT', input: 'tell me a joke' },
   { type: 'REQUEST_HINT' },
-  // ingest-march — keyword CNF
-  { type: 'SUBMIT_INPUT', input: 'Ingest data/raw/yellow_2024-03.parquet into trips_raw' },
+  // ingest-march — keyword CNF (step id frozen; the month is 2023-02, the
+  // real TLC drift boundary — issue #21)
+  { type: 'SUBMIT_INPUT', input: 'Ingest data/raw/yellow_2023-02.parquet into trips_raw' },
   // null-audit
-  { type: 'SUBMIT_INPUT', input: 'What fraction of airport_fee is null in March vs February?' },
+  { type: 'SUBMIT_INPUT', input: 'What fraction of airport_fee is null in February vs January?' },
   // add-hook — refuse first (detour + rejoin), then approve
   {
     type: 'SUBMIT_INPUT',
@@ -76,15 +77,15 @@ export const GOLDEN_SCRIPT: EngineEvent[] = [
   },
   { type: 'APPROVE', answer: 'y' },
   // the journal file does not exist yet — cat answers from the derived fs
-  { type: 'SUBMIT_INPUT', input: 'cat journal/2024-03-drift.md' },
+  { type: 'SUBMIT_INPUT', input: 'cat journal/2023-02-drift.md' },
   // rerun-march — predict (correct), then approve the rename-map edit
-  { type: 'SUBMIT_INPUT', input: 'Re-run the March ingestion' },
+  { type: 'SUBMIT_INPUT', input: 'Re-run the February ingestion' },
   { type: 'ANSWER_PREDICT', optionId: 'b' },
   { type: 'APPROVE', answer: 'y' },
   // mid-run milestone check: 5/6 steps applied → BLOCKED
   { type: 'SUBMIT_INPUT', input: 'make check-c2' },
   // journal — completes the scenario
-  { type: 'SUBMIT_INPUT', input: 'Write the incident up in journal/2024-03-drift.md' },
+  { type: 'SUBMIT_INPUT', input: 'Write the incident up in journal/2023-02-drift.md' },
   // the printout stays live: the gate now passes
   { type: 'SUBMIT_INPUT', input: 'make check-c2' },
 ];

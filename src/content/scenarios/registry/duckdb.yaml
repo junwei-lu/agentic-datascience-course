@@ -9,11 +9,11 @@ rules:
       ┌─────────┬────────────────┐
       │ month   │ airport_fee ∅  │
       ├─────────┼────────────────┤
-      │ 2024-02 │ 0.2%           │
-      │ 2024-03 │ 100.0%         │
+      │ 2023-01 │ 2.3%           │
+      │ 2023-02 │ 100.0%         │
       └─────────┴────────────────┘  (simulated)
   - match: { keywords: { require: [["duckdb"], ["count", "rows"]] } }
-    output: "trips_raw [2024-03]: 3,512,418 rows (simulated count)"
+    output: "trips_raw [2023-02]: 2,913,955 rows (simulated count)"
   - match: { keywords: { require: [["duckdb"], ["show tables", "information_schema", ".tables"]] } }
     output: "trips_raw · trips_clean · zones · weather_hourly (simulated catalog)"
   - match: { regex: "^duckdb\\b" }

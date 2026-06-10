@@ -1,0 +1,268 @@
+# A2 "Directing the Work" — command-surface tour (Claude Code variant).
+# Issue #18: THE YAML-ONLY ACCEPTANCE TEST — this scenario (and its twin)
+# is authored against the merged engine without touching any .ts/.tsx/
+# .astro file. Free-registry heavy: between steps the learner can poke
+# /cost, /clear, /resume, /permissions, ls, cat… and the sim answers.
+#
+# Beats per syllabus/curriculum/unit-a-day-one.md §A2: the command
+# surface (/help, /model + effort, /clear vs /compact, /rewind preview),
+# the prompting patterns in action (point at files; demand artifacts;
+# make it show its work), and the start of the journal/ discipline.
+# Worst-five numbers are REAL, from figures-pipeline/out/a2-worst-five
+# .json: 426,190 NULL passenger_count (11.9% of 2024-03) · 70,452
+# zero-distance paid · 58,464 negative fares · 40,372 zero-passenger ·
+# 37,930 RatecodeID 99; plus the two honest near-misses (23 misdated,
+# 0 phantom-DST trips).
+schema: tsim/v1
+meta:
+  id: a2-command-tour-cc
+  title: "Directing the Work"
+  lesson: "A2"
+  tool: cc
+  lang: any
+  variant_of: a2-command-tour
+  est_minutes: 8
+  milestone: A2
+  role: session-pilot
+  prereqs: [a1-quick-win-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/a2
+    - journal_stub: "First-look filed: five worst problems in 2024-03 with queries + row counts (top: 426,190 NULL passenger_count)"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude]
+fs_initial:
+  - { path: README.md }
+  - { path: data/raw/yellow_2024-03.parquet, note: "one month, 3,582,628 rows" }
+  - { path: journal/quick-win.md, note: "A1's receipt" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "claude" }, { regex: "^claude(\\s+-.*)?$" }]
+      hints: ["Open a session in the starter repo you cloned in A1.", "Just `claude`."]
+      placeholder: "claude"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility · day two", delay_ms: 150 }
+      - {
+          type: system,
+          text: "No CLAUDE.md yet — the lab manual is B1's job. Today is driving lessons: the command surface, the prompting patterns, context hygiene.",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "Still unconfigured on purpose. Learn to drive before you customize the car.",
+          tone: note,
+        }
+
+  - id: help
+    input:
+      kind: agent_prompt
+      accept: [{ exact: "/help" }]
+      hints: ["Ask the session itself what it can do.", "`/help`."]
+      placeholder: "/help"
+    frames:
+      - {
+          type: system,
+          text: "Session commands — the daily set:\n  /help         this list\n  /model        model + reasoning effort\n  /clear        drop the conversation, start clean\n  /compact      summarize-and-continue\n  /rewind       checkpoint preview + restore\n  /permissions  what may run unasked\n  /resume       pick up an earlier session\n  /cost         session token ledger\nPoint at files with @path — the agent reads them in place.",
+          delay_ms: 500,
+        }
+      - {
+          type: system,
+          text: "Built-ins are fixed; anything your lab authors becomes a skill, invoked as a slash command of its own — C1 makes you write one.",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "Built-in vs skill: if it ships in the box, it's a command; if your lab wrote it, it's a skill behind the same slash. The distinction returns in C1.",
+          tone: note,
+        }
+
+  - id: model
+    input:
+      kind: agent_prompt
+      accept: [{ exact: "/model" }, { regex: "^/model(\\s+\\S+)?$" }]
+      hints: ["Check which model is driving, and at what reasoning effort.", "`/model`."]
+      placeholder: "/model"
+    frames:
+      - {
+          type: system,
+          text: "Model: Fable 5 · reasoning effort: medium\n  low     cheap bulk passes — renames, boilerplate, format shuffles\n  medium  today's default\n  high    gnarly joins, subtle leakage hunts — slower, costlier\n(simulated picker — a selection persists for the session)",
+          delay_ms: 500,
+        }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Match effort to stakes: raising it on a rename wastes money; lowering it on a leakage hunt wastes a day. D4's token-cost calculator quantifies this.",
+          tone: note,
+        }
+
+  - id: worst-five
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              {
+                require:
+                  [
+                    ["worst", "quality", "problems", "issues"],
+                    ["five", "5 ", "top"],
+                    ["@data", "2024-03", "yellow", "parquet", "month"],
+                  ],
+              },
+          },
+        ]
+      hints:
+        [
+          "Pattern 1: point at the file with @, don't paste rows. Pattern 3: demand the query and row count behind every claim.",
+          "e.g. 'Find the five worst data-quality problems in @data/raw/yellow_2024-03.parquet — show each query and its row count.'",
+        ]
+      placeholder: "Find the five worst data-quality problems in @data/raw/yellow_2024-03.parquet — show each query and its row count"
+    predict:
+      question: "Nine probes are about to run against 3,582,628 March rows. Which problem tops the count?"
+      options:
+        - {
+            id: a,
+            text: "Missing passenger counts",
+            correct: true,
+            note: "426,190 rows — 11.9% of the month. The meter never requires a head count, so the column quietly rots. The worst problems are usually absences, not outliers.",
+          }
+        - {
+            id: b,
+            text: "Zero-distance trips that still charged a fare",
+            note: "Second place: 70,452. A stuck odometer plus a running meter — common, but six times rarer than the missing passenger counts.",
+          }
+        - {
+            id: c,
+            text: "Negative fares",
+            note: "Third place: 58,464. Refunds and disputes write minus signs — visible, dramatic, and still not the biggest hole in the month.",
+          }
+    frames:
+      - {
+          type: agent_text,
+          text: "Reading the file in place — no rows pasted, no full load. I'll run nine SQL probes and rank what they find.",
+          typing: 45,
+        }
+      - {
+          type: tool_call,
+          text: "Bash(duckdb -c \"SELECT … count(*) FILTER (WHERE passenger_count IS NULL), count(*) FILTER (WHERE trip_distance = 0 AND fare_amount > 5), … FROM 'data/raw/yellow_2024-03.parquet'\")",
+        }
+      - {
+          type: tool_result,
+          text: "Worst five, yellow_tripdata_2024-03 — counted by direct SQL:\n  1. passenger_count IS NULL                 426,190\n  2. trip_distance = 0 AND fare_amount > 5    70,452\n  3. fare_amount < 0                          58,464\n  4. passenger_count = 0                      40,372\n  5. RatecodeID = 99 (undocumented)           37,930\nAlso probed, found little: 23 misdated pickups · 0 trips in the phantom DST hour.",
+          delay_ms: 900,
+        }
+      - {
+          type: agent_text,
+          text: "Every line above is a claim with its receipt: the predicate is the query, the number is its row count over 3,582,628 rows. Nothing here is an impression.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/426,190/",
+          text: "Make it show its work — query + row count behind every claim. This habit is the seed of C2's contracts, where it stops being a habit and becomes law.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/found little/",
+          text: "Honest probes report their misses too. The phantom DST hour holds zero trips — remember that for C3.",
+          tone: note,
+        }
+
+  - id: context
+    input:
+      kind: agent_prompt
+      accept: [{ exact: "/compact" }]
+      hints:
+        [
+          "The scan bloated the context, but you still need the worst-five table. One of /clear and /compact keeps it.",
+          "`/compact` — summarize and continue. (/clear is for boundaries between unrelated tasks.)",
+        ]
+      placeholder: "/compact"
+    frames:
+      - {
+          type: system,
+          text: "Compacted: 38.4k → 5.1k tokens. Pinned summary keeps the worst-five table and its queries; the raw scan transcripts drop. The session continues.",
+          delay_ms: 500,
+        }
+      - {
+          type: system,
+          text: "(/clear would have dropped the table too — zero carry-over. Right call between unrelated tasks; the wrong one mid-investigation.)",
+        }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Context hygiene in one rule: /clear between unrelated tasks, /compact at natural boundaries inside one. Long EDA sessions degrade silently — D1's subagents fix that properly.",
+          tone: note,
+        }
+
+  - id: safety-lane
+    input:
+      kind: agent_prompt
+      accept: [{ exact: "/rewind" }]
+      hints: ["Before anything risky ever happens: confirm the undo exists.", "`/rewind` — preview only; nothing restores until you confirm."]
+      placeholder: "/rewind"
+    frames:
+      - {
+          type: system,
+          text: "Rewind — checkpoints this session:\n  #3 after /compact (pinned summary)\n  #2 worst-five table produced\n  #1 session start\nSelect one to preview files + conversation at that point. Nothing restores until you confirm. (Esc closes)",
+          delay_ms: 500,
+        }
+      - {
+          type: system,
+          text: "Preview closed — nothing changed. Knowing the undo exists is what lets you let the agent work; B2 stages the full rescue of a mangled join.",
+        }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Checkpoints + /rewind are this tool's undo lane. The other lane in this course pairs conversation forking with git — B2 and the parity matrix carry the honest comparison.",
+          tone: note,
+        }
+
+  - id: artifact
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              {
+                require:
+                  [
+                    ["journal", "first-look", "write", "save", "file"],
+                    ["worst", "five", "findings", "problems"],
+                  ],
+              },
+          },
+        ]
+      hints:
+        [
+          "Pattern 2: demand a written artifact — findings that live only in the scrollback are findings you'll lose.",
+          "e.g. 'Write the worst-five findings to journal/first-look.md — include each query and its row count.'",
+        ]
+      placeholder: "Write the worst-five findings to journal/first-look.md — include each query and its row count"
+    frames:
+      - { type: tool_call, text: "Write(journal/first-look.md)" }
+      - {
+          type: tool_result,
+          text: "journal/first-look.md: 5 problems · 5 queries · 5 counts (426,190 down to 37,930), plus the two probes that found little (23 misdated pickups, 0 phantom-DST trips). Honesty included.",
+          delay_ms: 600,
+        }
+      - {
+          type: agent_text,
+          text: "Filed. From here on, every lesson ends this way — incidents, decisions, and costs go to journal/, and F1 totals what your lab actually did.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/first-look.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "Milestone A2's artifact, exactly: a written first-look with queries and row counts shown. The journal discipline starts here.",
+          tone: win,
+        }
+
+end: { message: "You can drive. B1 teaches the car to know your lab.", markComplete: true }

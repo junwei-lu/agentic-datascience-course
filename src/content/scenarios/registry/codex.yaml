@@ -1,19 +1,33 @@
 # Free-type registry pack: Codex in-session commands (design/04 §Free-type
 # registry). Session-only twin of the claude pack; the final regex rule
 # catches unknown slash commands so a typo never consumes a step attempt.
+# Extended for the A2 command tour (issue #18, YAML-only): /model,
+# /approvals, /new, /skills.
 id: codex
 context: session
 rules:
   - match: { exact: "/help" }
     output: |-
       Codex (simulated) — commands wired in this sandbox:
-        /help      this list
-        /status    model · sandbox · approvals
-        /diff      uncommitted changes
-        /compact   summarize-and-continue (context hygiene, lesson A2)
+        /help       this list
+        /model      model + reasoning effort
+        /approvals  approval mode (read-only · on-request · full-access)
+        /new        fresh thread, clean context
+        /compact    summarize-and-continue (context hygiene, lesson A2)
+        /skills     list installed skills ($skill-name invokes)
+        /status     model · sandbox · approvals
+        /diff       uncommitted changes
       Shell lookups (ls, cat <file>, pwd) also answer between steps.
+  - match: { exact: "/model" }
+    output: "Model: gpt-5.3-codex · reasoning effort: medium. low = cheap bulk passes · high = gnarly joins, slower and costlier. (simulated picker)"
+  - match: { exact: "/approvals" }
+    output: "Approval mode: on-request (current) · read-only · full-access. A switch takes effect immediately. (simulated)"
+  - match: { exact: "/new" }
+    output: "Fresh thread started. AGENTS.md (when present) reloads on the next turn. (simulated)"
+  - match: { exact: "/skills" }
+    output: "Skills installed: none yet. Skills live in .agents/skills/<name>/SKILL.md and are invoked as $skill-name — C1 makes you write one. (simulated)"
   - match: { exact: "/status" }
-    output: "Model: gpt-5-codex · sandbox: workspace-write · approvals: on-request (simulated)"
+    output: "Model: gpt-5.3-codex · sandbox: workspace-write · approvals: on-request (simulated)"
   - match: { exact: "/diff" }
     output: "No uncommitted changes in this simulation."
   - match: { exact: "/compact" }

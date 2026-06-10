@@ -1,5 +1,10 @@
 # The golden scenario — C2 "Saved by the Hook" (Claude Code variant).
 # Source: design/04-interactive-pedagogy.md §The golden scenario.
+# Drift-reality correction (issue #21): the narrative sits on the REAL TLC
+# drift boundary — airport_fee → Airport_fee between 2023-01 and 2023-02
+# (casing flip, dtype stays DOUBLE; a name-based merge nulls the lowercase
+# column for all 2,913,955 rows). Numbers from figures-pipeline/out/
+# schema_probe.json + c2-drift.json. Step ids are frozen (engine tests).
 schema: tsim/v1
 meta:
   id: c2-hook-drift-cc
@@ -15,7 +20,7 @@ meta:
   on_complete:
     - emit: scenario.completed
     - unlock: quiz/c2
-    - journal_stub: "2024-03 schema drift caught at write time by PostToolUse hook"
+    - journal_stub: "2023-02 schema drift caught at write time by PostToolUse hook"
 ui:
   panes: [terminal, filetree]
   free_registry: [core, claude, duckdb]
@@ -26,8 +31,8 @@ fs_initial:
   - { path: src/transforms/standardize.py }
   - { path: scripts/validate_contracts.py, note: "the validation suite" }
   - { path: warehouse.duckdb }
-  - { path: data/raw/yellow_2024-02.parquet }
-  - { path: data/raw/yellow_2024-03.parquet, badge: new }
+  - { path: data/raw/yellow_2023-01.parquet }
+  - { path: data/raw/yellow_2023-02.parquet, badge: new }
 
 steps:
   - id: launch
@@ -52,23 +57,23 @@ steps:
   - id: ingest-march
     input:
       kind: agent_prompt
-      accept: [{ keywords: { require: [["ingest", "load", "append"], ["march", "2024-03", "03"]] } }]
+      accept: [{ keywords: { require: [["ingest", "load", "append"], ["february", "2023-02", "feb"]] } }]
       hints:
         [
-          "Ask the agent to ingest the new March file.",
-          "e.g. 'Ingest data/raw/yellow_2024-03.parquet into trips_raw.'",
+          "Ask the agent to ingest the new February file.",
+          "e.g. 'Ingest data/raw/yellow_2023-02.parquet into trips_raw.'",
         ]
-      placeholder: "Ingest data/raw/yellow_2024-03.parquet into trips_raw"
+      placeholder: "Ingest data/raw/yellow_2023-02.parquet into trips_raw"
     frames:
-      - { type: agent_text, text: "Running the standard ingestion for 2024-03.", typing: 45 }
-      - { type: tool_call, text: "Bash(python src/ingest.py --month 2024-03)" }
+      - { type: agent_text, text: "Running the standard ingestion for 2023-02.", typing: 45 }
+      - { type: tool_call, text: "Bash(python src/ingest.py --month 2023-02)" }
       - {
           type: tool_result,
-          text: "Ingested yellow_2024-03: 3,512,418 rows → trips_raw. Exit 0.",
+          text: "Ingested yellow_2023-02: 2,913,955 rows → trips_raw. Exit 0.",
           delay_ms: 900,
         }
-      - { type: success, text: "March loaded. No errors." }
-    fs_effects: [{ op: modify, path: warehouse.duckdb, badge: "+3.5M rows" }]
+      - { type: success, text: "February loaded. No errors." }
+    fs_effects: [{ op: modify, path: warehouse.duckdb, badge: "+2.9M rows" }]
     callouts:
       - { anchor: "frame:4", text: "Green run, zero errors. Hold that thought.", tone: warn }
 
@@ -77,8 +82,8 @@ steps:
       kind: agent_prompt
       accept:
         [{ keywords: { require: [["null", "missing", "nan"], ["airport_fee", "airport"]] } }]
-      hints: ["Something is off. Compare airport_fee nulls in March vs February."]
-      placeholder: "What fraction of airport_fee is null in March vs February?"
+      hints: ["Something is off. Compare airport_fee nulls in February vs January."]
+      placeholder: "What fraction of airport_fee is null in February vs January?"
     frames:
       - {
           type: tool_call,
@@ -86,10 +91,10 @@ steps:
           lang_sensitive: true,
           text_r: 'Bash(Rscript -e ''dbGetQuery(con, "SELECT month, avg(airport_fee IS NULL)…")'')',
         }
-      - { type: tool_result, text: "2024-02: 0.2% null   |   2024-03: 100.0% null", delay_ms: 700 }
+      - { type: tool_result, text: "2023-01: 2.3% null   |   2023-02: 100.0% null", delay_ms: 700 }
       - {
           type: agent_text,
-          text: "Every March row has airport_fee = NULL. The ingest reported success, but the column never arrived — the JFK and LGA signal silently vanished from the panel.",
+          text: "Every February row has airport_fee = NULL — all 2,913,955 of them. The ingest reported success, but the column the pipeline asked for never arrived — the JFK and LGA signal silently vanished from the panel.",
           typing: 45,
         }
     callouts:
@@ -155,11 +160,11 @@ steps:
         [
           {
             keywords:
-              { require: [["re-run", "rerun", "ingest", "again", "redo"], ["march", "2024-03", "03"]] },
+              { require: [["re-run", "rerun", "ingest", "again", "redo"], ["february", "2023-02", "feb"]] },
           },
         ]
-      hints: ["Re-run the March ingestion — same command, new law."]
-      placeholder: "Re-run the March ingestion"
+      hints: ["Re-run the February ingestion — same command, new law."]
+      placeholder: "Re-run the February ingestion"
     predict:
       question: "The pipeline will fill airport_fee with NULLs again. What does the hook do?"
       options:
@@ -176,23 +181,23 @@ steps:
             note: "Hooks judge; they don't repair. Diagnosis and repair stay with the agent, under your approval.",
           }
     frames:
-      - { type: tool_call, text: "Bash(python src/ingest.py --month 2024-03 --replace)" }
-      - { type: tool_result, text: "Ingested yellow_2024-03: 3,512,418 rows. Exit 0.", delay_ms: 600 }
+      - { type: tool_call, text: "Bash(python src/ingest.py --month 2023-02 --replace)" }
+      - { type: tool_result, text: "Ingested yellow_2023-02: 2,913,955 rows. Exit 0.", delay_ms: 600 }
       - {
           type: hook_event,
-          text: "PostToolUse:Bash → validate_contracts.py\nFAILED trips_raw [2024-03]: expected column 'airport_fee' (float64) — found 'Airport_Fee' (object)\nexit 2 → BLOCKING. stderr returned to agent.",
+          text: "PostToolUse:Bash → validate_contracts.py\nFAILED trips_raw [2023-02]: expected column 'airport_fee' (DOUBLE) — found 'Airport_fee' (DOUBLE). Casing flip; name-based merge nulled airport_fee for 2,913,955/2,913,955 rows.\nexit 2 → BLOCKING. stderr returned to agent.",
           delay_ms: 500,
         }
       - {
           type: agent_text,
-          text: "The contract hook rejected the write: TLC renamed airport_fee to Airport_Fee in the 2024-03 file and the dtype flipped — documented TLC schema drift. I'll add the rename to the standardization map and re-ingest.",
+          text: "The contract hook rejected the write: TLC renamed airport_fee to Airport_fee in the 2023-02 file. The dtype never changed — DOUBLE on both sides — but the name-based merge matched nothing under the lowercase name and nulled the column. I'll add the rename to the standardization map and re-ingest.",
           typing: 45,
         }
       - {
           type: file_diff,
-          text: "src/transforms/standardize.py\n+ RENAMES[\"2024-03\"] = {\"Airport_Fee\": \"airport_fee\"}  # TLC drift, caught by hook",
+          text: "src/transforms/standardize.py\n+ RENAMES[\"2023-02\"] = {\"Airport_fee\": \"airport_fee\"}  # TLC casing flip, caught by hook",
           lang_sensitive: true,
-          text_r: "R/standardize.R\n+ renames[[\"2024-03\"]] <- c(Airport_Fee = \"airport_fee\")  # TLC drift, caught by hook",
+          text_r: "R/standardize.R\n+ renames[[\"2023-02\"]] <- c(Airport_fee = \"airport_fee\")  # TLC casing flip, caught by hook",
         }
       - type: approval
         text: "Apply edit to src/transforms/standardize.py? (y/n)"
@@ -202,13 +207,13 @@ steps:
             frames:
               - { type: agent_text, text: "Without the rename map, every re-run hits the same block." }
             rejoin: rerun-march
-      - { type: tool_call, text: "Bash(python src/ingest.py --month 2024-03 --replace)" }
+      - { type: tool_call, text: "Bash(python src/ingest.py --month 2023-02 --replace)" }
       - {
           type: hook_event,
-          text: "PostToolUse:Bash → validate_contracts.py\nPASS trips_raw [2024-03]: 18/18 contracts. Row delta +3.51M (within bounds).",
+          text: "PostToolUse:Bash → validate_contracts.py\nPASS trips_raw [2023-02]: 18/18 contracts. Row delta +2.91M (within bounds).",
           delay_ms: 700,
         }
-      - { type: success, text: "March ingested under contract. airport_fee null rate: 0.2%." }
+      - { type: success, text: "February ingested under contract. airport_fee back under its 5% null ceiling." }
     fs_effects:
       - { op: modify, path: src/transforms/standardize.py, badge: "rename map" }
       - { op: modify, path: warehouse.duckdb }
@@ -229,19 +234,19 @@ steps:
       kind: agent_prompt
       accept: [{ keywords: { require: [["journal", "write up", "document", "incident"]] } }]
       hints: ["Close the loop the way a real lab would: write the incident up in journal/."]
-      placeholder: "Write the incident up in journal/2024-03-drift.md"
+      placeholder: "Write the incident up in journal/2023-02-drift.md"
     frames:
-      - { type: tool_call, text: "Write(journal/2024-03-drift.md)" }
+      - { type: tool_call, text: "Write(journal/2023-02-drift.md)" }
       - {
           type: tool_result,
-          text: "Created: cause = TLC column rename; detection = PostToolUse contract hook; time-to-detection = 1 run (~20s); human action = approved rename-map edit.",
+          text: "Created: cause = TLC casing flip (airport_fee → Airport_fee, dtype unchanged); detection = PostToolUse contract hook; time-to-detection = 1 run (~20s); human action = approved rename-map edit.",
         }
       - {
           type: agent_text,
           text: "Filed. Before the hook, this class of bug surfaced at the adviser meeting. Now it cannot reach the warehouse.",
           typing: 45,
         }
-    fs_effects: [{ op: create, path: journal/2024-03-drift.md, badge: new }]
+    fs_effects: [{ op: create, path: journal/2023-02-drift.md, badge: new }]
     callouts:
       - {
           anchor: "frame:3",

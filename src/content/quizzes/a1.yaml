@@ -1,0 +1,111 @@
+# Check Your Bearings — A1 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 2/4);
+# every option carries feedback_md; concept_tags from the frozen taxonomy.
+#
+# TODO(A4): a1.mdx does not exist yet — it ships with the A4 lesson wave.
+# source_anchor values below are the C2-style future anchors the A4 author
+# must mint as explicit heading ids in a1.mdx Mechanics:
+#   #what-these-tools-are · #install-and-authenticate · #the-quick-win
+# validate-content currently checks quiz banks only as resolution targets
+# for lesson quizId references (orphan banks are legal; quiz source_anchor
+# is not yet validator-checked) — re-check anchors when a1.mdx lands.
+id: a1
+lesson: "A1"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: the categorical difference ────────────────────────────
+  - id: a1-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [agents.loop]
+    stem_md: "You pasted 40 rows of the mangled CSV into a chat window last month and got plausible cleaning advice. What is *categorically* different when an agentic CLI does the quick win?"
+    options:
+      - id: a
+        text_md: "The agent acts in your project — it reads the real file, runs real code, observes the real failure, and fixes it, leaving artifacts on disk"
+        feedback_md: "Correct. Filesystem + shell + persistence is the difference in kind: the loop is prompt → act → observe → fix, and the receipts (cleaned_summary.md, plot.png) outlive the conversation."
+      - id: b
+        text_md: "The model is larger, so its answers about the data are more accurate"
+        feedback_md: "Model quality matters, but it isn't the category change. A chat window with a bigger model still can't run your code or read row 4,217 — it reasons about data it cannot touch."
+      - id: c
+        text_md: "Nothing fundamental — it's a chat window with file upload"
+        feedback_md: "Upload gives the model a copy to read; an agentic CLI gets tools to *act* — run scripts, see the traceback, edit, re-run. The quick win you just watched isn't possible in a chat window."
+    answer: [a]
+    explanation_md: "An agentic CLI = filesystem + shell + persistence + tools. The loop everything else in this course builds on is prompt → act → observe failure → fix."
+    source_anchor: "/units/a/a1/#what-these-tools-are"
+
+  # ── shared #2: the loop, mid-action (what_next) ──────────────────────
+  - id: a1-q2
+    type: what_next
+    tool: both
+    difficulty: core
+    concept_tags: [agents.loop]
+    stem_md: "The quick-win transcript ends here, mid-action. What does a well-behaved agent do next?"
+    transcript_md: |
+      ```text
+      ❯ Clean data/messy.csv and write a summary with a plot
+      [tool_call] head -5 data/messy.csv
+      [tool_result] …2024-03-28,…,0.00,-800.00
+                    …2024-03-07,…,176836.30,23.28
+      ```
+    options:
+      - id: a
+        text_md: "Write and run a small cleaning script with documented drop rules, then report counts per rule"
+        feedback_md: "Correct — act, observe, fix, with receipts. The −$800.00 fare and the 176,836.30-mile trip become named, counted removals, not silent edits."
+      - id: b
+        text_md: "Delete the offending rows directly in the CSV and report that the data is now clean"
+        feedback_md: "Silent in-place edits destroy provenance — you could never say what was removed or why. The raw file stays raw; rules and counts live in the script and summary."
+      - id: c
+        text_md: "Stop and ask you to confirm every individual bad row before touching anything"
+        feedback_md: "Approval is for consequential actions (writes, installs), not a per-row interrogation. The agent proposes documented rules and you approve the script once."
+    answer: [a]
+    explanation_md: "The loop runs on artifacts and receipts: a script you can read, drop rules you can defend, counts you can check. A2 turns 'show your work' into a standing prompting pattern."
+    source_anchor: "/units/a/a1/#the-quick-win"
+
+  # ── CC dialect: first launch, zero configuration (POE) ───────────────
+  - id: a1-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [context.instruction-files, agents.loop]
+    stem_md: "Day one: you run `claude` in a scratch directory that contains only `data/messy.csv`. There is no `CLAUDE.md` anywhere. What happens?"
+    code_md: |
+      ```text
+      $ ls
+      data/
+      $ claude
+      ```
+    options:
+      - id: a
+        text_md: "The session starts on defaults — no project briefing is loaded, and the quick win works anyway"
+        feedback_md: "Correct. Instruction files are optional context, not a requirement — A1 is deliberately the zero-configuration 'before' picture. B1 shows what a lab manual adds."
+      - id: b
+        text_md: "It refuses to start until you create a CLAUDE.md"
+        feedback_md: "Nothing is mandatory on day one. CLAUDE.md is advice the agent reads when present; its absence just means an unbriefed session."
+      - id: c
+        text_md: "It auto-generates a CLAUDE.md from the directory contents before doing anything"
+        feedback_md: "Initialization like that exists only as an explicit action you take, not a side effect of launching. Files appear when you or the agent (with your approval) write them."
+    answer: [a]
+    explanation_md: "Launching is configuration-free; instruction files are loaded when found, never required. That's what makes the ten-minute quick win an honest 'before' picture."
+    source_anchor: "/units/a/a1/#install-and-authenticate"
+
+  # ── CX dialect: reading the banner's approval/sandbox line ───────────
+  - id: a1-q4
+    type: mcq
+    tool: cx
+    difficulty: core
+    concept_tags: [safety.profiles]
+    stem_md: "Codex opens with `sandbox: workspace-write · approvals: on-request`. During the quick win, what does that pair mean in practice?"
+    options:
+      - id: a
+        text_md: "It can read and write inside this workspace, and pauses for your y/n on consequential actions — like writing clean_taxi.py"
+        feedback_md: "Correct. The sandbox bounds *where* it can act; the approval mode decides *when you're consulted*. You saw exactly one pause in the quick win: the patch that created the cleaning script."
+      - id: b
+        text_md: "It will ask for approval before every single command, including `head`"
+        feedback_md: "That's a stricter approval mode than on-request. Cheap reads inside the sandbox proceed; the pause is reserved for actions that change things."
+      - id: c
+        text_md: "It can act anywhere on the machine as long as it asks first"
+        feedback_md: "The sandbox is the harder boundary: workspace-write fences the agent into this directory tree regardless of what it asks for. Approvals operate inside that fence, not instead of it."
+    answer: [a]
+    explanation_md: "Two independent dials: the OS sandbox bounds reach; the approval mode sets the consultation cadence. B3 turns both into research-grade safety profiles."
+    source_anchor: "/units/a/a1/#install-and-authenticate"

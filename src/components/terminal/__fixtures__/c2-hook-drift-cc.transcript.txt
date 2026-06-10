@@ -6,18 +6,18 @@ claude ❯ ls
 CLAUDE.md  data/  scripts/  src/  warehouse.duckdb
 claude ❯ tell me a joke
 (miss) The simulator expected something else for this step — the Hint button can help.
-(hint) Ask the agent to ingest the new March file.
-claude ❯ Ingest data/raw/yellow_2024-03.parquet into trips_raw
-[agent_text] Running the standard ingestion for 2024-03.
-[tool_call] Bash(python src/ingest.py --month 2024-03)
-[tool_result] Ingested yellow_2024-03: 3,512,418 rows → trips_raw. Exit 0.
-[success] March loaded. No errors.
+(hint) Ask the agent to ingest the new February file.
+claude ❯ Ingest data/raw/yellow_2023-02.parquet into trips_raw
+[agent_text] Running the standard ingestion for 2023-02.
+[tool_call] Bash(python src/ingest.py --month 2023-02)
+[tool_result] Ingested yellow_2023-02: 2,913,955 rows → trips_raw. Exit 0.
+[success] February loaded. No errors.
   ※ (warn) Green run, zero errors. Hold that thought.
-claude ❯ What fraction of airport_fee is null in March vs February?
+claude ❯ What fraction of airport_fee is null in February vs January?
 [tool_call] Bash(duckdb warehouse.duckdb -c "SELECT month, avg(airport_fee IS NULL)…")
-[tool_result] 2024-02: 0.2% null   |   2024-03: 100.0% null
+[tool_result] 2023-01: 2.3% null   |   2023-02: 100.0% null
   ※ (warn) Silent corruption: nothing crashes; the elasticity estimates quietly lose the airport zones.
-[agent_text] Every March row has airport_fee = NULL. The ingest reported success, but the column never arrived — the JFK and LGA signal silently vanished from the panel.
+[agent_text] Every February row has airport_fee = NULL — all 2,913,955 of them. The ingest reported success, but the column the pipeline asked for never arrived — the JFK and LGA signal silently vanished from the panel.
 claude ❯ Add a PostToolUse hook running scripts/validate_contracts.py after warehouse writes; block on failure
 [agent_text] Adding a PostToolUse hook to .claude/settings.json.
   ※ (note) Fires AFTER the tool runs — it inspects what just happened.
@@ -46,32 +46,32 @@ claude ❯ Add a PostToolUse hook running scripts/validate_contracts.py after wa
 [approval] Apply edit to .claude/settings.json? (y/n)
 (y/n) y
 [success] Hook installed. The contract suite now runs after every warehouse write.
-claude ❯ cat journal/2024-03-drift.md
-cat: journal/2024-03-drift.md: no such file in this simulation
-claude ❯ Re-run the March ingestion
+claude ❯ cat journal/2023-02-drift.md
+cat: journal/2023-02-drift.md: no such file in this simulation
+claude ❯ Re-run the February ingestion
 (predict) The pipeline will fill airport_fee with NULLs again. What does the hook do? → Blocks the result and feeds the failure back to the agent ✓
   Exit code 2 = blocking verdict. The agent sees exactly what the hook saw — that feedback loop is the whole point.
-[tool_call] Bash(python src/ingest.py --month 2024-03 --replace)
-[tool_result] Ingested yellow_2024-03: 3,512,418 rows. Exit 0.
+[tool_call] Bash(python src/ingest.py --month 2023-02 --replace)
+[tool_result] Ingested yellow_2023-02: 2,913,955 rows. Exit 0.
 [hook_event] PostToolUse:Bash → validate_contracts.py
-FAILED trips_raw [2024-03]: expected column 'airport_fee' (float64) — found 'Airport_Fee' (object)
+FAILED trips_raw [2023-02]: expected column 'airport_fee' (DOUBLE) — found 'Airport_fee' (DOUBLE). Casing flip; name-based merge nulled airport_fee for 2,913,955/2,913,955 rows.
 exit 2 → BLOCKING. stderr returned to agent.
   ※ (win) The course's central distinction: prompted behavior can be ignored under pressure; enforced behavior cannot.
   ※ (note) The hook's stderr becomes agent context — the QA gate and the engineer talk to each other.
-[agent_text] The contract hook rejected the write: TLC renamed airport_fee to Airport_Fee in the 2024-03 file and the dtype flipped — documented TLC schema drift. I'll add the rename to the standardization map and re-ingest.
+[agent_text] The contract hook rejected the write: TLC renamed airport_fee to Airport_fee in the 2023-02 file. The dtype never changed — DOUBLE on both sides — but the name-based merge matched nothing under the lowercase name and nulled the column. I'll add the rename to the standardization map and re-ingest.
 [file_diff] src/transforms/standardize.py
-+ RENAMES["2024-03"] = {"Airport_Fee": "airport_fee"}  # TLC drift, caught by hook
++ RENAMES["2023-02"] = {"Airport_fee": "airport_fee"}  # TLC casing flip, caught by hook
 [approval] Apply edit to src/transforms/standardize.py? (y/n)
 (y/n) y
-[tool_call] Bash(python src/ingest.py --month 2024-03 --replace)
+[tool_call] Bash(python src/ingest.py --month 2023-02 --replace)
 [hook_event] PostToolUse:Bash → validate_contracts.py
-PASS trips_raw [2024-03]: 18/18 contracts. Row delta +3.51M (within bounds).
-[success] March ingested under contract. airport_fee null rate: 0.2%.
+PASS trips_raw [2023-02]: 18/18 contracts. Row delta +2.91M (within bounds).
+[success] February ingested under contract. airport_fee back under its 5% null ceiling.
 claude ❯ make check-c2
 check-c2: ✗ BLOCKED — 5/6 milestone steps complete. Finish the run; the gate re-checks.
-claude ❯ Write the incident up in journal/2024-03-drift.md
-[tool_call] Write(journal/2024-03-drift.md)
-[tool_result] Created: cause = TLC column rename; detection = PostToolUse contract hook; time-to-detection = 1 run (~20s); human action = approved rename-map edit.
+claude ❯ Write the incident up in journal/2023-02-drift.md
+[tool_call] Write(journal/2023-02-drift.md)
+[tool_result] Created: cause = TLC casing flip (airport_fee → Airport_fee, dtype unchanged); detection = PostToolUse contract hook; time-to-detection = 1 run (~20s); human action = approved rename-map edit.
 [agent_text] Filed. Before the hook, this class of bug surfaced at the adviser meeting. Now it cannot reach the warehouse.
   ※ (win) Roster preview: the data manager is absorbed — permanent vigilance replaced by a 9-line config block. The quiz below is now unlocked.
 ⁂ Enforced, not promised — C2's whole argument.

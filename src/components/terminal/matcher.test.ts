@@ -43,18 +43,18 @@ describe('regex rules', () => {
 });
 
 describe('keyword CNF truth table', () => {
-  // require: (ingest|load) AND (march|2024-03); forbid: february
+  // require: (ingest|load) AND (june|2024-06); forbid: july  (synthetic months — not the drift narrative)
   const rule = {
-    keywords: { require: [['ingest', 'load'], ['march', '2024-03']], forbid: ['february'] },
+    keywords: { require: [['ingest', 'load'], ['june', '2024-06']], forbid: ['july'] },
   };
   const cases: [string, boolean][] = [
-    ['ingest the march file', true], //          g1✓ g2✓
-    ['load 2024-03 into trips_raw', true], //    g1✓ g2✓ (substring)
-    ['Load the MARCH data', true], //            case-insensitive
+    ['ingest the june file', true], //           g1✓ g2✓
+    ['load 2024-06 into trips_raw', true], //    g1✓ g2✓ (substring)
+    ['Load the JUNE data', true], //             case-insensitive
     ['ingest the file', false], //               g2 ✗
-    ['march again', false], //                   g1 ✗
+    ['june again', false], //                    g1 ✗
     ['nothing relevant', false], //              both ✗
-    ['ingest march and february too', false], // forbid hit
+    ['ingest june and july too', false], //      forbid hit
   ];
   it.each(cases)('"%s" → %s', (input, expected) => {
     expect(matchesRule(input, rule)).toBe(expected);

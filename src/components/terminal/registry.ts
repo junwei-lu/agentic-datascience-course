@@ -3,7 +3,7 @@
  *
  * Packs (`src/content/scenarios/registry/*.yaml`) are ordered match rules →
  * static `output` or a `template` computed from the CURRENT derived fs
- * state, so `cat journal/2024-03-drift.md` works only after the step that
+ * state, so `cat journal/2023-02-drift.md` works only after the step that
  * creates it. Pure: no timers, no DOM — the engine calls `evalRegistry`
  * for between-step interjections (which never consume an attempt,
  * docs/authoring.md §4) and for free-type mode (registry-only).

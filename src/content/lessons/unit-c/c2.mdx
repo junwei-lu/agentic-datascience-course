@@ -17,11 +17,12 @@ math: false
 ---
 
 <Pain>
-It's week six. The March file arrived on schedule, the download script
-verified its checksum, and the ingest ran green: 3.5 million rows, exit
-code zero. Somewhere inside that file, a column had changed its name.
-Your pipeline, asked for `airport_fee` and finding nothing, did what
-pipelines do — filled the column with nulls and moved on. Nothing crashed.
+It's week six. The February file arrived on schedule, the download script
+verified its checksum, and the ingest ran green: 2.9 million rows, exit
+code zero. Somewhere inside that file, a column had changed its name —
+by a single capital letter. Your pipeline, asked for `airport_fee` and
+finding nothing under that spelling, did what pipelines do — filled the
+column with nulls and moved on. Nothing crashed.
 The dashboard refreshed. The elasticity estimates updated, a little
 smoother than before, because the panel had quietly lost JFK and
 LaGuardia — the two places where weather bites hardest.
@@ -335,10 +336,14 @@ nulls) but "the airport fee cannot vanish." Contracts are research
 judgments with teeth — the rationale lines from C1's skills, promoted
 to law.
 
-Now watch the law fire. The guided run below replays the March
+Now watch the law fire. The guided run below replays the February
 incident with the gate installed: the ingest reports success, the hook
 reads the warehouse, and the rename that cost you eleven days in the
-Pain vignette is caught in roughly twenty seconds.
+Pain vignette is caught in roughly twenty seconds. The drift is real —
+TLC shipped `airport_fee` through 2023-01 and `Airport_fee` from
+2023-02 on, dtype unchanged (`DOUBLE` on both sides), so nothing but
+the name moved and a name-based merge was enough to null all 2,913,955
+February rows.
 
 </Mechanics>
 
@@ -349,7 +354,8 @@ Pain vignette is caught in roughly twenty seconds.
 Put the cleaning pipeline under contract, then prove the contract holds.
 You will install the four recipes, run C1's cleaning procedure across
 all 24 months, and walk into the planted bug on purpose: the real TLC
-schema drift in `data/raw/yellow_2024-03.parquet`.
+schema drift in `data/raw/yellow_2023-02.parquet` — the casing flip,
+one month into the working window.
 
 <ToolTabs>
   <ToolTab tool="cc">
@@ -362,10 +368,10 @@ schema drift in `data/raw/yellow_2024-03.parquet`.
 3. Run `/clean-trips` across all 24 months and produce the **filter
    cascade table** — row counts surviving each documented filter, the
    audit trail that becomes the paper's data appendix.
-4. When the March file hits the contract gate, read the hook's stderr
+4. When the February file hits the contract gate, read the hook's stderr
    in the transcript, approve the agent's rename-map fix in
    `src/transforms/standardize.py`, and re-run to green.
-5. File the incident in `journal/2024-03-drift.md`: cause, what caught
+5. File the incident in `journal/2023-02-drift.md`: cause, what caught
    it, time-to-detection. Then `make check-c2`.
 
   </ToolTab>
@@ -378,10 +384,10 @@ schema drift in `data/raw/yellow_2024-03.parquet`.
 3. Run `$clean-trips` across all 24 months and produce the **filter
    cascade table** — row counts surviving each documented filter, the
    audit trail that becomes the paper's data appendix.
-4. When the March file hits the contract gate, read the hook's stderr
+4. When the February file hits the contract gate, read the hook's stderr
    in the transcript, approve the agent's rename-map fix in
    `src/transforms/standardize.py`, and re-run to green.
-5. File the incident in `journal/2024-03-drift.md`: cause, what caught
+5. File the incident in `journal/2023-02-drift.md`: cause, what caught
    it, time-to-detection. Then `make check-c2`.
 
   </ToolTab>

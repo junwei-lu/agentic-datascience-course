@@ -40,9 +40,9 @@ describe('golden playthrough: c2-hook-drift-cc', () => {
       'journal',
     ]);
     const fs = deriveFs(state);
-    expect(fs.find((f) => f.path === 'journal/2024-03-drift.md')).toBeDefined();
+    expect(fs.find((f) => f.path === 'journal/2023-02-drift.md')).toBeDefined();
     expect(fs.find((f) => f.path === '.claude/settings.json')?.badge).toBe('hooks');
-    expect(fs.find((f) => f.path === 'warehouse.duckdb')?.badge).toBe('+3.5M rows');
+    expect(fs.find((f) => f.path === 'warehouse.duckdb')?.badge).toBe('+2.9M rows');
 
     // The script's bookkeeping: one miss, one hint, one correct predict.
     expect(state.attempts['ingest-march']).toBe(1);

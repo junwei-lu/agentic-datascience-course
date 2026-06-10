@@ -11,7 +11,7 @@ questions:
     tool: both
     difficulty: core
     concept_tags: [enforcement-vs-prompting]
-    stem_md: "Your instruction file already warns about TLC schema drift. Why did the March ingest still corrupt the panel?"
+    stem_md: "Your instruction file already warns about TLC schema drift. Why did the 2023-02 ingest still corrupt the panel?"
     options:
       - id: a
         text_md: "The warning was advice, not a law — nothing mechanically checked the write"
@@ -21,7 +21,7 @@ questions:
         feedback_md: "It did — the session banner shows it loaded. Reading advice is not enforcing it; the data manager's job is checking, not knowing."
       - id: c
         text_md: "DuckDB silently coerces renamed columns"
-        feedback_md: "No coercion happened — the requested column never arrived, so every March row was NULL. The corruption was an absence, which is why nothing crashed."
+        feedback_md: "No coercion happened — the requested lowercase column never arrived, so every 2023-02 row was NULL. The corruption was an absence, which is why nothing crashed."
     answer: [a]
     explanation_md: "Instruction files brief; hooks enforce. Advice versus law — C2's whole argument in one line."
     source_anchor: "/units/c/c2/#why-when"
@@ -32,7 +32,7 @@ questions:
     tool: both
     difficulty: core
     concept_tags: [hooks.events]
-    stem_md: "Put the hook events in the order the system experiences them during the supervised March re-ingest."
+    stem_md: "Put the hook events in the order the system experiences them during the supervised 2023-02 re-ingest."
     items:
       - { id: brief, text_md: "SessionStart prints the data-version hash and row counts into context" }
       - { id: pre, text_md: "PreToolUse inspects the proposed call and lets the non-raw write proceed" }

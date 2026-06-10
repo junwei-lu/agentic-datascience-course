@@ -9,8 +9,8 @@ rules:
       nothing to commit, working tree clean  (simulated)
   - match: { regex: "^git log\\b" }
     output: |-
-      a3f21c9 ingest: 2024-03 monthly load
-      8c04b17 contracts: tighten airport_fee dtype check
+      a3f21c9 ingest: 2023-02 monthly load
+      8c04b17 contracts: pin airport_fee name + dtype
       52e9d40 init: weather-mobility scaffold  (simulated)
   - match: { regex: "^git diff\\b" }
     output: "(no diff — the working tree is clean in this simulation)"

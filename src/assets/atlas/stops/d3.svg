@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>D3 — the overnight train runs by lantern light.</title><path stroke="var(--ink-700, #52402c)" stroke-width="1.75" d="M8 7h8v9H8zm1 9h6l1 3H8zm1-9 .8-2.5h2.4L14 7m-2-4.5v2"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="M12 10q1.6 1.5 0 3.5-1.6-2 0-3.5m-4 1.5h8"/></svg>

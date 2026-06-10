@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 48px | stroke 2.5 primary / 1.5 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke-linejoin="round" viewBox="0 0 48 48"><title>Unit A — Day One: The Harbor. Arrival; you hire your first hand at the dock.</title><defs><pattern id="pat-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="m0 7 7-7m-8 1 2-2m5 9 2-2"/></pattern></defs><path fill="url(#pat-hatch)" d="m11 20 10-9 10 9z"/><path stroke="var(--ink-700, #52402c)" stroke-width="2.5" d="M4 36h40m-31 0V20h16v16M11 20l10-9 10 9m5 16V18l8 5"/><g stroke="var(--ink-700, #52402c)" stroke-width="1.5"><path d="M8 36v6m8-6v6m16-6v6m8-6v6m-21-6v-7h4v7m21-13v6a2 2 0 0 1-4 0M2 45q4-3 8 0t8 0 8 0 8 0 8 0"/><circle cx="26" cy="26" r="2"/></g></svg>

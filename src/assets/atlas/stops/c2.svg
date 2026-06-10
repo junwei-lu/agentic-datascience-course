@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>C2 — the gate at the pipe: rules that enforce themselves.</title><g stroke="var(--ink-700, #52402c)" stroke-width="1.75"><circle cx="12" cy="7.5" r="3.8"/><path d="M12 11.3v3.2m-5 0h10v6H7zm-4 3h4m10 0h4"/></g><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="M12 3.7v7.6M8.2 7.5h7.6M3 15.7v3.6m18-3.6v3.6"/></svg>

@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 48px | stroke 2.5 primary / 1.5 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke-linejoin="round" viewBox="0 0 48 48"><title>Unit B — Onboarding: The Library. The Lab Manual is written; the rare-books vault holds the guardrails.</title><defs><pattern id="pat-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="m0 7 7-7m-8 1 2-2m5 9 2-2"/></pattern></defs><path fill="url(#pat-hatch)" d="M7 16 24 6l17 10z"/><path stroke="var(--ink-700, #52402c)" stroke-width="2.5" d="M4 42h40M7 38h34M9 34h30m-26 0V21m7 13V21m8 13V21m7 13V21M9 21v-5h30v5zm-2-5L24 6l17 10"/><g stroke="var(--ink-700, #52402c)" stroke-width="1.5"><path d="M11.6 21h2.8m4.2 0h2.8m5.2 0h2.8m4.2 0h2.8M11 38v-2.2M37 38v-2.2"/><circle cx="24" cy="11.5" r="1.8"/></g></svg>

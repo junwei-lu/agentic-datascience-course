@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>E2 — the keeper’s schedule: rounds on the hour, kept by the clock.</title><g stroke="var(--ink-700, #52402c)" stroke-width="1.75"><circle cx="12" cy="13" r="6.5"/><path d="M10.8 4h2.4M12 4v2.5"/></g><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="M12 13V9.2m0 3.8 2.8 1.4M12 2.5a1.5 1.5 0 0 1 0 3"/></svg>

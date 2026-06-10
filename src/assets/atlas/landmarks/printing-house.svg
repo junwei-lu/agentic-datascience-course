@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 48px | stroke 2.5 primary / 1.5 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke-linejoin="round" viewBox="0 0 48 48"><title>Unit F — The Payoff: The Printing House. The paper typeset, refereed, published.</title><defs><pattern id="pat-hatch" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="m0 7 7-7m-8 1 2-2m5 9 2-2"/></pattern></defs><path fill="url(#pat-hatch)" d="M10 16v-4h24v4z"/><path stroke="var(--ink-700, #52402c)" stroke-width="2.5" d="M4 42h40M8 42V16h28v26M6 16h32m-28-4h24m-6 0V8h4v4"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.5" d="M18 42v-8a4 4 0 0 1 8 0v8M12 22h4v5h-4zm10 0h4v5h-4zm8 0h4v5h-4zm-18 9h4v5h-4zm18 0h4v5h-4zm6-11h7m-2.5 0v1.5m-2 0h4V26h-4zm-26 17.2 4-1.4 1 2.3-4 1.4z"/></svg>

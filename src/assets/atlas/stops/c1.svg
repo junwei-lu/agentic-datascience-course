@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 24px | stroke 1.75 primary / 1.05 detail (60%) | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke-linejoin="round" viewBox="0 0 24 24"><title>C1 — the standing orders, codified.</title><path stroke="var(--ink-700, #52402c)" stroke-width="1.75" d="M4 14h12.5v5.5H4zm0 0a2.75 2.75 0 1 0 0 5.5M16.5 14a2.75 2.75 0 1 1 0 5.5"/><path stroke="var(--ink-700, #52402c)" stroke-width="1.05" d="m8 16.5 11.5-13q1.5 3-1 5.5l-8 9M17 6.5l1.6 1.4"/></svg>

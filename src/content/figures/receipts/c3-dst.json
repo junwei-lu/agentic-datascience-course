@@ -1,0 +1,25 @@
+{
+  "id": "c3-dst",
+  "title": "The night an hour vanished",
+  "caption": "Citywide hourly pickups around the 2024-03-10 spring-forward: by the local clock there is a hole at 02:00 (the hour does not exist, and contains 0 trips); in UTC the same night is seamless.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "dst_window",
+      "sql": "\n        SELECT ts_local, ts_utc, sum(pickups) AS pickups\n        FROM panel_zone_hour\n        WHERE ts_local >= TIMESTAMP '2024-03-09 12:00'\n          AND ts_local <= TIMESTAMP '2024-03-10 23:00'\n        GROUP BY 1, 2 ORDER BY 1\n    ",
+      "rows": 35
+    },
+    {
+      "label": "phantom_hour_trips",
+      "sql": "SELECT count(*) FROM trips_raw WHERE tpep_pickup_datetime >= '2024-03-10 02:00' AND tpep_pickup_datetime < '2024-03-10 03:00'",
+      "count": 0
+    }
+  ],
+  "honesty_notes": "March has 743 panel hours, not 744. No trips were stamped inside the phantom hour \u2014 the meters got DST right even though the analyst often doesn't.",
+  "files": {
+    "svg_720": "c3-dst-720.svg",
+    "svg_1000": "c3-dst-1000.svg",
+    "png": "c3-dst.png"
+  }
+}

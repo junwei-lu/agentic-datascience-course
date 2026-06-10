@@ -6,10 +6,14 @@
  *   textures        ≤ 80KB combined (the two WebP tiles)
  *   favicon.svg     ≤ 8KB raw
  *
+ * plus the figure exhibits (issue #36):
+ *
+ *   src/assets/figures/*.svg  ≤ 60KB gzipped, each (SVGO'd)
+ *
  * Exits non-zero on violation; prints the numbers either way.
  */
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,5 +38,11 @@ const tex =
 check('textures combined', tex, 80 * 1024);
 
 check('favicon.svg', statSync(join(root, 'public/favicon.svg')).size, 8 * 1024);
+
+const figuresDir = join(root, 'src/assets/figures');
+for (const f of readdirSync(figuresDir).filter((f) => f.endsWith('.svg')).sort()) {
+  const svg = readFileSync(join(figuresDir, f));
+  check(`figures/${f} gzipped`, gzipSync(svg, { level: 9 }).length, 60 * 1024);
+}
 
 process.exit(failed ? 1 : 0);

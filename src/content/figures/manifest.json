@@ -1,0 +1,174 @@
+{
+  "generated_at": "2026-06-10T19:15:22+00:00",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "warehouse": {
+    "months": [
+      {
+        "month": "2024-02",
+        "raw_rows": 3007526,
+        "clean_rows": 2965028,
+        "airport_fee_null_rate": 0.061715
+      },
+      {
+        "month": "2024-03",
+        "raw_rows": 3582628,
+        "clean_rows": 3521703,
+        "airport_fee_null_rate": 0.11896
+      },
+      {
+        "month": "2024-06",
+        "raw_rows": 3539193,
+        "clean_rows": 3475135,
+        "airport_fee_null_rate": 0.116066
+      }
+    ],
+    "panel": {
+      "rows": 572135,
+      "zones": 265,
+      "hours": 2159,
+      "hours_by_month": {
+        "2024-02": 696,
+        "2024-03": 743,
+        "2024-06": 720
+      }
+    }
+  },
+  "style": "design/02-design-system.md tokens; SVG text kept as text (svg.fonttype=none); serif=Source Serif 4\u2192Georgia, mono=IBM Plex Mono\u2192Menlo",
+  "figures": [
+    {
+      "id": "a1-mangled-before",
+      "title": "What the meter actually wrote down",
+      "caption": "Seven verbatim rows from the raw 2024-02/2024-03 yellow files: a 2002 timestamp, a \u2212$800 fare, a 0-second trip, a 176,836-mile odometer reading, a NULL passenger count, and a trip spanning the nonexistent 02:00 DST hour.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "All rows verbatim from the raw files; nothing synthesized.",
+      "files": {
+        "svg_720": "a1-mangled-before-720.svg",
+        "svg_1000": "a1-mangled-before-1000.svg",
+        "png": "a1-mangled-before.png"
+      },
+      "sidecar": "a1-mangled-before.json",
+      "query_summary": "ok; misdated; neg_fare; zero_sec; speed; null_pass; dst"
+    },
+    {
+      "id": "a1-cleaned-after",
+      "title": "The same month, after the documented cascade",
+      "caption": "2024-03 cleaning ledger (3,582,628 \u2192 3,521,703 rows, every removal counted) beside the cleaned Manhattan demand curve by hour of day.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": null,
+      "files": {
+        "svg_720": "a1-cleaned-after-720.svg",
+        "svg_1000": "a1-cleaned-after-1000.svg",
+        "png": "a1-cleaned-after.png"
+      },
+      "sidecar": "a1-cleaned-after.json",
+      "query_summary": "march_cascade; manhattan_hourly"
+    },
+    {
+      "id": "a2-worst-five",
+      "title": "The five worst things in one month of taxi data",
+      "caption": "Top data-quality problems in yellow_tripdata_2024-03, counted by direct SQL: missing passenger counts (426,190), zero-distance paid trips (70,452), negative fares (58,464), zero-passenger trips (40,372), undocumented rate code 99 (37,930).",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "All nine probes shipped (including the two that found little: 23 misdated rows, 0 phantom-DST trips); the figure shows the top five by count.",
+      "files": {
+        "svg_720": "a2-worst-five-720.svg",
+        "svg_1000": "a2-worst-five-1000.svg",
+        "png": "a2-worst-five.png"
+      },
+      "sidecar": "a2-worst-five.json",
+      "query_summary": "null_passengers; zero_distance_paid; negative_fare; zero_passengers; ratecode_99; speed_over_65; zero_or_negative_duration; misdated_pickup; phantom_dst_hour"
+    },
+    {
+      "id": "b1-ab-rowcounts",
+      "title": "Ground truth: cleaned pickups by borough \u00d7 month",
+      "caption": "Borough \u00d7 month pickup counts from the cleaned panel \u2014 the answer key the B1 A/B demo transcripts are judged against.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": null,
+      "files": {
+        "svg_720": "b1-ab-rowcounts-720.svg",
+        "svg_1000": "b1-ab-rowcounts-1000.svg",
+        "png": "b1-ab-rowcounts.png"
+      },
+      "sidecar": "b1-ab-rowcounts.json",
+      "query_summary": "borough_month"
+    },
+    {
+      "id": "c2-cascade",
+      "title": "The filter cascade, with receipts",
+      "caption": "10,129,347 raw rows \u2192 9,961,866 clean across the three months; each documented filter's removal counted and shown in rubric.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": null,
+      "files": {
+        "svg_720": "c2-cascade-720.svg",
+        "svg_1000": "c2-cascade-1000.svg",
+        "png": "c2-cascade.png"
+      },
+      "sidecar": "c2-cascade.json",
+      "query_summary": "filter_cascade"
+    },
+    {
+      "id": "c2-drift",
+      "title": "Schema drift, caught in the wild",
+      "caption": "TLC renamed airport_fee \u2192 Airport_fee between the 2023-01 and 2023-02 yellow files (dtype unchanged: double). A na\u00efve name-based merge silently NULLs the airport signal for every later row.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "REAL drift: the flip is 2023-01 \u2192 2023-02, not the course's 2024-03 placeholder \u2014 our local 2024-02 and 2024-03 files both already carry Airport_fee. Null rates for 2022-12 (3.7%) and 2023-01 (2.3%) come from parquet footer statistics; the 100% bars for 2023-02/03 are definitional (the lowercase column is absent from those files, so a name-based merge yields NULL for all 2,913,955 / 3,403,766 rows). Nothing reconstructed.",
+      "files": {
+        "svg_720": "c2-drift-720.svg",
+        "svg_1000": "c2-drift-1000.svg",
+        "png": "c2-drift.png"
+      },
+      "sidecar": "c2-drift.json",
+      "query_summary": "remote_footer_probe"
+    },
+    {
+      "id": "c3-panel-heat",
+      "title": "One week of the panel: Manhattan, hour \u00d7 day",
+      "caption": "Demand by hour \u00d7 day for Manhattan, week of 2024-02-12, straight from panel_zone_hour (zero cells included). The Feb 13 snowstorm (19.1 cm) cuts a visible trench through the week.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": null,
+      "files": {
+        "svg_720": "c3-panel-heat-720.svg",
+        "svg_1000": "c3-panel-heat-1000.svg",
+        "png": "c3-panel-heat.png"
+      },
+      "sidecar": "c3-panel-heat.json",
+      "query_summary": "heat; snow_feb13_cm"
+    },
+    {
+      "id": "c3-dst",
+      "title": "The night an hour vanished",
+      "caption": "Citywide hourly pickups around the 2024-03-10 spring-forward: by the local clock there is a hole at 02:00 (the hour does not exist, and contains 0 trips); in UTC the same night is seamless.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "March has 743 panel hours, not 744. No trips were stamped inside the phantom hour \u2014 the meters got DST right even though the analyst often doesn't.",
+      "files": {
+        "svg_720": "c3-dst-720.svg",
+        "svg_1000": "c3-dst-1000.svg",
+        "png": "c3-dst.png"
+      },
+      "sidecar": "c3-dst.json",
+      "query_summary": "dst_window; phantom_hour_trips"
+    },
+    {
+      "id": "d-weather-scatter",
+      "title": "Does rain move the city? A first look",
+      "caption": "Hourly citywide pickups vs precipitation with binned means: demand RISES with rain (dry x\u0304 4,555 vs 7,377 in >5 mm hours, r = 0.10). Snow does the opposite. Raw association only \u2014 the paper's panel does the controlling.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "Hour-of-day and season are not controlled here; the within-hour-of-day wet/dry ratio (sidecar) is the first sanity check that the raw association is not pure timing.",
+      "files": {
+        "svg_720": "d-weather-scatter-720.svg",
+        "svg_1000": "d-weather-scatter-1000.svg",
+        "png": "d-weather-scatter.png"
+      },
+      "sidecar": "d-weather-scatter.json",
+      "query_summary": "city_hourly; stats; within_hour_wet_dry_ratio"
+    }
+  ]
+}

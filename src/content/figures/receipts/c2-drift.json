@@ -1,0 +1,21 @@
+{
+  "id": "c2-drift",
+  "title": "Schema drift, caught in the wild",
+  "caption": "TLC renamed airport_fee \u2192 Airport_fee between the 2023-01 and 2023-02 yellow files (dtype unchanged: double). A na\u00efve name-based merge silently NULLs the airport signal for every later row.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "remote_footer_probe",
+      "sql": "(pyarrow ParquetFile over HTTP range reads \u2014 src/probe_schemas.py; ~64 KB/month, no full downloads)",
+      "result_file": "out/schema_probe.json",
+      "months_probed": 26
+    }
+  ],
+  "honesty_notes": "REAL drift: the flip is 2023-01 \u2192 2023-02, not the course's 2024-03 placeholder \u2014 our local 2024-02 and 2024-03 files both already carry Airport_fee. Null rates for 2022-12 (3.7%) and 2023-01 (2.3%) come from parquet footer statistics; the 100% bars for 2023-02/03 are definitional (the lowercase column is absent from those files, so a name-based merge yields NULL for all 2,913,955 / 3,403,766 rows). Nothing reconstructed.",
+  "files": {
+    "svg_720": "c2-drift-720.svg",
+    "svg_1000": "c2-drift-1000.svg",
+    "png": "c2-drift.png"
+  }
+}

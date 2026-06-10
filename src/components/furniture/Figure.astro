@@ -2,20 +2,52 @@
 /**
  * Figure: image + EB Garamond italic caption (design/02 — marginalia and
  * captions live in the manuscript voice).
+ *
+ * Optional `sources` renders a responsive <picture> around the <img>
+ * (first matching <source> wins; the <img> is the fallback) — used by
+ * FigureExhibit for the 720/1000 exhibit pair. The named `aside` slot
+ * renders after the caption, inside the <figure> (FigureExhibit docks
+ * the receipts disclosure there).
  */
+interface Source {
+  srcset: string;
+  media?: string;
+  type?: string;
+  width?: number;
+  height?: number;
+}
+
 interface Props {
   src: string;
   alt: string;
   caption?: string;
   width?: number;
   height?: number;
+  sources?: Source[];
 }
 
-const { src, alt, caption, width, height } = Astro.props;
+const { src, alt, caption, width, height, sources = [] } = Astro.props;
 ---
 
 <figure class="figure">
-  <img {src} {alt} {width} {height} loading="lazy" decoding="async" />
+  {
+    sources.length > 0 ? (
+      <picture>
+        {sources.map((s) => (
+          <source
+            srcset={s.srcset}
+            media={s.media}
+            type={s.type}
+            width={s.width}
+            height={s.height}
+          />
+        ))}
+        <img {src} {alt} {width} {height} loading="lazy" decoding="async" />
+      </picture>
+    ) : (
+      <img {src} {alt} {width} {height} loading="lazy" decoding="async" />
+    )
+  }
   {caption && <figcaption>{caption}</figcaption>}
   {
     !caption && Astro.slots.has('default') && (
@@ -24,6 +56,7 @@ const { src, alt, caption, width, height } = Astro.props;
       </figcaption>
     )
   }
+  <slot name="aside" />
 </figure>
 
 <style>

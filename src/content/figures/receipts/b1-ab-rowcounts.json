@@ -1,0 +1,20 @@
+{
+  "id": "b1-ab-rowcounts",
+  "title": "Ground truth: cleaned pickups by borough \u00d7 month",
+  "caption": "Borough \u00d7 month pickup counts from the cleaned panel \u2014 the answer key the B1 A/B demo transcripts are judged against.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "borough_month",
+      "sql": "\n        SELECT borough, strftime(ts_local, '%Y-%m') AS month,\n               sum(pickups) AS pickups\n        FROM panel_zone_hour GROUP BY 1, 2 ORDER BY 1, 2\n    ",
+      "rows": 24
+    }
+  ],
+  "honesty_notes": null,
+  "files": {
+    "svg_720": "b1-ab-rowcounts-720.svg",
+    "svg_1000": "b1-ab-rowcounts-1000.svg",
+    "png": "b1-ab-rowcounts.png"
+  }
+}

@@ -1,0 +1,93 @@
+/*
+ * Design tokens — "The Expedition Atlas & the Lab Manual"
+ * Source of truth: design/02-design-system.md §Tokens (kept outside this repo).
+ *
+ * One ink, two papers. Warm only — no cool grays anywhere; the only
+ * sanctioned blues are --py-ink and --info, confined to chips/syntax.
+ * All components must consume these semantic tokens (never raw hex) so the
+ * v2 "Night Survey" dark theme is a token swap, not a redesign.
+ */
+
+:root {
+  /* ── Grounds (warm only — no cool grays anywhere) ──────────────────── */
+  --paper: #fcfaf5; /* handbook page ground */
+  --paper-2: #f6f1e3; /* code-block ground, recessed panels */
+  --paper-terminal: #f7efda; /* terminal ground (tractor-feed paper) */
+  --parchment-50: #fbf6ea; /* light parchment fields */
+  --parchment-100: #f3ead3; /* header bands, callout grounds */
+  --parchment-200: #eaddbe; /* inactive tabs, recessed manuscript UI */
+  --parchment-300: #e4d4ac; /* map land tone */
+  --parchment-400: #c4a875; /* aged edges, vignette feather (decorative only) */
+
+  /* ── Inks ──────────────────────────────────────────────────────────── */
+  /* Contrast notes are measured on --paper. */
+  --ink-900: #2b1f17; /* ~13.5:1 — all body text, both worlds (one ink unifies the styles) */
+  --ink-700: #52402c; /* ~7.5:1 — secondary text, rules, icon strokes */
+  --ink-500: #7a6953; /* ~4.6:1 — marginalia/captions at ≥14px only */
+  --rubric: #9e2b25; /* ~7:1 — links, active states (manuscript rubrication) */
+  --wax: #a33d2f; /* decorative — wax seals only, never text */
+  --gilt: #c9a227; /* non-text only — glows, completion, highlight washes */
+
+  /* ── Tool & language "house inks" ──────────────────────────────────── */
+  /* Deliberately not vendor brand hex. Identity is triple-coded            */
+  /* (hue + glyph + label), never color alone; base inks restricted to      */
+  /* ≥18px/bold or non-text roles — use the -deep variant for small text.   */
+  --cc-ink: #bf5a3c; /* Claude Code — sienna; ✳ spark glyph */
+  --cc-ink-deep: #8f4222; /* text-safe deep sienna */
+  --cc-wash: #f7e7dd; /* panel wash */
+  --cx-ink: #1f6f63; /* Codex — pine teal; ⬡ hexagon glyph */
+  --cx-ink-deep: #14564c;
+  --cx-wash: #e3efea;
+  --py-ink: #2d618c; /* Python — steel; serpent S glyph (sanctioned blue) */
+  --py-ink-deep: #214b70;
+  --py-wash: #e4edf5;
+  --r-ink: #6e4a8e; /* R — plum; blackletter R glyph */
+  --r-ink-deep: #56376f;
+  --r-wash: #eee7f4;
+
+  /* ── Status ────────────────────────────────────────────────────────── */
+  /* warning/ochre requires ≥18px/bold + icon (contrast-limited).          */
+  --success: #3a7a4a; /* verdigris */
+  --warning: #a8761c; /* ochre */
+  --danger: #8f1d1d;
+  --info: #3e5e8e; /* steel (sanctioned blue) */
+
+  /* ── "Surveyor's Inks" syntax theme (light, on --paper-2) ──────────── */
+  --syntax-keyword: #56376f; /* plum */
+  --syntax-function: #214b70; /* steel */
+  --syntax-string: #2f6b3e; /* verdigris */
+  --syntax-number: #8a5e12; /* ochre */
+  --syntax-comment: #8c7a60; /* Plex Mono italic */
+  --syntax-highlight: rgba(201, 162, 39, 0.16); /* gilt wash + 2px gilt left rule */
+  --syntax-diff-add: #e6efe0;
+  --syntax-diff-del: #f6e4e0;
+
+  /* ── Typography scale ──────────────────────────────────────────────── */
+  /* body 17/1.65, measure 65ch; vignette 19/1.7 EB Garamond;             */
+  /* code/terminal 14.5; chips 12.5–13 mono caps or Garamond small caps.  */
+  --text-body: 17px;
+  --leading-body: 1.65;
+  --measure: 65ch;
+  --text-vignette: 19px;
+  --leading-vignette: 1.7;
+  --text-code: 14.5px;
+  --text-chip: 12.5px;
+
+  /* ── Space, shape, shadow ──────────────────────────────────────────── */
+  /* Spacing on a 4px base; inter-section rhythm 96px (ornament divider). */
+  --space-unit: 4px;
+  --space-section: 96px;
+  /* Radius 0 for all paper/manuscript furniture; 4 inputs; 8 code cards;  */
+  /* circles for seals. No app-card radii.                                 */
+  --radius-paper: 0;
+  --radius-input: 4px;
+  --radius-code: 8px;
+  /* Shadows in warm umber alpha only — never blue-gray. */
+  --shadow-umber: rgba(43, 31, 23, 0.18);
+  --glow-gilt:
+    0 0 0 4px rgba(201, 162, 39, 0.25),
+    0 0 18px rgba(201, 162, 39, 0.45);
+  /* Rules: 1px hairlines at 25% ink; 3px double ink rules for ledgers,    */
+  /* the terminal frame, incident reports.                                 */
+  --ink-hairline: rgba(43, 31, 23, 0.25);
+}

@@ -1,0 +1,49 @@
+---
+/**
+ * Tier-1 tool tabs: ONE shared tab bar + both <ToolTab> panels (always in
+ * the static HTML; variants.css hides the non-selected one). Clicking a tab
+ * writes the GLOBAL $tool atom via scripts/tabs.ts — the whole site follows.
+ * tabs.ts also wires tab↔panel ARIA ids at init (static HTML stays
+ * state-independent). With JS off, the bar hides and both panels stack
+ * under their variant headings.
+ */
+---
+
+<div class="tooltabs" data-tooltabs>
+  <div class="tabbar" data-tabbar="tool" role="tablist" aria-label="Agent">
+    <button type="button" role="tab" data-value="cc">
+      <span class="glyph" aria-hidden="true">✳</span> Claude Code
+    </button>
+    <button type="button" role="tab" data-value="cx">
+      <span class="glyph" aria-hidden="true">⬡</span> Codex
+    </button>
+  </div>
+  <slot />
+</div>
+
+<style>
+  .tooltabs {
+    margin-block: 28px;
+  }
+  .tabbar {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .tabbar button {
+    appearance: none;
+    background: var(--parchment-200);
+    border: 0;
+    /* bottom border (active underline) comes from variants.css */
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 16px 6px;
+  }
+  .glyph {
+    font-size: 11px;
+  }
+</style>

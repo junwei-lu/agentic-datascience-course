@@ -1,0 +1,66 @@
+---
+/**
+ * The journal prompt — a small field-journal slip after §5 (design/02
+ * §Section treatments). The checkbox is the data-journal-prompt hook that
+ * wires into the ads:journal:v1 store with the Field Journal (A2); for now
+ * it is purely visual and unpersisted.
+ */
+---
+
+<aside class="journal-prompt" data-journal-prompt data-section="journal-prompt">
+  <p class="slip-label">Field journal</p>
+  <label class="slip-row">
+    <input type="checkbox" />
+    <span class="slip-text"><slot /></span>
+  </label>
+</aside>
+
+<style>
+  .journal-prompt {
+    max-width: 56ch;
+    margin: 0 auto var(--space-section);
+    padding: 14px 18px 16px;
+    background:
+      repeating-linear-gradient(
+        var(--parchment-50),
+        var(--parchment-50) 27px,
+        var(--ink-hairline) 27px,
+        var(--ink-hairline) 28px
+      );
+    border: 1px solid var(--ink-hairline);
+    box-shadow: 1px 2px 6px var(--shadow-umber);
+    transform: rotate(-0.4deg); /* a slip pinned into the manual */
+  }
+  .slip-label {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .slip-row {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    cursor: pointer;
+  }
+  input[type='checkbox'] {
+    accent-color: var(--rubric);
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .slip-text {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 16.5px;
+    line-height: 28px; /* sit on the ruled lines */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .journal-prompt {
+      transform: none;
+    }
+  }
+</style>

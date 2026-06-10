@@ -1,0 +1,43 @@
+---
+/**
+ * §2 Why / When — the handbook begins: paper ground, Source Serif. The
+ * mandatory when-not-to-use case renders as the ochre "Contrary Winds"
+ * callout (every feature gets an honest non-use case).
+ */
+import Callout from '../furniture/Callout.astro';
+
+interface Props {
+  /** The honest when-NOT-to-use-it case. */
+  notFor?: string;
+}
+
+const { notFor } = Astro.props;
+---
+
+<section class="section-whywhen" data-section="whywhen" id="why-when">
+  <h2>Why / When</h2>
+  <slot />
+  {
+    notFor && (
+      <Callout kind="contrary-winds">
+        <p>Not for: {notFor}.</p>
+      </Callout>
+    )
+  }
+</section>
+
+<style>
+  .section-whywhen {
+    max-width: var(--measure);
+    margin-inline: auto;
+    padding-inline: 24px;
+    margin-block-end: var(--space-section);
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink-900);
+    margin: 0 0 16px;
+  }
+</style>

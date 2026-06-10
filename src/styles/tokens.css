@@ -52,6 +52,10 @@
   --danger: #8f1d1d;
   --info: #3e5e8e; /* steel (sanctioned blue) */
 
+  /* ── Callout washes (design/02 §Component art direction) ───────────── */
+  --wash-hazard: #fbefea; /* HAZARD pitfall wash (spec hex) */
+  --wash-contrary: #f2eadb; /* Contrary Winds — ochre at ~12% over --paper */
+
   /* ── "Surveyor's Inks" syntax theme (light, on --paper-2) ──────────── */
   --syntax-keyword: #56376f; /* plum */
   --syntax-function: #214b70; /* steel */

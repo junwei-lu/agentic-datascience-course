@@ -1,0 +1,109 @@
+---
+/**
+ * §4 Project Exercise — the "Field Assignment" ledger card (design/02
+ * §Section treatments): double-rule border, numbered checklist styling,
+ * the verifiable artifact stated up front. The embedded `make check-…`
+ * terminal arrives with the simulator (A2).
+ */
+interface Props {
+  /** The verifiable artifact, e.g. "make check-c2 passes". */
+  artifact: string;
+}
+
+const { artifact } = Astro.props;
+---
+
+<section class="section-exercise" data-section="exercise" id="exercise">
+  <div class="exercise-card">
+    <header class="exercise-header">
+      <h2>Field Assignment</h2>
+      <p class="exercise-artifact">
+        <span class="artifact-label">Artifact</span>
+        <code>{artifact}</code>
+      </p>
+    </header>
+    <div class="exercise-body">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .section-exercise {
+    max-width: 1000px;
+    margin-inline: auto;
+    padding-inline: 24px;
+    margin-block-end: var(--space-section);
+  }
+  .exercise-card {
+    border: 3px double var(--ink-700);
+    background: var(--paper);
+    padding: 24px 28px;
+  }
+  .exercise-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--ink-hairline);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 26px;
+  }
+  .exercise-artifact {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .artifact-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .exercise-artifact code {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    background: var(--paper-2);
+    padding: 2px 8px;
+  }
+  /* Numbered checklist: engraved ledger numerals. */
+  .exercise-body :global(ol) {
+    list-style: none;
+    counter-reset: assignment;
+    margin: 16px 0;
+    padding: 0;
+  }
+  .exercise-body :global(ol > li) {
+    counter-increment: assignment;
+    position: relative;
+    padding: 8px 0 8px 44px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .exercise-body :global(ol > li)::before {
+    content: counter(assignment);
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--ink-700);
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-700);
+  }
+</style>

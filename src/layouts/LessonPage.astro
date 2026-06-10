@@ -1,0 +1,334 @@
+---
+/**
+ * Lesson page layout (design/02 §Layout — no left sidebar at any
+ * breakpoint; single centered column; marginalia rail ≥1280px).
+ *
+ * Structure: Base → top paper strip (compass→home, breadcrumb, Ledger
+ * placeholder, journal dots placeholder) → header rendered FROM frontmatter
+ * (title, chips, role seal, milestone ticket) → <Content components={…}> —
+ * authors never import components — → prev/next route strip from collection
+ * order → marginalia rail slot.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { render } from 'astro:content';
+
+import Base from './Base.astro';
+import { withBase } from '../lib/paths';
+
+// KaTeX CSS as a hashed asset URL: linked ONLY when frontmatter math:true.
+// (?url keeps it out of every page's CSS bundle.)
+import katexCssUrl from 'katex/dist/katex.min.css?url';
+
+// The MDX components map — the entire author-facing vocabulary.
+import Pain from '../components/section/Pain.astro';
+import WhyWhen from '../components/section/WhyWhen.astro';
+import Mechanics from '../components/section/Mechanics.astro';
+import Exercise from '../components/section/Exercise.astro';
+import Pitfalls from '../components/section/Pitfalls.astro';
+import Pitfall from '../components/section/Pitfall.astro';
+import ParityNote from '../components/section/ParityNote.astro';
+import JournalPrompt from '../components/section/JournalPrompt.astro';
+import ToolTabs from '../components/variant/ToolTabs.astro';
+import ToolTab from '../components/variant/ToolTab.astro';
+import LangPair from '../components/variant/LangPair.astro';
+import Lang from '../components/variant/Lang.astro';
+import Spotlight from '../components/variant/Spotlight.astro';
+import DualSpotlight from '../components/variant/DualSpotlight.astro';
+import TranslationGuide from '../components/variant/TranslationGuide.astro';
+import NearestEquivalent from '../components/variant/NearestEquivalent.astro';
+import FallbackNote from '../components/variant/FallbackNote.astro';
+import LessonChips from '../components/furniture/LessonChips.astro';
+import RoleSeal from '../components/furniture/RoleSeal.astro';
+import MilestoneTicket from '../components/furniture/MilestoneTicket.astro';
+import Callout from '../components/furniture/Callout.astro';
+import Figure from '../components/furniture/Figure.astro';
+import WatchThisSpace from '../components/furniture/WatchThisSpace.astro';
+import Quiz from '../components/quiz/Quiz.astro';
+
+interface Props {
+  lesson: CollectionEntry<'lessons'>;
+  prev?: CollectionEntry<'lessons'>;
+  next?: CollectionEntry<'lessons'>;
+}
+
+const COMPONENTS = {
+  Pain,
+  WhyWhen,
+  Mechanics,
+  Exercise,
+  Pitfalls,
+  Pitfall,
+  ParityNote,
+  JournalPrompt,
+  ToolTabs,
+  ToolTab,
+  LangPair,
+  Lang,
+  Spotlight,
+  DualSpotlight,
+  TranslationGuide,
+  NearestEquivalent,
+  FallbackNote,
+  LessonChips,
+  RoleSeal,
+  MilestoneTicket,
+  Callout,
+  Figure,
+  WatchThisSpace,
+  Quiz,
+};
+
+const { lesson, prev, next } = Astro.props;
+const fm = lesson.data;
+const { Content } = await render(lesson);
+
+const unitLabel = `Unit ${fm.unit.toUpperCase()}`;
+const lessonHref = (l: CollectionEntry<'lessons'>) =>
+  withBase(`/units/${l.data.unit}/${l.data.lesson.toLowerCase()}/`);
+---
+
+<Base title={`${fm.lesson} — ${fm.title}`} description={fm.title}>
+  {fm.math && <link slot="head" rel="stylesheet" href={katexCssUrl} />}
+
+  <div class="lesson-page">
+    <!-- Top paper strip -->
+    <header class="top-strip">
+      <div class="strip-left">
+        <a class="compass" href={withBase('/')} aria-label="Back to the map">
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="10" fill="none" stroke="currentColor" stroke-width="1.5"
+            ></circle>
+            <path d="M11 3l2 7-2 9-2-9z" fill="currentColor"></path>
+            <path d="M3 11l7-2 9 2-9 2z" fill="currentColor" opacity="0.45"></path>
+          </svg>
+        </a>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href={withBase(`/units/${fm.unit}/`)}>{unitLabel}</a>
+          <span aria-hidden="true">·</span>
+          <span aria-current="page">{fm.lesson}</span>
+        </nav>
+      </div>
+      <div class="strip-right">
+        <!-- Ledger ToC overlay lands at A3 -->
+        <button class="ledger-button" type="button" disabled title="Ledger — table of contents (coming at A3)">
+          Ledger
+        </button>
+        <!-- Journal progress dots wire to ads:journal:v1 at A2 -->
+        <span class="journal-dots" data-journal-dots aria-hidden="true">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Lesson header, rendered from frontmatter -->
+    <header class="lesson-header">
+      <LessonChips code={fm.lesson} level={fm.level} duration={fm.duration} />
+      <h1>{fm.title}</h1>
+      <div class="header-furniture">
+        <RoleSeal role={fm.absorbs} />
+        <MilestoneTicket code={fm.milestone} />
+      </div>
+    </header>
+
+    <div class="lesson-grid">
+      <article class="lesson-body">
+        <Content components={COMPONENTS} />
+      </article>
+      {
+        Astro.slots.has('marginalia') && (
+          <aside class="marginalia-rail" aria-label="Marginalia">
+            <slot name="marginalia" />
+          </aside>
+        )
+      }
+    </div>
+
+    <!-- Prev/next route strip from collection order -->
+    <nav class="route-strip" aria-label="Lesson route">
+      {
+        prev ? (
+          <a class="route-stop route-prev" href={lessonHref(prev)} rel="prev">
+            <span class="route-dir">← Prev</span>
+            <span class="route-title">
+              {prev.data.lesson} — {prev.data.title}
+            </span>
+          </a>
+        ) : (
+          <span class="route-stop route-empty" />
+        )
+      }
+      <span class="route-here" aria-hidden="true">● {fm.lesson}</span>
+      {
+        next ? (
+          <a class="route-stop route-next" href={lessonHref(next)} rel="next">
+            <span class="route-dir">Next →</span>
+            <span class="route-title">
+              {next.data.lesson} — {next.data.title}
+            </span>
+          </a>
+        ) : (
+          <span class="route-stop route-empty" />
+        )
+      }
+    </nav>
+  </div>
+</Base>
+
+<style>
+  .lesson-page {
+    max-width: 1200px; /* page max */
+    margin-inline: auto;
+  }
+
+  /* ── Top strip ─────────────────────────────────────────────────────── */
+  .top-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--ink-hairline);
+    background: var(--paper);
+  }
+  .strip-left,
+  .strip-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .compass {
+    color: var(--ink-700);
+    display: inline-flex;
+  }
+  .compass:hover {
+    color: var(--rubric);
+  }
+  .breadcrumb {
+    display: flex;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .breadcrumb a {
+    color: var(--ink-700);
+    text-decoration: none;
+  }
+  .breadcrumb a:hover {
+    color: var(--rubric);
+    text-decoration: underline;
+  }
+  .ledger-button {
+    appearance: none;
+    background: none;
+    border: 1px solid var(--ink-hairline);
+    padding: 4px 12px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .journal-dots {
+    display: inline-flex;
+    gap: 5px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--ink-500);
+  }
+
+  /* ── Lesson header ─────────────────────────────────────────────────── */
+  .lesson-header {
+    max-width: var(--measure);
+    margin: 40px auto 36px;
+    padding-inline: 24px;
+  }
+  h1 {
+    margin: 18px 0;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1.15;
+    color: var(--ink-900);
+  }
+  .header-furniture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* ── Body + marginalia rail ────────────────────────────────────────── */
+  .lesson-grid {
+    display: block;
+  }
+  .marginalia-rail {
+    padding: 0 24px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--ink-500);
+  }
+  @media (min-width: 1280px) {
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 220px; /* right rail */
+      gap: 24px;
+    }
+    .marginalia-rail {
+      padding: 0;
+      border-left: 1px solid var(--ink-hairline);
+      padding-left: 16px;
+    }
+  }
+
+  /* ── Route strip ───────────────────────────────────────────────────── */
+  .route-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 24px 48px;
+    padding: 14px 4px;
+    border-top: 3px double var(--ink-700);
+  }
+  .route-stop {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    text-decoration: none;
+  }
+  .route-prev {
+    text-align: left;
+  }
+  .route-next {
+    text-align: right;
+  }
+  .route-dir {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .route-title {
+    color: var(--rubric);
+    font-size: 15px;
+  }
+  .route-here {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    color: var(--ink-700);
+    flex: none;
+  }
+  .route-empty {
+    flex: 1;
+  }
+</style>

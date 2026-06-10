@@ -1,0 +1,47 @@
+---
+/**
+ * Figure: image + EB Garamond italic caption (design/02 — marginalia and
+ * captions live in the manuscript voice).
+ */
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  width?: number;
+  height?: number;
+}
+
+const { src, alt, caption, width, height } = Astro.props;
+---
+
+<figure class="figure">
+  <img {src} {alt} {width} {height} loading="lazy" decoding="async" />
+  {caption && <figcaption>{caption}</figcaption>}
+  {
+    !caption && Astro.slots.has('default') && (
+      <figcaption>
+        <slot />
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .figure {
+    margin: 28px 0;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--ink-hairline);
+    background: var(--paper);
+  }
+  figcaption {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--ink-500);
+  }
+</style>

@@ -1,0 +1,42 @@
+---
+/**
+ * One tool's panel inside <ToolTabs>. Carries data-vt for the variants.css
+ * contract and a no-JS variant heading (hidden once html[data-tool] exists).
+ * tabs.ts assigns the id/aria-labelledby pair at init.
+ */
+interface Props {
+  tool: 'cc' | 'cx';
+}
+
+const { tool } = Astro.props;
+const label = tool === 'cc' ? 'Claude Code' : 'Codex';
+const glyph = tool === 'cc' ? '✳' : '⬡';
+---
+
+<section class:list={['tooltab', `tooltab-${tool}`]} data-vt={tool} role="tabpanel" tabindex="0">
+  <h4 class="variant-heading" data-axis="tool">
+    <span aria-hidden="true">{glyph}</span>
+    {label}
+  </h4>
+  <slot />
+</section>
+
+<style>
+  .tooltab {
+    padding: 20px 24px;
+    background: var(--paper);
+    border: 1px solid var(--ink-hairline);
+    border-top: 0;
+  }
+  .tooltab-cc {
+    box-shadow: inset 3px 0 0 var(--cc-wash);
+  }
+  .tooltab-cx {
+    box-shadow: inset 3px 0 0 var(--cx-wash);
+  }
+  /* No-JS stacking: when the bar is hidden, give each panel its own frame. */
+  :global(html:not([data-tool])) .tooltab {
+    border-top: 1px solid var(--ink-hairline);
+    margin-block-end: 16px;
+  }
+</style>

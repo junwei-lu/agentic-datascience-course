@@ -1,0 +1,100 @@
+---
+/**
+ * /parity-matrix/ — canonical dated comparison table, data-driven from the
+ * parity collection. Minimal placeholder rendering at A1 (every ParityNote
+ * colophon links here, so the route must exist); the full treatment with
+ * dialect table + tier filters is A3.
+ */
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const rows = (await getCollection('parity')).sort((a, b) =>
+  a.data.feature.localeCompare(b.data.feature),
+);
+---
+
+<Base
+  title="Feature-parity matrix"
+  description="The canonical, dated Claude Code ↔ Codex feature-parity matrix for the course."
+>
+  <div class="matrix-page">
+    <h1>Feature-parity matrix</h1>
+    <p class="matrix-note">
+      The single, dated source of truth for cross-tool claims. Lessons link here instead of
+      restating parity; rows are revisited quarterly.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Feature</th>
+          <th scope="col">Tier</th>
+          <th scope="col"><span aria-hidden="true">✳</span> Claude Code</th>
+          <th scope="col"><span aria-hidden="true">⬡</span> Codex</th>
+          <th scope="col">As of</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map(({ data }) => (
+            <tr>
+              <th scope="row">{data.feature}</th>
+              <td>Tier {data.tier}</td>
+              <td>{data.cc}</td>
+              <td>{data.cx}</td>
+              <td>
+                <time datetime={data.date}>{data.date}</time>
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</Base>
+
+<style>
+  .matrix-page {
+    max-width: 1000px;
+    margin-inline: auto;
+    padding: 48px 24px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 40px;
+  }
+  .matrix-note {
+    max-width: var(--measure);
+    color: var(--ink-700);
+  }
+  table {
+    width: 100%;
+    margin-top: 24px;
+    border-collapse: collapse;
+    border-top: 3px double var(--ink-700);
+    font-size: 15px;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  time {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-500);
+  }
+</style>

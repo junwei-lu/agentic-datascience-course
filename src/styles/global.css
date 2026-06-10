@@ -5,6 +5,7 @@
  */
 @import './tokens.css';
 @import './fonts.css';
+@import './variants.css';
 @import 'tailwindcss';
 
 /*

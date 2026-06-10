@@ -1,0 +1,148 @@
+/*
+ * variants.css — THE switcher CSS contract (design/03 §The 4-way switcher).
+ *
+ * Rendering is attribute-driven, not island-driven: both tool variants and
+ * both language variants are ALWAYS in the static HTML (SEO, Pagefind,
+ * no-JS); these rules do the switching off <html data-tool data-lang>,
+ * which the inline head script sets pre-paint (no flash).
+ *
+ * Only PANELS ever display-switch — never tab bars.
+ */
+
+/* ── The five contract rules (verbatim from design/03) ─────────────────── */
+
+html[data-tool='cc'] [data-vt='cx'] {
+  display: none;
+}
+html[data-tool='cx'] [data-vt='cc'] {
+  display: none;
+}
+html[data-lang='py'] [data-vl='r'] {
+  display: none;
+}
+html[data-lang='r'] [data-vl='py']:not([data-fallback]) {
+  display: none;
+}
+html[data-lang='r'] [data-fallback] > .fallback-note {
+  display: flex;
+}
+
+/* The R-mode fallback note is invisible in every other state. */
+.fallback-note {
+  display: none;
+}
+
+/* ── No-JS rules ───────────────────────────────────────────────────────── */
+/*
+ * Without JS the inline script never runs, so <html> has no data-tool /
+ * data-lang: every variant stays visible, stacked under its variant
+ * heading. With JS, the attributes exist and the headings disappear
+ * (the tab bars take over as the visible labels).
+ */
+
+html[data-tool] .variant-heading[data-axis='tool'],
+html[data-lang] .variant-heading[data-axis='lang'] {
+  display: none;
+}
+
+/* Tab bars are controls; with no JS they would do nothing — hide them.
+   (This is a no-JS affordance, NOT state switching: bars are never
+   display-switched by data-tool/data-lang.) */
+html:not([data-tool]) [data-tabbar] {
+  display: none;
+}
+
+.variant-heading {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  border-bottom: 1px solid var(--ink-hairline);
+  padding-bottom: 6px;
+}
+
+/* ── Tab-bar active state (pure CSS off the html attributes) ──────────── */
+/*
+ * The bars render identical static HTML regardless of state; the active
+ * cell is inked by these selectors alone (3px tool-ink underline,
+ * design/02 §Instrument Plate). aria-selected/checked is synced by
+ * tabs.ts for assistive tech, but visuals never depend on it.
+ */
+
+[data-tabbar] [data-value] {
+  border-bottom: 3px solid transparent;
+  color: var(--ink-700);
+}
+
+html[data-tool='cc'] [data-tabbar='tool'] [data-value='cc'] {
+  border-bottom-color: var(--cc-ink);
+  color: var(--cc-ink-deep);
+}
+html[data-tool='cx'] [data-tabbar='tool'] [data-value='cx'] {
+  border-bottom-color: var(--cx-ink);
+  color: var(--cx-ink-deep);
+}
+html[data-lang='py'] [data-tabbar='lang'] [data-value='py'] {
+  border-bottom-color: var(--py-ink);
+  color: var(--py-ink-deep);
+}
+html[data-lang='r'] [data-tabbar='lang'] [data-value='r'] {
+  border-bottom-color: var(--r-ink);
+  color: var(--r-ink-deep);
+}
+
+/* ── Tier 2: dual spotlights are NEVER hidden — the contrast is the lesson.
+      The preferred tool's Spotlight gets a pure-CSS "YOUR TOOL" ring. ───── */
+
+.spotlight .your-tool-flag {
+  display: none;
+}
+
+html[data-tool='cc'] .spotlight[data-spot='cc'],
+html[data-tool='cx'] .spotlight[data-spot='cx'] {
+  outline: 2px solid var(--gilt);
+  outline-offset: 4px;
+}
+
+html[data-tool='cc'] .spotlight[data-spot='cc'] .your-tool-flag,
+html[data-tool='cx'] .spotlight[data-spot='cx'] .your-tool-flag {
+  display: inline-block;
+}
+
+/* ── Tier 3: always shown. When the learner's tool is the NON-owner, a
+      CSS-driven banner appears and the NearestEquivalent box is
+      highlighted ("Codex has no Plan mode — the nearest equivalent is
+      below"). data-ne names the workaround's tool = the non-owner. ─────── */
+
+.nearest-equivalent .t3-banner {
+  display: none;
+}
+
+html[data-tool='cc'] .nearest-equivalent[data-ne='cc'] .t3-banner,
+html[data-tool='cx'] .nearest-equivalent[data-ne='cx'] .t3-banner {
+  display: flex;
+}
+
+html[data-tool='cc'] .nearest-equivalent[data-ne='cc'],
+html[data-tool='cx'] .nearest-equivalent[data-ne='cx'] {
+  border-style: solid;
+  background: var(--parchment-50);
+  box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.25);
+}
+
+/* ── aria-live announcer (created by tabs.ts) — visually hidden ────────── */
+
+.sr-only-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

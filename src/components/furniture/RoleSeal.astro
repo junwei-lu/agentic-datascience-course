@@ -1,0 +1,62 @@
+---
+/**
+ * Role chip: a 28px wax seal + ribbon "ABSORBS: THE DATA MANAGER"
+ * (design/02 §Header chips). The seal is a simple placeholder SVG until the
+ * engraved role-emblem kit lands (asset inventory, wave 3). Renders nothing
+ * when the lesson absorbs no role.
+ */
+interface Props {
+  /** Frontmatter `absorbs`, e.g. "the data manager / QA who never sleeps". */
+  role: string | null;
+}
+
+const { role } = Astro.props;
+---
+
+{
+  role && (
+    <p class="role-seal">
+      <svg
+        class="seal"
+        width="28"
+        height="28"
+        viewBox="0 0 28 28"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="14" cy="14" r="13" fill="var(--wax)" />
+        <circle cx="14" cy="14" r="9.5" fill="none" stroke="var(--paper)" stroke-width="1.5" />
+        <path
+          d="M14 8.5l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z"
+          fill="var(--paper)"
+        />
+      </svg>
+      <span class="ribbon">Absorbs: {role}</span>
+    </p>
+  )
+}
+
+<style>
+  .role-seal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+  }
+  .seal {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+  .ribbon {
+    margin-left: -6px;
+    padding: 3px 12px 3px 14px;
+    background: var(--parchment-100);
+    border: 1px solid var(--ink-hairline);
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+</style>

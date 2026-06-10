@@ -1,0 +1,82 @@
+---
+/**
+ * Tier-3 "nearest equivalent" box: the non-owning tool's clearly labeled
+ * workaround — a smaller dashed-border card with a mono label, visually
+ * subordinate so fake parity is impossible to misread (design/02 §Layout).
+ *
+ * `tool` is the workaround's tool (the NON-owner). When the learner's
+ * preferred tool IS that non-owner, variants.css shows the banner and
+ * highlights the box (html[data-tool] CSS — no JS).
+ */
+import WatchThisSpace from '../furniture/WatchThisSpace.astro';
+
+interface Props {
+  /** The tool this workaround belongs to (the feature's non-owner). */
+  tool: 'cc' | 'cx';
+  /** Override the CSS-revealed non-owner banner copy. */
+  banner?: string;
+  /** Optional "watch this space" note (vendors converge quickly). */
+  watchThisSpace?: string;
+  /** Date for the watch-this-space chip, YYYY-MM. */
+  date?: string;
+}
+
+const { tool, banner, watchThisSpace, date } = Astro.props;
+const label = tool === 'cc' ? 'Claude Code' : 'Codex';
+const defaultBanner = `${label} doesn't have this natively — its nearest equivalent is below.`;
+---
+
+<aside class:list={['nearest-equivalent', `ne-${tool}`]} data-ne={tool}>
+  <p class="t3-banner">
+    <span aria-hidden="true">⚐</span>
+    <span>{banner ?? defaultBanner}</span>
+  </p>
+  <p class="ne-label">Nearest equivalent — {label}</p>
+  <div class="ne-body">
+    <slot />
+  </div>
+  {watchThisSpace && <WatchThisSpace date={date}>{watchThisSpace}</WatchThisSpace>}
+</aside>
+
+<style>
+  .nearest-equivalent {
+    max-width: 56ch;
+    margin-block: 20px;
+    padding: 14px 18px;
+    border: 1px dashed var(--ink-700);
+    background: var(--paper);
+    font-size: 15px;
+  }
+  .ne-label {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .ne-cc .ne-label {
+    color: var(--cc-ink-deep);
+  }
+  .ne-cx .ne-label {
+    color: var(--cx-ink-deep);
+  }
+  /* display:none → flex handled in variants.css */
+  .t3-banner {
+    gap: 10px;
+    align-items: baseline;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    background: var(--parchment-100);
+    border-left: 3px solid var(--warning);
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--ink-700);
+  }
+  .ne-body :global(p:first-child) {
+    margin-top: 0;
+  }
+  .ne-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>

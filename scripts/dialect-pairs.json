@@ -1,0 +1,55 @@
+{
+  "$comment": "Dialect-term lint data (syllabus/02-parallel-coverage-policy §Dialect table). Each pair: a regex for the Claude Code term and one for the Codex term. The CC pattern must never match inside <ToolTab tool=\"cx\"> and vice versa. Patterns are JS regex sources, applied with the 'm' flag, word-boundary style. The skill-invocation patterns match single-segment /name and $name tokens after whitespace/quotes/parens only (multi-segment paths and infix $accessors don't match).",
+  "pairs": [
+    {
+      "concept": "instruction file",
+      "cc": "\\bCLAUDE\\.md\\b",
+      "cx": "\\bAGENTS(\\.override)?\\.md\\b"
+    },
+    {
+      "concept": "settings file",
+      "cc": "\\bsettings\\.json\\b",
+      "cx": "\\bconfig\\.toml\\b"
+    },
+    {
+      "concept": "skill invocation",
+      "cc": "(^|[\\s\"'`(])\\/[a-z][a-z0-9-]+(?=$|[\\s\"'`).,:;!?])",
+      "cx": "(^|[\\s\"'`(])\\$[a-z][a-z0-9-]+(?=$|[\\s\"'`).,:;!?])"
+    },
+    {
+      "concept": "skill path",
+      "cc": "\\.claude\\/skills\\/",
+      "cx": "\\.agents\\/skills\\/"
+    },
+    {
+      "concept": "hooks config location",
+      "cc": "\\.claude\\/settings\\.json\\b",
+      "cx": "\\bhooks\\.json\\b|\\[hooks\\]"
+    },
+    {
+      "concept": "subagent definition",
+      "cc": "\\.claude\\/agents\\/",
+      "cx": "\\.codex\\/agents\\/"
+    },
+    {
+      "concept": "MCP registration",
+      "cc": "\\.mcp\\.json\\b|\\bclaude mcp add\\b",
+      "cx": "\\[mcp_servers\\]|\\bcodex mcp add\\b"
+    },
+    {
+      "concept": "headless run",
+      "cc": "\\bclaude\\s+-p\\b",
+      "cx": "\\bcodex exec\\b"
+    },
+    {
+      "concept": "CI integration",
+      "cc": "\\bclaude-code-action\\b",
+      "cx": "(^|[\\s\"'`(])@codex\\b"
+    },
+    {
+      "concept": "path-scoped rules",
+      "cc": "\\.claude\\/rules\\/",
+      "cx": "\\bAGENTS\\.override\\.md\\b"
+    }
+  ]
+}

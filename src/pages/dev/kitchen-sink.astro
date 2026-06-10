@@ -1,0 +1,274 @@
+---
+/**
+ * /dev/kitchen-sink/ — the QA review surface: every A1 component in every
+ * variant, on one page. Ships in production builds ON PURPOSE so reviewers
+ * can curl the four ?tool=/?lang= deep-link states against the deployed
+ * site; it is not linked from any nav (and there is no sitemap yet), so
+ * crawlers and the link checker never reach it. Replace with a dev-only
+ * guard once a sitemap exists.
+ */
+import Base from '../../layouts/Base.astro';
+import { withBase } from '../../lib/paths';
+
+import Pain from '../../components/section/Pain.astro';
+import WhyWhen from '../../components/section/WhyWhen.astro';
+import Mechanics from '../../components/section/Mechanics.astro';
+import Exercise from '../../components/section/Exercise.astro';
+import Pitfalls from '../../components/section/Pitfalls.astro';
+import Pitfall from '../../components/section/Pitfall.astro';
+import ParityNote from '../../components/section/ParityNote.astro';
+import JournalPrompt from '../../components/section/JournalPrompt.astro';
+import ToolTabs from '../../components/variant/ToolTabs.astro';
+import ToolTab from '../../components/variant/ToolTab.astro';
+import LangPair from '../../components/variant/LangPair.astro';
+import Lang from '../../components/variant/Lang.astro';
+import Spotlight from '../../components/variant/Spotlight.astro';
+import DualSpotlight from '../../components/variant/DualSpotlight.astro';
+import TranslationGuide from '../../components/variant/TranslationGuide.astro';
+import NearestEquivalent from '../../components/variant/NearestEquivalent.astro';
+import FallbackNote from '../../components/variant/FallbackNote.astro';
+import LessonChips from '../../components/furniture/LessonChips.astro';
+import RoleSeal from '../../components/furniture/RoleSeal.astro';
+import MilestoneTicket from '../../components/furniture/MilestoneTicket.astro';
+import Callout from '../../components/furniture/Callout.astro';
+import Figure from '../../components/furniture/Figure.astro';
+import WatchThisSpace from '../../components/furniture/WatchThisSpace.astro';
+import InstrumentPlate from '../../components/nav/InstrumentPlate.astro';
+import Quiz from '../../components/quiz/Quiz.astro';
+import { Code } from 'astro-expressive-code/components';
+
+const pySnippet = `import duckdb
+
+con = duckdb.connect("warehouse.duckdb")  # the lab's warehouse
+rows = con.sql("SELECT count(*) FROM trips_raw").fetchone()[0]
+print(f"{rows:,} trips under contract")`;
+
+const rSnippet = `library(duckdb)
+
+con <- dbConnect(duckdb(), "warehouse.duckdb") # the lab's warehouse
+rows <- dbGetQuery(con, "SELECT count(*) FROM trips_raw")[[1]]
+cat(format(rows, big.mark = ","), "trips under contract\\n")`;
+
+const markedSnippet = `def check(contract, frame):
+    failures = contract.validate(frame)
+    if failures:
+        report(failures)
+        raise SystemExit(2)  # block-and-report
+    return frame`;
+---
+
+<Base
+  title="Kitchen sink — every A1 component"
+  description="QA review surface: every content-engine component in all variants."
+>
+  <div class="sink" data-pagefind-ignore="all">
+    <header class="sink-header">
+      <h1>Kitchen sink</h1>
+      <p>
+        Every A1 component, all variants. Drive it with the Instrument Plate below or deep links:
+        <a href={withBase('/dev/kitchen-sink/?tool=cc&lang=py')}>cc+py</a> ·
+        <a href={withBase('/dev/kitchen-sink/?tool=cc&lang=r')}>cc+r</a> ·
+        <a href={withBase('/dev/kitchen-sink/?tool=cx&lang=py')}>cx+py</a> ·
+        <a href={withBase('/dev/kitchen-sink/?tool=cx&lang=r')}>cx+r</a>
+      </p>
+    </header>
+
+    <h2>nav/InstrumentPlate (standalone)</h2>
+    <InstrumentPlate />
+
+    <h2>furniture/LessonChips · RoleSeal · MilestoneTicket</h2>
+    <div class="row">
+      <LessonChips code="C2" level="intermediate" duration={25} />
+    </div>
+    <div class="row">
+      <LessonChips code="F1" level="capstone" duration={90} />
+    </div>
+    <div class="row">
+      <RoleSeal role="the data manager / QA who never sleeps" />
+      <MilestoneTicket code="C2" />
+      <MilestoneTicket code="A1" punched />
+    </div>
+
+    <h2>furniture/Callout — all four kinds</h2>
+    <Callout kind="field-note">
+      <p>The TLC publishes drift notes, but only after the month closes.</p>
+    </Callout>
+    <Callout kind="contrary-winds">
+      <p>Not for one-off scripts you'll delete tomorrow.</p>
+    </Callout>
+    <Callout kind="hazard">
+      <p>A hook that warns instead of blocking trains everyone to scroll past it.</p>
+    </Callout>
+    <Callout kind="cost">
+      <p>Twelve specs × frontier model ≈ the price of a conference coffee, not an RA-week.</p>
+    </Callout>
+
+    <h2>furniture/Figure · WatchThisSpace</h2>
+    <Figure
+      src={withBase('/favicon.svg')}
+      alt="Compass-rose brand mark placeholder"
+      caption="Fig. 1 — the compass rose, standing in for a real figure."
+      width={96}
+      height={96}
+    />
+    <WatchThisSpace date="2026-06">
+      Codex hook events still gaining parity with CC's list — recheck quarterly.
+    </WatchThisSpace>
+
+    <h2>Expressive Code — Surveyor's Inks (mark + diff)</h2>
+    <Code code={markedSnippet} lang="py" title="contracts.py" mark={[5]} ins={[4]} del={[3]} />
+
+    <h2>variant/ToolTabs + ToolTab + LangPair + Lang</h2>
+    <ToolTabs>
+      <ToolTab tool="cc">
+        <p>Claude Code panel. Full language pair below — switches with the LANGUAGE row.</p>
+        <LangPair>
+          <Lang lang="py"><Code code={pySnippet} lang="py" /></Lang>
+          <Lang lang="r"><Code code={rSnippet} lang="r" /></Lang>
+        </LangPair>
+      </ToolTab>
+      <ToolTab tool="cx">
+        <p>Codex panel. Python-only pair below — in R mode it stays, with the fallback note.</p>
+        <LangPair>
+          <Lang lang="py"><Code code={pySnippet} lang="py" /></Lang>
+        </LangPair>
+      </ToolTab>
+    </ToolTabs>
+
+    <h2>variant/DualSpotlight + Spotlight + TranslationGuide (Tier 2)</h2>
+    <DualSpotlight>
+      <Spotlight tool="cc" title="/loop">
+        <p>A recurring self-paced prompt supervises the overnight estimation run.</p>
+      </Spotlight>
+      <Spotlight tool="cx" title="Goal Mode">
+        <p>An objective-driven multi-hour run pursues the goal until done.</p>
+      </Spotlight>
+      <TranslationGuide
+        rows={[
+          { job: 'supervise a long-running job', cc: '/loop + background agents', cx: 'Goal Mode' },
+          {
+            job: 'scheduled autonomous work',
+            cc: 'Routines (cloud, cron/GitHub/API triggers)',
+            cx: 'Codex cloud tasks + GitHub integration',
+          },
+        ]}
+      />
+    </DualSpotlight>
+
+    <h2>variant/Spotlight + NearestEquivalent (Tier 3 — owner: Claude Code)</h2>
+    <Spotlight tool="cc" title="Plan mode">
+      <p>Read-only planning before any edit: the audit plan is approved before data is touched.</p>
+    </Spotlight>
+    <NearestEquivalent
+      tool="cx"
+      banner="Codex has no Plan mode — the nearest equivalent is below."
+      watchThisSpace="Vendors converge quickly; recheck quarterly."
+      date="2026-06"
+    >
+      <p>A read-only approval profile plus an explorer subagent approximates the same discipline.</p>
+    </NearestEquivalent>
+
+    <h2>variant/FallbackNote (standalone, visible only in R mode inside a fallback block)</h2>
+    <div data-fallback class="fallback-demo">
+      <p>Python-only orchestration block (demo).</p>
+      <FallbackNote />
+    </div>
+
+    <h2>section/Pain (with seal + ticket slots)</h2>
+    <Pain>
+      <p>
+        It's week 6. The March file renamed a column; your pipeline filled
+        <code>airport_fee</code> with nulls and your panel quietly lost JFK. Nobody noticed until
+        the adviser meeting.
+      </p>
+      <RoleSeal slot="seal" role="the data manager" />
+      <MilestoneTicket slot="ticket" code="C2" />
+    </Pain>
+
+    <h2>section/WhyWhen (notFor → Contrary Winds)</h2>
+    <WhyWhen notFor="one-off scripts you'll delete tomorrow">
+      <p>A hook is a rule that runs automatically at a fixed point in the agent's loop.</p>
+    </WhyWhen>
+
+    <h2>section/Mechanics (Instrument Plate docks sticky top-right)</h2>
+    <Mechanics>
+      <p>Tier-1 panels, Tier-2/3 spotlight cards, terminals — all live in this zone.</p>
+      <ToolTabs>
+        <ToolTab tool="cc"><p>Minimal working configuration → annotated walkthrough.</p></ToolTab>
+        <ToolTab tool="cx"><p>Minimal working configuration → annotated walkthrough.</p></ToolTab>
+      </ToolTabs>
+    </Mechanics>
+
+    <h2>section/Exercise — Field Assignment ledger card</h2>
+    <Exercise artifact="make check-c2 passes">
+      <ol>
+        <li>Install the write-time contract gate.</li>
+        <li>Re-run the March ingestion; watch it get blocked.</li>
+        <li>Approve the rename-map fix and file the incident.</li>
+      </ol>
+    </Exercise>
+
+    <h2>section/Pitfalls + Pitfall (badges + research hazard)</h2>
+    <Pitfalls>
+      <Pitfall tool="both" research>
+        <p>Hooks that warn instead of block get ignored — silent nulls reach the estimates.</p>
+      </Pitfall>
+      <Pitfall tool="cc"><p>A bare Bash matcher fires on every shell call.</p></Pitfall>
+      <Pitfall tool="cx"><p>Know which config layer owns hooks.</p></Pitfall>
+    </Pitfalls>
+
+    <h2>quiz/Quiz (placeholder slot)</h2>
+    <Quiz id="c2" />
+
+    <h2>section/JournalPrompt</h2>
+    <JournalPrompt>Log the incident: what failed, what caught it, time-to-detection.</JournalPrompt>
+
+    <h2>section/ParityNote — the colophon</h2>
+    <ParityNote date="2026-06">
+      Both tools have stable hooks; CC adds agent-based judgment gates.
+    </ParityNote>
+  </div>
+</Base>
+
+<style>
+  .sink {
+    max-width: 1000px;
+    margin-inline: auto;
+    padding: 48px 24px 96px;
+  }
+  .sink-header {
+    margin-bottom: 40px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 40px;
+    margin: 0 0 12px;
+  }
+  .sink > h2 {
+    margin: 56px 0 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink-hairline);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-block: 10px;
+  }
+  a {
+    color: var(--rubric);
+  }
+  .fallback-demo {
+    border: 1px dashed var(--ink-hairline);
+    padding: 12px 16px;
+  }
+</style>

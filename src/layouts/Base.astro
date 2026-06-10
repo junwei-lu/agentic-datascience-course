@@ -47,31 +47,34 @@ const { title, description } = Astro.props;
       crossorigin
     />
     <!--
-      No-flash preference stub: mirrors persisted tool/lang prefs onto
-      <html data-tool data-lang> before first paint so variant CSS never
-      flashes. STUB — the full version (?tool=/?lang= URL params +
-      persistence) lands at A1 with the Instrument Plate.
+      No-flash preference init (~0.37KB, runs synchronously pre-paint;
+      is:inline scripts ship verbatim, hence the hand-minified body).
+      Per key ('ads:tool' → ?tool=, 'ads:lang' → ?lang=): valid URL param
+      wins and is persisted → else localStorage (PLAIN strings, same codec
+      as src/lib/store.ts) → else defaults cc/py. With JS off this never
+      runs and variants.css html:not([data-tool]) shows all variants
+      stacked under headings.
     -->
     <script is:inline>
-      (function () {
-        var t = null;
-        var l = null;
-        try {
-          t = localStorage.getItem('ads:tool');
-          l = localStorage.getItem('ads:lang');
-        } catch (e) {
-          /* storage unavailable — fall through to defaults */
-        }
-        var d = document.documentElement;
-        d.dataset.tool = t === 'cx' ? 'cx' : 'cc';
-        d.dataset.lang = l === 'r' ? 'r' : 'py';
-      })();
+      (function(){var d=document.documentElement,q=new URLSearchParams(location.search),s=null;try{s=localStorage}catch(e){}
+      function p(k,a,f){var v=q.get(k.slice(4));if(a.indexOf(v)>=0){if(s)try{s.setItem(k,v)}catch(e){}return v}v=s&&s.getItem(k);return a.indexOf(v)>=0?v:f}
+      d.dataset.tool=p('ads:tool',['cc','cx'],'cc');d.dataset.lang=p('ads:lang',['py','r'],'py')})();
     </script>
+    <!-- Per-page head extras (e.g. KaTeX CSS on math lessons). -->
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <main id="main">
       <slot />
     </main>
+    <!--
+      Site-wide delegated tab/radiogroup listener (~1KB min+gz) — drives every
+      [data-tabbar] bar (Instrument Plate + Mechanics tabs) via the global
+      store. A lesson page with no islands ships only this bundle (≤5KB).
+    -->
+    <script>
+      import '../scripts/tabs';
+    </script>
   </body>
 </html>

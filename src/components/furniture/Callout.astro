@@ -1,0 +1,97 @@
+---
+/**
+ * The callout family (design/02 §Component art direction):
+ * - field-note      info — quill, parchment-50 ground
+ * - contrary-winds  when-not-to-use — ochre wash, inverted flag
+ * - hazard          pitfall — double rubric left rule, sea-serpent glyph
+ * - cost            economics — coin glyph, ledger rules
+ * (Incident Report is deliberately NOT here — it is reserved furniture for
+ * the two planted-bug beats and ships with them.)
+ */
+interface Props {
+  kind: 'field-note' | 'contrary-winds' | 'hazard' | 'cost';
+  /** Override the stamped label (defaults per kind). */
+  title?: string;
+}
+
+const { kind, title } = Astro.props;
+
+const META: Record<Props['kind'], { label: string; glyph: string }> = {
+  'field-note': { label: 'Field note', glyph: '✒' },
+  'contrary-winds': { label: 'Contrary winds', glyph: '⚐' },
+  hazard: { label: 'Hazard', glyph: '〜' },
+  cost: { label: 'Cost', glyph: '◍' },
+};
+
+const meta = META[kind];
+---
+
+<aside class:list={['callout', `callout-${kind}`]}>
+  <p class="callout-label">
+    <span class="callout-glyph" aria-hidden="true">{meta.glyph}</span>
+    {title ?? meta.label}
+  </p>
+  <div class="callout-body">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    margin-block: 20px;
+    padding: 14px 18px;
+  }
+  .callout-label {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .callout-glyph {
+    margin-right: 6px;
+  }
+  .callout-body {
+    font-size: 15.5px;
+  }
+  .callout-body :global(p:first-child) {
+    margin-top: 0;
+  }
+  .callout-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .callout-field-note {
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-hairline);
+  }
+
+  .callout-contrary-winds {
+    background: var(--wash-contrary);
+    border-left: 3px solid var(--warning);
+  }
+  .callout-contrary-winds .callout-label {
+    color: var(--ink-900);
+  }
+  .callout-contrary-winds .callout-glyph {
+    display: inline-block;
+    transform: scaleY(-1); /* the inverted flag */
+    color: var(--warning);
+  }
+
+  .callout-hazard {
+    background: var(--wash-hazard);
+    border-left: 6px double var(--rubric);
+  }
+  .callout-hazard .callout-label {
+    color: var(--rubric);
+  }
+
+  .callout-cost {
+    background: var(--parchment-50);
+    border-top: 3px double var(--ink-700);
+    border-bottom: 3px double var(--ink-700);
+  }
+</style>

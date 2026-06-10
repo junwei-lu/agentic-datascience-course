@@ -1,0 +1,56 @@
+---
+/**
+ * §3 Mechanics — the technical zone. The Instrument Plate docks sticky
+ * top-right INSIDE this zone (≥1280px; stacked static row below). Tier-1
+ * tabbed panels / Tier-2/3 spotlights live in the slot; the plate and every
+ * tab bar in here write the same global atoms.
+ */
+import InstrumentPlate from '../nav/InstrumentPlate.astro';
+---
+
+<section class="section-mechanics" data-section="mechanics" id="mechanics">
+  <div class="mechanics-dock">
+    <InstrumentPlate />
+  </div>
+  <div class="mechanics-inner">
+    <h2>Mechanics</h2>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .section-mechanics {
+    position: relative;
+    margin-block-end: var(--space-section);
+  }
+  .mechanics-inner {
+    max-width: 1000px; /* component breakout width */
+    margin-inline: auto;
+    padding-inline: 24px;
+  }
+  .mechanics-inner > h2 {
+    max-width: var(--measure);
+    margin: 0 auto 16px;
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+  .mechanics-dock {
+    position: sticky;
+    top: 16px;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    margin-block-end: 20px;
+  }
+  @media (min-width: 1280px) {
+    /* Dock top-right of the zone without displacing the column. */
+    .mechanics-dock {
+      height: 0;
+      margin-block-end: 0;
+      justify-content: flex-end;
+      padding-inline-end: 16px;
+    }
+  }
+</style>

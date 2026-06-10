@@ -1,0 +1,31 @@
+---
+/**
+ * One language's panel inside <LangPair>. Carries data-vl for the
+ * variants.css contract plus a no-JS variant heading. Python panels always
+ * embed the <FallbackNote> (display:none unless the parent LangPair marked
+ * this panel data-fallback AND the site is in R mode — pure CSS).
+ *
+ * Plain unmarked code blocks (configs, TOML, shell, transcripts) are
+ * language-neutral: never wrap them in <Lang>.
+ */
+import FallbackNote from './FallbackNote.astro';
+
+interface Props {
+  lang: 'py' | 'r';
+}
+
+const { lang } = Astro.props;
+const label = lang === 'py' ? 'Python' : 'R';
+---
+
+<div class:list={['lang', `lang-${lang}`]} data-vl={lang}>
+  <h5 class="variant-heading" data-axis="lang">{label}</h5>
+  <slot />
+  {lang === 'py' && <FallbackNote />}
+</div>
+
+<style>
+  .lang {
+    margin-block: 16px;
+  }
+</style>

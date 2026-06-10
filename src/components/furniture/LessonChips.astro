@@ -1,0 +1,64 @@
+---
+/**
+ * Header chip row, rendered FROM frontmatter by LessonPage (design/02
+ * §Header chips): lesson code as engraved plate, level as a
+ * survey-difficulty mark, duration in mono.
+ */
+interface Props {
+  /** Lesson code, e.g. "C2". */
+  code: string;
+  level: 'beginner' | 'intermediate' | 'advanced' | 'capstone';
+  /** Minutes. */
+  duration: number;
+}
+
+const { code, level, duration } = Astro.props;
+
+/** Survey-difficulty marks: calm sea → summit pennant. */
+const LEVEL_GLYPHS: Record<Props['level'], string> = {
+  beginner: '〜',
+  intermediate: '◮',
+  advanced: '▲',
+  capstone: '⚑',
+};
+---
+
+<p class="lesson-chips">
+  <span class="chip chip-code">{code}</span>
+  <span class="chip chip-level">
+    <span aria-hidden="true">{LEVEL_GLYPHS[level]}</span>
+    {level}
+  </span>
+  <span class="chip chip-duration">~{duration} min</span>
+</p>
+
+<style>
+  .lesson-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .chip {
+    padding: 3px 10px;
+  }
+  /* Engraved plate: double rule + inset paper. */
+  .chip-code {
+    border: 3px double var(--ink-700);
+    background: var(--paper-2);
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+  .chip-level {
+    border: 1px solid var(--ink-hairline);
+  }
+  .chip-duration {
+    color: var(--ink-500);
+  }
+</style>

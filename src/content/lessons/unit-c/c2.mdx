@@ -1,0 +1,205 @@
+---
+title: "Contracts at the Pipe: Hooks"
+unit: c
+lesson: "C2"
+level: intermediate
+duration: 25
+absorbs: "the data manager / QA who never sleeps"
+milestone: "C2"
+tier: tabs
+spotlightOwner: null
+rCoverage: full
+features: [hooks, contracts, schema-drift]
+scenarioIds: [c2-hook-drift-cc]
+quizId: c2
+draft: false
+math: false
+---
+
+<Pain>
+It's week 6. The March file renamed a column; your pipeline filled
+`airport_fee` with nulls and your panel quietly lost JFK. Nothing crashed.
+The ingest reported success, the dashboard refreshed, and the elasticity
+estimates drifted for eleven days before anyone looked at the airport zones.
+Nobody noticed until the adviser meeting. The person whose job it is to
+notice — the lab's data manager, the QA hand who re-checks every load before
+it counts — doesn't exist in your one-person lab. You were busy being the
+methodologist that week.
+</Pain>
+
+<WhyWhen notFor="one-off scripts you'll delete tomorrow — a hook outlives the session, so don't legislate throwaway work">
+A hook is a rule that runs automatically at a fixed point in the agent's
+loop — before a tool call, after a write, at session start — and can
+**block** what it doesn't like. Where an instruction file briefs the agent,
+a hook checks its work mechanically: advice versus law. In the research
+pipeline it guards the ingestion stage, and the lab role it absorbs is the
+data manager — permanent vigilance replaced by a few lines of configuration
+that run on every write, tired or not.
+</WhyWhen>
+
+<Mechanics>
+
+Both tools share the same hook vocabulary — events like PreToolUse and
+PostToolUse — and differ only in which config surface declares them.
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+Hooks live in the `hooks` block of `.claude/settings.json` (user, project,
+and local layers merge). A PostToolUse hook that runs the contract suite
+after every warehouse write:
+
+```json title=".claude/settings.json" {3-8}
+{
+  "hooks": {
+    "PostToolUse": [{
+      "matcher": "Bash",
+      "hooks": [{ "type": "command",
+        "command": "python scripts/validate_contracts.py --on-write" }]
+    }]
+  }
+}
+```
+
+Exit code 2 from the command is the blocking verdict: the tool result is
+rejected and the hook's stderr is fed back into the agent's context. The
+validation payload is your own suite:
+
+<LangPair>
+  <Lang lang="py">
+
+```python title="scripts/validate_contracts.py"
+import sys
+import duckdb
+
+EXPECTED = {"airport_fee": "DOUBLE"}
+
+con = duckdb.connect("warehouse.duckdb", read_only=True)
+cols = dict(con.sql("DESCRIBE trips_raw").fetchall())
+missing = [c for c, t in EXPECTED.items() if cols.get(c) != t]
+if missing:
+    print(f"FAILED trips_raw: contract broken for {missing}", file=sys.stderr)
+    sys.exit(2)  # block-and-report
+```
+
+  </Lang>
+  <Lang lang="r">
+
+```r title="scripts/validate_contracts.R"
+library(duckdb)
+
+expected <- c(airport_fee = "DOUBLE")
+
+con <- dbConnect(duckdb(), "warehouse.duckdb", read_only = TRUE)
+cols <- dbGetQuery(con, "DESCRIBE trips_raw")
+broken <- names(expected)[expected != cols$column_type[match(names(expected), cols$column_name)]]
+if (length(broken) > 0) {
+  message("FAILED trips_raw: contract broken for ", paste(broken, collapse = ", "))
+  quit(status = 2) # block-and-report
+}
+```
+
+  </Lang>
+</LangPair>
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+Hooks live in `hooks.json` or the `[hooks]` table of `~/.codex/config.toml`
+(stable since v0.124 — know which config layer owns them). The same
+write-time contract:
+
+```toml title="config.toml" {1-4}
+[hooks]
+post_tool_use = [
+  { matcher = "shell", command = "python scripts/validate_contracts.py --on-write" }
+]
+```
+
+The event vocabulary matches Claude Code's — PreToolUse, PostToolUse,
+SessionStart, SubagentStop, Stop — so the contract suite itself is
+identical. Wiring the verdict back into the conversation:
+
+<LangPair>
+  <Lang lang="py">
+
+```python title="scripts/contract_verdict.py"
+import subprocess
+
+run = subprocess.run(["python", "scripts/validate_contracts.py", "--on-write"])
+raise SystemExit(run.returncode)  # 2 propagates the blocking verdict
+```
+
+  </Lang>
+</LangPair>
+
+  </ToolTab>
+</ToolTabs>
+
+</Mechanics>
+
+<Exercise artifact="make check-c2 passes">
+
+Install a write-time contract gate in your weather-mobility repo, then prove
+it fires: re-ingest the March file and watch the rename get caught before it
+reaches the warehouse.
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+1. Ask the agent to add a PostToolUse hook running
+   `scripts/validate_contracts.py --on-write` after warehouse writes,
+   blocking on failure.
+2. Re-run the March ingestion and confirm the hook blocks the
+   `Airport_Fee` rename.
+3. Approve the rename-map fix, re-ingest, and file the incident in
+   `journal/2024-03-drift.md`.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+1. Declare the same contract command under `[hooks]` so it runs after
+   shell writes, blocking on failure.
+2. Re-run the March ingestion and confirm the gate blocks the
+   `Airport_Fee` rename.
+3. Approve the rename-map fix, re-ingest, and file the incident in
+   `journal/2024-03-drift.md`.
+
+  </ToolTab>
+</ToolTabs>
+
+This milestone's artifact feeds C3: the warehouse panel is only trustworthy
+because every write that built it passed the contract gate.
+
+</Exercise>
+
+<Pitfalls>
+  <Pitfall tool="both" research>
+    Hooks that warn instead of block get ignored — by you and by the agent.
+    A schema-drift warning scrolled past at 2 a.m. is how `airport_fee`
+    silently becomes 100% null and your panel loses the airport zones.
+    Blocking (exit 2) is the only verdict that protects the estimates.
+  </Pitfall>
+  <Pitfall tool="cx">
+    Know which config layer owns hooks — a repo-level `[hooks]` table and a
+    user-level one merge in a defined order, and the one you forgot about
+    wins exactly when you least expect it.
+  </Pitfall>
+  <Pitfall tool="cc">
+    A PostToolUse matcher of `"Bash"` fires on *every* shell call, not just
+    warehouse writes — scope the hook's command (or its matcher) or you'll
+    pay the contract suite's runtime on `ls`.
+  </Pitfall>
+</Pitfalls>
+
+<Quiz id="c2" />
+
+<JournalPrompt>
+Log the incident: what failed, what caught it, time-to-detection.
+</JournalPrompt>
+
+<ParityNote date="2026-06">
+Both tools have stable, event-compatible hooks; the difference is surface
+(settings layers vs. TOML tables) and Claude Code's extra agent-based
+judgment gates, which Codex currently lacks.
+</ParityNote>

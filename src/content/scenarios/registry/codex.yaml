@@ -1,0 +1,23 @@
+# Free-type registry pack: Codex in-session commands (design/04 §Free-type
+# registry). Session-only twin of the claude pack; the final regex rule
+# catches unknown slash commands so a typo never consumes a step attempt.
+id: codex
+context: session
+rules:
+  - match: { exact: "/help" }
+    output: |-
+      Codex (simulated) — commands wired in this sandbox:
+        /help      this list
+        /status    model · sandbox · approvals
+        /diff      uncommitted changes
+        /compact   summarize-and-continue (context hygiene, lesson A2)
+      Shell lookups (ls, cat <file>, pwd) also answer between steps.
+  - match: { exact: "/status" }
+    output: "Model: gpt-5-codex · sandbox: workspace-write · approvals: on-request (simulated)"
+  - match: { exact: "/diff" }
+    output: "No uncommitted changes in this simulation."
+  - match: { exact: "/compact" }
+    output: "Compacted: 14.2k → 3.1k tokens. Summary pinned; the session continues. (simulated)"
+  - match: { regex: "^/\\S+" }
+    output: "Unknown slash command in this simulation — /help lists what's wired."
+fallback: "The simulated session didn't catch that. /help lists wired commands."

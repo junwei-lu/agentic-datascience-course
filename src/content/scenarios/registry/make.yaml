@@ -1,0 +1,13 @@
+# Free-type registry pack: milestone gates (design/04 §Free-type registry).
+# `make check-<lesson>` returns the CURRENT milestone's simulated verdict,
+# computed from the live scenario progress (template: milestone_check).
+id: make
+context: shell
+rules:
+  - match: { regex: "^make check-[a-f]\\d$" }
+    template: milestone_check
+  - match: { exact: "make" }
+    output: "make: specify a target — try `make check-<lesson>`."
+  - match: { regex: "^make\\b" }
+    output: "make: that target isn't wired in this simulation. `make check-<lesson>` is."
+fallback: "make check-<lesson> is the gate this sandbox runs."

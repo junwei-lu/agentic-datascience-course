@@ -47,31 +47,54 @@ const { title, description } = Astro.props;
       crossorigin
     />
     <!--
-      No-flash preference stub: mirrors persisted tool/lang prefs onto
-      <html data-tool data-lang> before first paint so variant CSS never
-      flashes. STUB — the full version (?tool=/?lang= URL params +
-      persistence) lands at A1 with the Instrument Plate.
+      No-flash preference init (~300B, must run synchronously pre-paint).
+      Priority: valid ?tool=/?lang= URL param (deep links win, and are
+      persisted) → localStorage (PLAIN strings, same codec as
+      src/lib/store.ts) → defaults cc/py. With JS off this never runs and
+      variants.css's html:not([data-tool]) rules show all variants stacked.
     -->
     <script is:inline>
       (function () {
-        var t = null;
-        var l = null;
+        var d = document.documentElement,
+          q = new URLSearchParams(location.search),
+          s = null;
         try {
-          t = localStorage.getItem('ads:tool');
-          l = localStorage.getItem('ads:lang');
+          s = localStorage;
         } catch (e) {
-          /* storage unavailable — fall through to defaults */
+          /* storage unavailable — URL param or default still applies */
         }
-        var d = document.documentElement;
-        d.dataset.tool = t === 'cx' ? 'cx' : 'cc';
-        d.dataset.lang = l === 'r' ? 'r' : 'py';
+        function p(key, ok, fallback) {
+          var v = q.get(key.slice(4)); // 'ads:tool' → 'tool'
+          if (ok.indexOf(v) >= 0) {
+            if (s) {
+              try {
+                s.setItem(key, v);
+              } catch (e) {}
+            }
+            return v;
+          }
+          v = s && s.getItem(key);
+          return ok.indexOf(v) >= 0 ? v : fallback;
+        }
+        d.dataset.tool = p('ads:tool', ['cc', 'cx'], 'cc');
+        d.dataset.lang = p('ads:lang', ['py', 'r'], 'py');
       })();
     </script>
+    <!-- Per-page head extras (e.g. KaTeX CSS on math lessons). -->
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <main id="main">
       <slot />
     </main>
+    <!--
+      Site-wide delegated tab/radiogroup listener (~1KB min+gz) — drives every
+      [data-tabbar] bar (Instrument Plate + Mechanics tabs) via the global
+      store. A lesson page with no islands ships only this bundle (≤5KB).
+    -->
+    <script>
+      import '../scripts/tabs';
+    </script>
   </body>
 </html>

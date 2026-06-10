@@ -140,13 +140,17 @@ export default function CommandPalette({ pages, dev }: CommandPaletteProps) {
     setOpen(false);
     restoreFocusRef.current?.focus();
   };
+  const closeRef = useRef(close);
+  closeRef.current = close;
 
   /* global triggers: Cmd/Ctrl+K toggles; [data-palette-open] opens */
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
-        if (openRef.current) setOpen(false);
+        // close() (not bare setOpen) so the toggle path restores focus
+        // to the trigger like Escape/backdrop do
+        if (openRef.current) closeRef.current();
         else openPaletteRef.current();
       }
     };

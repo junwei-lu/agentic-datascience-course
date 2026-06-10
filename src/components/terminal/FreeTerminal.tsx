@@ -117,6 +117,7 @@ export default function FreeTerminal({ packs, fs, intro }: FreeTerminalProps) {
             <div
               className="ft-log"
               ref={logRef}
+              tabIndex={0}
               role="log"
               aria-live="polite"
               aria-label="Terminal transcript"

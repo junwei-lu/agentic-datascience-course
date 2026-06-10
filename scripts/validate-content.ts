@@ -13,7 +13,14 @@
  *  5. tier 'spotlight' lessons contain a <NearestEquivalent>;
  *  6. rCoverage 'full' ⇒ body contains ≥1 <Lang lang="r">;
  *  7. dialect-term lint: CC terms never appear inside <ToolTab tool="cx">
- *     and vice versa (pair list in scripts/dialect-pairs.json).
+ *     and vice versa (pair list in scripts/dialect-pairs.json);
+ *  8. every scenario callout anchor resolves at build time (authoring §4,
+ *     frozen): `frame:<n>` indexes an existing main frame of its step;
+ *     `line:/re/` compiles and matches ≥1 main frame's text in BOTH
+ *     language resolutions (base text and text_r where present) — a
+ *     dangling anchor fails CI, not the user;
+ *  9. (warning, non-fatal) a step authoring >2 hints — the ladder is
+ *     nudge → shape → ghost-type, so a 3rd authored hint is never shown.
  *
  * Output: `file:line  message` per violation; exit 1 on any.
  * Run via `pnpm validate:content` (tsx); wired into ci.yml and deploy.yml.
@@ -31,7 +38,15 @@ import remarkMdx from 'remark-mdx';
 import { visit } from 'unist-util-visit';
 import { parse as parseYaml } from 'yaml';
 
-import { checkSectionOrder, dialectViolations, type DialectPair, type SectionRef } from './checks';
+import {
+  calloutAnchorErrors,
+  checkSectionOrder,
+  dialectViolations,
+  hintLadderWarnings,
+  type DialectPair,
+  type ScenarioStepRef,
+  type SectionRef,
+} from './checks';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const content = join(root, 'src', 'content');
@@ -84,13 +99,35 @@ const readYaml = (file: string): Record<string, unknown> => {
 };
 
 const errors: string[] = [];
+const warnings: string[] = [];
+
+/** Best-effort line of the first occurrence of `needle` (1 if not found). */
+const lineOf = (src: string, needle: string): number => {
+  const at = src.indexOf(needle);
+  return at < 0 ? 1 : src.slice(0, at).split('\n').length;
+};
 
 const scenarioIds = new Set<string>();
+let calloutAnchorCount = 0;
 for (const file of yamlFiles(join(content, 'scenarios'))) {
   if (file.includes(`${join('scenarios', 'registry')}/`)) continue; // command packs ≠ scenarios
   const data = readYaml(file);
   const id = (data.meta as { id?: string } | undefined)?.id ?? stem(file);
   scenarioIds.add(id);
+
+  // (8) + (9): resolve every callout anchor; warn on over-long hint ladders.
+  const rel = relative(root, file);
+  const src = readFileSync(file, 'utf8');
+  const steps: ScenarioStepRef[] = Array.isArray(data.steps) ? (data.steps as ScenarioStepRef[]) : [];
+  calloutAnchorCount += steps.reduce((n, s) => n + (s.callouts?.length ?? 0), 0);
+  for (const msg of calloutAnchorErrors(steps)) {
+    const anchor = /anchor "([^"]*)"/.exec(msg)?.[1];
+    errors.push(`${rel}:${anchor !== undefined ? lineOf(src, anchor) : 1}  ${msg}`);
+  }
+  for (const msg of hintLadderWarnings(steps)) {
+    const stepId = /step "([^"]*)"/.exec(msg)?.[1];
+    warnings.push(`${rel}:${stepId !== undefined ? lineOf(src, `id: ${stepId}`) : 1}  ${msg}`);
+  }
 }
 
 const quizIds = new Set<string>(yamlFiles(join(content, 'quizzes')).map(stem));
@@ -231,14 +268,24 @@ for (const file of lessonFiles) {
 
 /* ── report ──────────────────────────────────────────────────────────── */
 
+if (warnings.length > 0) {
+  console.warn(`validate-content: ${warnings.length} warning(s) (non-fatal):\n`);
+  for (const w of warnings.sort()) console.warn(`  ${w}`);
+  console.warn('');
+}
+
 if (errors.length > 0) {
-  console.error(`validate-content: ${errors.length} violation(s) in ${lessonFiles.length} lesson(s):\n`);
+  console.error(
+    `validate-content: ${errors.length} violation(s) across ` +
+      `${lessonFiles.length} lesson(s) + ${scenarioIds.size} scenario(s):\n`,
+  );
   for (const e of errors.sort()) console.error(`  ${e}`);
   process.exit(1);
 }
 
 console.log(
   `validate-content: OK — ${lessonFiles.length} lesson(s); ` +
-    `${scenarioIds.size} scenario(s), ${quizIds.size} quiz bank(s), ` +
+    `${scenarioIds.size} scenario(s) (${calloutAnchorCount} callout anchor(s) resolved), ` +
+    `${quizIds.size} quiz bank(s), ` +
     `${rosterLessons.size} roster row(s), ${milestoneCodes.size} milestone(s) indexed.`,
 );

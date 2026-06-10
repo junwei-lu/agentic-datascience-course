@@ -1,0 +1,27 @@
+# Free-type registry pack: Claude Code in-session commands (design/04
+# §Free-type registry). Session-only — slash commands never answer at the
+# shell prompt. The final regex rule catches unknown slash commands so a
+# typo is an interjection, never a step attempt.
+id: claude
+context: session
+rules:
+  - match: { exact: "/help" }
+    output: |-
+      Claude Code (simulated) — commands wired in this sandbox:
+        /help      this list
+        /clear     drop the conversation; CLAUDE.md reloads next turn
+        /compact   summarize-and-continue (context hygiene, lesson A2)
+        /cost      session token ledger
+        /hooks     where hooks live
+      Shell lookups (ls, cat <file>, pwd) also answer between steps.
+  - match: { exact: "/clear" }
+    output: "Conversation cleared. CLAUDE.md and settings reload on the next turn. (simulated)"
+  - match: { exact: "/compact" }
+    output: "Compacted: 14.2k → 3.1k tokens. Summary pinned; the session continues. (simulated)"
+  - match: { exact: "/cost" }
+    output: "Session ledger (simulated): 41.3k input · 6.2k output tokens this session."
+  - match: { exact: "/hooks" }
+    output: "Hooks load from .claude/settings.json — `cat .claude/settings.json` to inspect this project's."
+  - match: { regex: "^/\\S+" }
+    output: "Unknown slash command in this simulation — /help lists what's wired."
+fallback: "The simulated session didn't catch that. /help lists wired commands."

@@ -108,3 +108,92 @@ export function dialectViolations(
   }
   return violations;
 }
+
+/* ── tsim/v1 scenario checks (docs/authoring.md §4) ──────────────────── */
+
+export interface ScenarioFrameRef {
+  text: string;
+  text_r?: string;
+  lang_sensitive?: boolean;
+}
+
+export interface ScenarioStepRef {
+  id: string;
+  frames: ScenarioFrameRef[];
+  callouts?: { anchor: string }[];
+  input?: { hints?: string[] };
+}
+
+/** Mirror of engine.ts resolveFrameText — the frozen text_r ruling. */
+const frameTextFor = (frame: ScenarioFrameRef, lang: 'py' | 'r'): string =>
+  lang === 'r' && frame.lang_sensitive && frame.text_r !== undefined ? frame.text_r : frame.text;
+
+/**
+ * Build-time resolution of every callout anchor (§4 frozen ruling: "a
+ * dangling anchor fails CI, not the user"). Mirrors the engine exactly:
+ *  - `frame:<n>` is 1-based and must index an existing MAIN frame of its
+ *    step (branch-detour frames can never carry anchors);
+ *  - `line:/re/` must compile, and must match ≥1 main frame's text under
+ *    BOTH language resolutions (base text, and text_r where present) —
+ *    at runtime the engine lands it on the FIRST matching main frame of
+ *    the committed language;
+ *  - anything else is malformed (the engine would silently drop it).
+ */
+export function calloutAnchorErrors(steps: ScenarioStepRef[]): string[] {
+  const errors: string[] = [];
+  for (const step of steps) {
+    for (const c of step.callouts ?? []) {
+      const where = `step "${step.id}" callout anchor "${c.anchor}"`;
+      const frameMatch = /^frame:(\d+)$/.exec(c.anchor);
+      if (frameMatch) {
+        const n = Number(frameMatch[1]);
+        if (n < 1 || n > step.frames.length) {
+          errors.push(
+            `${where} dangles — the step has ${step.frames.length} main frame(s) (frame:<n> is 1-based)`,
+          );
+        }
+        continue;
+      }
+      const lineMatch = /^line:\/(.+)\/$/.exec(c.anchor);
+      if (!lineMatch) {
+        errors.push(`${where} is malformed — expected "frame:<n>" or "line:/regex/"`);
+        continue;
+      }
+      let re: RegExp;
+      try {
+        re = new RegExp(lineMatch[1] as string);
+      } catch (e) {
+        errors.push(`${where} has an invalid regex: ${(e as Error).message}`);
+        continue;
+      }
+      const missing = (['py', 'r'] as const).filter(
+        (lang) => !step.frames.some((f) => re.test(frameTextFor(f, lang))),
+      );
+      if (missing.length > 0) {
+        errors.push(
+          `${where} dangles — matches no main frame text in ${missing.join(' or ')} resolution`,
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Non-fatal: the hint ladder is nudge → answer shape → ghost-type, so only
+ * the first 2 authored hints are ever shown; a schema-legal 3rd vanishes
+ * silently at runtime. Warn the author in CI instead of never.
+ */
+export function hintLadderWarnings(steps: ScenarioStepRef[]): string[] {
+  const warnings: string[] = [];
+  for (const step of steps) {
+    const n = step.input?.hints?.length ?? 0;
+    if (n > 2) {
+      warnings.push(
+        `step "${step.id}" authors ${n} hints — the ladder uses only the first 2 ` +
+          `(nudge → shape) before ghost-type; the rest are ignored`,
+      );
+    }
+  }
+  return warnings;
+}

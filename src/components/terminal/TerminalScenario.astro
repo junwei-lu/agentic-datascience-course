@@ -1,53 +1,82 @@
 ---
 /**
- * Terminal-scenario placeholder. The authoring contract puts
- * `<TerminalScenario id="…" />` between Mechanics and Exercise (design/03
- * §Authoring pattern), so the components map must resolve it from the first
- * golden lesson on; the interactive simulator engine (tsim/v1: guided
- * run-buttons ⇄ type-it, predict frames, approval branching) replaces this
- * at anchor A4. The scenario id is validated against the scenarios
- * collection by validate-content.ts via frontmatter `scenarioIds`.
+ * TerminalScenario — build-time loader for the Field Terminal island.
+ *
+ * Loads BOTH tool variants of the scenario family at build (getCollection),
+ * plus the union of their free-type registry packs, and passes plain JSON
+ * to the React island (`client:visible`). The island chooses the variant
+ * by the global $tool atom at runtime; single-tool scenarios show a quiet
+ * note instead of faking parity.
+ *
+ * The wrapper reserves min-height so hydration costs zero CLS (<0.02
+ * budget, design/01 §Performance).
  */
+import { getCollection } from 'astro:content';
+
+import Terminal from './Terminal';
+import './terminal.css';
+
 interface Props {
   /** Scenario id from the scenarios collection, e.g. "c2-hook-drift-cc". */
   id: string;
 }
 
 const { id } = Astro.props;
+
+const all = await getCollection('scenarios');
+const primary = all.find((s) => s.data.meta.id === id);
+if (!primary) {
+  throw new Error(
+    `<TerminalScenario id="${id}"> does not resolve in the scenarios collection ` +
+      '(validate-content should have caught this).',
+  );
+}
+
+// Twins share `variant_of`; a scenario without one is its own family.
+const family = primary.data.meta.variant_of ?? primary.data.meta.id;
+const variants = all.filter(
+  (s) => s.data.meta.id === id || (s.data.meta.variant_of !== undefined && s.data.meta.variant_of === family),
+);
+const cc = variants.find((v) => v.data.meta.tool === 'cc')?.data;
+const cx = variants.find((v) => v.data.meta.tool === 'cx')?.data;
+
+// Union of both variants' enabled packs (the island filters per variant).
+const packIds = new Set([...(cc?.ui.free_registry ?? []), ...(cx?.ui.free_registry ?? [])]);
+const packs = (await getCollection('registry'))
+  .filter((p) => packIds.has(p.data.id))
+  .map((p) => p.data);
 ---
 
-<section class="scenario-slot" data-scenario={id} id="terminal-scenario">
-  <h2 class="scenario-label">Guided Run</h2>
-  <p class="scenario-note">
-    The terminal for <code>{id}</code> is being rigged — the interactive simulator arrives with
-    the survey instruments at anchor A4.
-  </p>
+{/* id is instance-scoped (two scenarios per lesson are planned for D1/D4);
+    data-scenario stays the stable hook for anything that selects by scenario. */}
+<section class="scenario-slot" data-scenario={id} id={`terminal-scenario-${id}`}>
+  <h2 class="scenario-label">Guided Run — {primary.data.meta.title}</h2>
+  <Terminal client:visible scenarios={{ cc, cx }} packs={packs} session={family} />
+  <noscript>
+    <p class="scenario-note">
+      The simulator needs JavaScript. The full transcript of this run is described in the lesson
+      text above — nothing below is required reading.
+    </p>
+  </noscript>
 </section>
 
 <style>
   .scenario-slot {
     max-width: 1000px;
     margin: 0 auto var(--space-section);
-    padding: 16px 20px;
-    border: 1px solid var(--ink-hairline);
-    background: var(--paper-2);
-    /* Reserve height now to keep CLS at zero when the island lands. */
-    min-height: 120px;
+    /* Reserve the island's height: zero CLS when it hydrates/expands. */
+    min-height: 560px;
   }
   .scenario-label {
-    margin: 0 0 8px;
+    margin: 0 0 12px;
     font-family: var(--font-display);
     font-feature-settings: 'smcp' 1;
     font-weight: 400;
     font-size: 22px;
   }
   .scenario-note {
-    margin: 0;
+    margin: 8px 0 0;
     font-size: 15px;
     color: var(--ink-700);
-  }
-  code {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
   }
 </style>

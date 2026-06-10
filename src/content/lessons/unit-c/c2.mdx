@@ -1,15 +1,15 @@
 ---
-title: "Contracts at the Pipe: Hooks"
+title: "Rules That Enforce Themselves"
 unit: c
 lesson: "C2"
 level: intermediate
-duration: 25
+duration: 60
 absorbs: "the data manager / QA who never sleeps"
 milestone: "C2"
 tier: tabs
 spotlightOwner: null
 rCoverage: full
-features: [hooks, contracts, schema-drift]
+features: [hooks, contracts, schema-drift, enforcement]
 scenarioIds: [c2-hook-drift-cc]
 quizId: c2
 draft: false
@@ -17,53 +17,236 @@ math: false
 ---
 
 <Pain>
-It's week 6. The March file renamed a column; your pipeline filled
-`airport_fee` with nulls and your panel quietly lost JFK. Nothing crashed.
-The ingest reported success, the dashboard refreshed, and the elasticity
-estimates drifted for eleven days before anyone looked at the airport zones.
-Nobody noticed until the adviser meeting. The person whose job it is to
-notice — the lab's data manager, the QA hand who re-checks every load before
-it counts — doesn't exist in your one-person lab. You were busy being the
-methodologist that week.
+It's week six. The March file arrived on schedule, the download script
+verified its checksum, and the ingest ran green: 3.5 million rows, exit
+code zero. Somewhere inside that file, a column had changed its name.
+Your pipeline, asked for `airport_fee` and finding nothing, did what
+pipelines do — filled the column with nulls and moved on. Nothing crashed.
+The dashboard refreshed. The elasticity estimates updated, a little
+smoother than before, because the panel had quietly lost JFK and
+LaGuardia — the two places where weather bites hardest.
+
+For eleven days the numbers drifted. You presented on a Tuesday. Your
+adviser asked, mildly, why the airport zones had gone dark in the
+heterogeneity table, and you heard yourself say you'd look into it, in
+the voice of someone whose next three evenings are already spoken for.
+The post-mortem was short and humiliating: the rename was documented.
+It sat in a release note the whole time.
+
+A real lab keeps a person for this. The data manager re-checks every
+load before it counts, trusts no file twice, and reads release notes the
+morning they appear. The role demands nothing brilliant — only that
+someone is *always* looking. Your lab does not have that person. Your
+lab has you, and that week you were busy being the methodologist, and
+the week before that, the RA. The vigilance isn't difficult. It's
+permanent. And permanence is exactly what you cannot staff.
 </Pain>
 
 <WhyWhen notFor="one-off scripts you'll delete tomorrow — a hook outlives the session, so don't legislate throwaway work">
 A hook is a rule that runs automatically at a fixed point in the agent's
-loop — before a tool call, after a write, at session start — and can
-**block** what it doesn't like. Where an instruction file briefs the agent,
-a hook checks its work mechanically: advice versus law. In the research
-pipeline it guards the ingestion stage, and the lab role it absorbs is the
-data manager — permanent vigilance replaced by a few lines of configuration
-that run on every write, tired or not.
+working loop — before a tool call, after a write, at the start of a
+session — and can **block** what it doesn't like. This completes the
+unit's taxonomy:
+
+| Mechanism | Nature | Runs |
+| --- | --- | --- |
+| instruction file | always-on context | every session, as advice |
+| skill | on-demand procedure | when invoked |
+| **hook** | **enforced rule** | **always, mechanically** |
+
+The distinction that matters is *prompted versus enforced*. A prompted
+guideline — "please validate schemas before writing" — is advice the
+model weighs against everything else it is juggling, and under pressure
+advice loses. C1's cleaning skill carries your validation logic, but a
+skill runs when someone remembers to invoke it. A hook runs every
+time, on a trigger you chose, with the authority to reject the result.
+Advice versus law.
+
+In the research pipeline, hooks guard the ingestion and transformation
+stages — the places where silent corruption enters. The lab role they
+absorb is the data manager: permanent vigilance replaced by a few lines
+of configuration that run on every write, at 2 p.m. or 2 a.m., tired or
+not.
 </WhyWhen>
 
 <Mechanics>
 
-Both tools share the same hook vocabulary — events like PreToolUse and
-PostToolUse — and differ only in which config surface declares them.
+Both tools implement the same hook model with different configuration
+surfaces. The shared mechanics first; the dialects below.
+
+### The hook model
+
+A hook binds three things: an **event** in the agent's lifecycle, an
+optional **matcher** narrowing which tool calls it applies to, and a
+**command** — your script, which receives a JSON description of the
+tool call on stdin and answers with an exit code. The event vocabulary
+is the same in both tools:
+
+- **PreToolUse** — fires *before* a tool call runs; can veto it.
+- **PostToolUse** — fires *after*; can reject the result and report why.
+- **SessionStart** — fires when a session opens; its stdout becomes
+  context the agent reads (a briefing, not a gate).
+- **SubagentStop / Stop** — fire when a subagent or the session winds
+  down; the natural place for end-of-run audits.
+
+### Blocking vs advisory
+
+Exit codes are verdicts. **Exit 0** is a pass: silence, the work
+proceeds. **Exit 2** is the blocking verdict: before the tool runs, the
+call is stopped cold; after it runs, the agent is halted on the spot —
+the write happened, but it cannot be built on until the failure is
+addressed — and everything your script printed to stderr is fed back
+into the agent's context, so the gate and the engineer talk to each
+other. Any other non-zero exit is advisory: surfaced to you, ignored by
+the machinery. The C2 rule of thumb: integrity gates block; everything
+else is a comment.
+
+### Where hooks live
+
+In Claude Code, hooks are a `hooks` block in `.claude/settings.json`
+(user, project, and local layers merge). In Codex, they live in
+`hooks.json` at the repo root or the `[hooks]` table of `config.toml`,
+stable since v0.124 (as of June 2026). Same events, same verdicts —
+only the surface differs.
+
+### Four research-native recipes
+
+The same four rules, one per event pattern, in either dialect. No
+linter examples here — these guard *data*:
+
+1. **Raw is read-only** — PreToolUse blocks any write into `data/raw/`
+   (B3's permission rule, doubled at a different layer; belt and
+   suspenders are a research instrument).
+2. **Transforms are contracted** — PostToolUse runs the validation
+   suite whenever anything under `src/transforms/` changes.
+3. **Sessions open with a briefing** — SessionStart prints the data
+   version hash and per-table row counts, so every session starts knowing
+   what the warehouse holds.
+4. **Row deltas are bounded** — PostToolUse checks that a warehouse
+   write changed row counts by a plausible amount; a month of yellow cabs
+   is millions of rows, not forty and not forty million.
 
 <ToolTabs>
   <ToolTab tool="cc">
 
-Hooks live in the `hooks` block of `.claude/settings.json` (user, project,
-and local layers merge). A PostToolUse hook that runs the contract suite
-after every warehouse write:
+All four recipes are one `hooks` block in the project layer of
+`.claude/settings.json` — committed, so the rules arrive with the clone:
 
-```json title=".claude/settings.json" {3-8}
+```json title=".claude/settings.json"
 {
   "hooks": {
+    "PreToolUse": [{
+      "matcher": "Write|Edit",
+      "hooks": [{ "type": "command",
+        "command": "python scripts/hooks/guard_raw.py" }]
+    }],
     "PostToolUse": [{
+      "matcher": "Write|Edit",
+      "hooks": [{ "type": "command",
+        "command": "python scripts/hooks/on_transform_change.py" }]
+    }, {
       "matcher": "Bash",
       "hooks": [{ "type": "command",
-        "command": "python scripts/validate_contracts.py --on-write" }]
+        "command": "python scripts/hooks/bound_row_deltas.py" }]
+    }],
+    "SessionStart": [{
+      "hooks": [{ "type": "command",
+        "command": "python scripts/hooks/session_brief.py" }]
     }]
   }
 }
 ```
 
-Exit code 2 from the command is the blocking verdict: the tool result is
-rejected and the hook's stderr is fed back into the agent's context. The
-validation payload is your own suite:
+The walkthrough, recipe by recipe:
+
+- `guard_raw.py` (recipe ①) reads the tool-call JSON from stdin,
+  extracts `tool_input.file_path`, and exits 2 with a one-line stderr if
+  the path resolves under `data/raw/`. The matcher `"Write|Edit"`
+  scopes it to file-editing tools; shell writes are already fenced by
+  B3's permission rules — two layers, deliberately.
+- `on_transform_change.py` (recipe ②) checks whether the edited path is
+  under `src/transforms/` and, if so, runs
+  `scripts/validate_contracts.py` (the suite below) against the
+  warehouse. Anything else exits 0 immediately — the scoping lives in
+  the script, so `ls` never pays for it.
+- `session_brief.py` (recipe ③) prints `data/raw/SHA256SUMS`'s digest
+  and `SELECT month, count(*) FROM trips_raw GROUP BY 1` to stdout.
+  SessionStart stdout becomes context: the agent starts each session
+  knowing exactly which data version it is standing on.
+- `bound_row_deltas.py` (recipe ④) compares post-write row counts
+  against a ledger kept in `results/row_ledger.json` and exits 2 when a
+  delta falls outside per-table bounds.
+
+One realistic extension, and it is Claude Code's alone: hooks whose
+verdict comes from a *model* rather than a script. A prompt-based hook
+can gate on judgment calls — "does this edit change the sample
+definition?" — where no regex can. Treat them as a preview of D4's
+referee: enforcement for rules, adversarial judgment for everything
+rules can't name.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+The same four recipes declare in `hooks.json` at the repo root, or
+equivalently in the `[hooks]` table of `config.toml`. The TOML form,
+in the project-layer team config so the rules arrive with the clone:
+
+```toml title="config.toml"
+[hooks]
+session_start = [
+  { command = "python scripts/hooks/session_brief.py" },
+]
+pre_tool_use = [
+  { matcher = "write", command = "python scripts/hooks/guard_raw.py" },
+]
+post_tool_use = [
+  { matcher = "write", command = "python scripts/hooks/on_transform_change.py" },
+  { matcher = "shell", command = "python scripts/hooks/bound_row_deltas.py" },
+]
+```
+
+The event vocabulary is identical to Claude Code's — PreToolUse,
+PostToolUse, SessionStart, SubagentStop, Stop — written in TOML's
+snake_case. The verdict protocol is identical too: the hook command
+reads the tool-call JSON on stdin, exit 0 passes, exit 2 blocks and
+returns stderr to the agent. The four scripts are the same files; the
+dialect difference is confined entirely to this table.
+
+- `guard_raw.py` (recipe ①) vetoes file writes under `data/raw/`; the
+  `matcher = "write"` entry scopes it to file-editing tools, while
+  shell stays fenced by the B3 sandbox profile.
+- `on_transform_change.py` (recipe ②) self-scopes to `src/transforms/`
+  paths and runs the contract suite on a match.
+- `session_brief.py` (recipe ③) prints the data-version digest and row
+  counts; session_start stdout is read into the agent's context.
+- `bound_row_deltas.py` (recipe ④) bounds warehouse row deltas after
+  shell writes.
+
+The extension that matters here is **layering**: know which config
+layer owns hooks. Project-layer declarations and your personal
+`~/.codex/config.toml` merge *per event* — entries from every layer
+run. A repo-shipped contract gate therefore cannot be silently disabled
+by a user-level table that never mentions post_tool_use; but the
+reverse also holds, and the session_start briefing you forgot you
+declared globally will follow you into every project until you go
+looking for it.
+
+<WatchThisSpace date="2026-06">
+Codex hooks stabilized at v0.124; earlier releases shipped them behind a
+flag with a narrower event list. Pin your CLI version and recheck
+quarterly.
+</WatchThisSpace>
+
+  </ToolTab>
+</ToolTabs>
+
+### The validation suite is yours
+
+The hook is nine lines of configuration; the *judgment* lives in your
+own validation suite, versioned with the project like any other
+methodology. The contract checks — expected schema, null-rate ceilings,
+row-delta bounds — are statistics, so they come in both of the lab's
+languages:
 
 <LangPair>
   <Lang lang="py">
@@ -72,14 +255,32 @@ validation payload is your own suite:
 import sys
 import duckdb
 
-EXPECTED = {"airport_fee": "DOUBLE"}
+EXPECTED = {"airport_fee": "DOUBLE", "tpep_pickup_datetime": "TIMESTAMP"}
+NULL_CEILING = {"airport_fee": 0.05}    # the JFK signal must stay visible
+ROW_BOUNDS = (2_000_000, 4_800_000)     # a plausible yellow-cab month
 
 con = duckdb.connect("warehouse.duckdb", read_only=True)
-cols = dict(con.sql("DESCRIBE trips_raw").fetchall())
-missing = [c for c, t in EXPECTED.items() if cols.get(c) != t]
-if missing:
-    print(f"FAILED trips_raw: contract broken for {missing}", file=sys.stderr)
-    sys.exit(2)  # block-and-report
+cols = {name: dtype for name, dtype, *_ in con.sql("DESCRIBE trips_raw").fetchall()}
+failures = [f"column {c}: expected {t}, found {cols.get(c)}"
+            for c, t in EXPECTED.items() if cols.get(c) != t]
+
+LATEST = "month = (SELECT max(month) FROM trips_raw)"
+for col, ceiling in NULL_CEILING.items():
+    if col in cols:
+        rate = con.sql(
+            f"SELECT avg(({col} IS NULL)::INT) FROM trips_raw WHERE {LATEST}"
+        ).fetchone()[0]
+        if rate > ceiling:
+            failures.append(f"{col}: {rate:.1%} null in latest month "
+                            f"(ceiling {ceiling:.0%})")
+
+n = con.sql(f"SELECT count(*) FROM trips_raw WHERE {LATEST}").fetchone()[0]
+if not ROW_BOUNDS[0] <= n <= ROW_BOUNDS[1]:
+    failures.append(f"latest month has {n:,} rows — outside {ROW_BOUNDS}")
+
+if failures:
+    print("FAILED trips_raw:\n  " + "\n  ".join(failures), file=sys.stderr)
+    sys.exit(2)  # the blocking verdict: reject the write, report to the agent
 ```
 
   </Lang>
@@ -88,118 +289,156 @@ if missing:
 ```r title="scripts/validate_contracts.R"
 library(duckdb)
 
-expected <- c(airport_fee = "DOUBLE")
+expected <- c(airport_fee = "DOUBLE", tpep_pickup_datetime = "TIMESTAMP")
+null_ceiling <- c(airport_fee = 0.05)   # the JFK signal must stay visible
+row_bounds <- c(2e6, 4.8e6)             # a plausible yellow-cab month
 
 con <- dbConnect(duckdb(), "warehouse.duckdb", read_only = TRUE)
 cols <- dbGetQuery(con, "DESCRIBE trips_raw")
-broken <- names(expected)[expected != cols$column_type[match(names(expected), cols$column_name)]]
-if (length(broken) > 0) {
-  message("FAILED trips_raw: contract broken for ", paste(broken, collapse = ", "))
-  quit(status = 2) # block-and-report
+types <- setNames(cols$column_type, cols$column_name)
+
+failures <- character(0)
+got <- types[names(expected)]
+bad <- names(expected)[is.na(got) | got != expected]
+if (length(bad) > 0)
+  failures <- c(failures, sprintf("column %s: expected %s, found %s",
+                                  bad, expected[bad], got[bad]))
+
+latest <- "month = (SELECT max(month) FROM trips_raw)"
+for (col in names(null_ceiling)) {
+  if (col %in% names(types)) {
+    rate <- dbGetQuery(con, sprintf(
+      "SELECT avg((%s IS NULL)::INT) FROM trips_raw WHERE %s", col, latest))[[1]]
+    if (rate > null_ceiling[[col]])
+      failures <- c(failures,
+                    sprintf("%s: %.1f%% null in latest month", col, 100 * rate))
+  }
+}
+
+n <- dbGetQuery(con, sprintf(
+  "SELECT count(*) FROM trips_raw WHERE %s", latest))[[1]]
+if (n < row_bounds[1] || n > row_bounds[2])
+  failures <- c(failures, sprintf("latest month has %s rows — out of bounds",
+                                  format(n, big.mark = ",")))
+
+if (length(failures) > 0) {
+  message("FAILED trips_raw:\n  ", paste(failures, collapse = "\n  "))
+  quit(status = 2) # the blocking verdict: reject the write, report to the agent
 }
 ```
 
   </Lang>
 </LangPair>
 
-  </ToolTab>
-  <ToolTab tool="cx">
+Note what the ceilings encode: not "no nulls" (real taxi data has
+nulls) but "the airport fee cannot vanish." Contracts are research
+judgments with teeth — the rationale lines from C1's skills, promoted
+to law.
 
-Hooks live in `hooks.json` or the `[hooks]` table of `~/.codex/config.toml`
-(stable since v0.124 — know which config layer owns them). The same
-write-time contract:
-
-```toml title="config.toml" {1-4}
-[hooks]
-post_tool_use = [
-  { matcher = "shell", command = "python scripts/validate_contracts.py --on-write" }
-]
-```
-
-The event vocabulary matches Claude Code's — PreToolUse, PostToolUse,
-SessionStart, SubagentStop, Stop — so the contract suite itself is
-identical. Wiring the verdict back into the conversation:
-
-<LangPair>
-  <Lang lang="py">
-
-```python title="scripts/contract_verdict.py"
-import subprocess
-
-run = subprocess.run(["python", "scripts/validate_contracts.py", "--on-write"])
-raise SystemExit(run.returncode)  # 2 propagates the blocking verdict
-```
-
-  </Lang>
-</LangPair>
-
-  </ToolTab>
-</ToolTabs>
+Now watch the law fire. The guided run below replays the March
+incident with the gate installed: the ingest reports success, the hook
+reads the warehouse, and the rename that cost you eleven days in the
+Pain vignette is caught in roughly twenty seconds.
 
 </Mechanics>
 
+<TerminalScenario id="c2-hook-drift-cc" />
+
 <Exercise artifact="make check-c2 passes">
 
-Install a write-time contract gate in your weather-mobility repo, then prove
-it fires: re-ingest the March file and watch the rename get caught before it
-reaches the warehouse.
+Put the cleaning pipeline under contract, then prove the contract holds.
+You will install the four recipes, run C1's cleaning procedure across
+all 24 months, and walk into the planted bug on purpose: the real TLC
+schema drift in `data/raw/yellow_2024-03.parquet`.
 
 <ToolTabs>
   <ToolTab tool="cc">
 
-1. Ask the agent to add a PostToolUse hook running
-   `scripts/validate_contracts.py --on-write` after warehouse writes,
-   blocking on failure.
-2. Re-run the March ingestion and confirm the hook blocks the
-   `Airport_Fee` rename.
-3. Approve the rename-map fix, re-ingest, and file the incident in
-   `journal/2024-03-drift.md`.
+1. Commit the four-recipe `hooks` block to the project layer of
+   `.claude/settings.json`, alongside `scripts/hooks/` and the
+   validation suite.
+2. Open a fresh session and confirm recipe ③ fires: the data-version
+   digest and row counts appear before you type anything.
+3. Run `/clean-trips` across all 24 months and produce the **filter
+   cascade table** — row counts surviving each documented filter, the
+   audit trail that becomes the paper's data appendix.
+4. When the March file hits the contract gate, read the hook's stderr
+   in the transcript, approve the agent's rename-map fix in
+   `src/transforms/standardize.py`, and re-run to green.
+5. File the incident in `journal/2024-03-drift.md`: cause, what caught
+   it, time-to-detection. Then `make check-c2`.
 
   </ToolTab>
   <ToolTab tool="cx">
 
-1. Declare the same contract command under `[hooks]` so it runs after
-   shell writes, blocking on failure.
-2. Re-run the March ingestion and confirm the gate blocks the
-   `Airport_Fee` rename.
-3. Approve the rename-map fix, re-ingest, and file the incident in
-   `journal/2024-03-drift.md`.
+1. Commit the four-recipe `[hooks]` table (or `hooks.json`) to the
+   project layer, alongside `scripts/hooks/` and the validation suite.
+2. Open a fresh session and confirm recipe ③ fires: the data-version
+   digest and row counts appear before you type anything.
+3. Run `$clean-trips` across all 24 months and produce the **filter
+   cascade table** — row counts surviving each documented filter, the
+   audit trail that becomes the paper's data appendix.
+4. When the March file hits the contract gate, read the hook's stderr
+   in the transcript, approve the agent's rename-map fix in
+   `src/transforms/standardize.py`, and re-run to green.
+5. File the incident in `journal/2024-03-drift.md`: cause, what caught
+   it, time-to-detection. Then `make check-c2`.
 
   </ToolTab>
 </ToolTabs>
 
-This milestone's artifact feeds C3: the warehouse panel is only trustworthy
-because every write that built it passed the contract gate.
+`make check-c2` verifies three artifacts: the contracts pass over all
+24 months, the cascade table exists with monotonically non-increasing
+counts, and the incident log records the drift. This is what C3
+inherits — the warehouse panel is only worth plumbing because every
+write that built it passed this gate.
 
 </Exercise>
 
 <Pitfalls>
   <Pitfall tool="both" research>
-    Hooks that warn instead of block get ignored — by you and by the agent.
-    A schema-drift warning scrolled past at 2 a.m. is how `airport_fee`
-    silently becomes 100% null and your panel loses the airport zones.
-    Blocking (exit 2) is the only verdict that protects the estimates.
+    Hooks that warn instead of block get ignored — by you and by the
+    agent. A schema-drift warning scrolled past at 2 a.m. is how
+    `airport_fee` becomes 100% null and your estimates quietly lose the
+    airport zones. Integrity gates must block: exit 2 is the only
+    verdict that protects the panel.
+  </Pitfall>
+  <Pitfall tool="both" research>
+    Validation in the skill is not validation as a hook. C1's cleaning
+    skill carries the same checks, but a skill runs when invoked and
+    the months you ingest in a hurry are exactly the months nobody
+    invokes it. The skill encodes the procedure; the hook removes the
+    option of skipping it.
+  </Pitfall>
+  <Pitfall tool="both">
+    A full test suite on every edit makes the agent glacial — it will
+    pay your contract suite's runtime on a README typo. Scope tightly:
+    matchers narrow the tool, and the first line of your hook script
+    should be the cheap path-check that exits 0.
   </Pitfall>
   <Pitfall tool="cx">
-    Know which config layer owns hooks — a repo-level `[hooks]` table and a
-    user-level one merge in a defined order, and the one you forgot about
-    wins exactly when you least expect it.
-  </Pitfall>
-  <Pitfall tool="cc">
-    A PostToolUse matcher of `"Bash"` fires on *every* shell call, not just
-    warehouse writes — scope the hook's command (or its matcher) or you'll
-    pay the contract suite's runtime on `ls`.
+    Know which config layer owns hooks. Project and user layers merge
+    per event, so the gate you think you're testing may be accompanied
+    by a global entry you declared three projects ago — and the merged
+    order is defined, not intuitive. Audit the effective table, not the
+    file you happen to have open.
   </Pitfall>
 </Pitfalls>
 
 <Quiz id="c2" />
 
 <JournalPrompt>
-Log the incident: what failed, what caught it, time-to-detection.
+Log the incident: what failed, what caught it, time-to-detection — and
+what the same bug cost you the last time nothing was watching.
 </JournalPrompt>
 
 <ParityNote date="2026-06">
-Both tools have stable, event-compatible hooks; the difference is surface
-(settings layers vs. TOML tables) and Claude Code's extra agent-based
-judgment gates, which Codex currently lacks.
+Hooks are a genuine parity feature: both tools speak the same event
+vocabulary (PreToolUse, PostToolUse, SessionStart, SubagentStop, Stop)
+and the same exit-code verdicts, differing only in configuration
+surface — settings layers on one side, TOML tables on the other, stable
+in Codex since v0.124. The real asymmetry is at the top end: Claude Code
+additionally offers prompt- and agent-based hooks, where the verdict
+comes from a model judging the action rather than a script matching it.
+Codex has no equivalent yet.
 </ParityNote>

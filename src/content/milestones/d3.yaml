@@ -1,0 +1,12 @@
+# Milestone checklist mirroring `make check-d3`.
+code: "D3"
+command: "make check-d3"
+feeds: "D4 fans out what D3 proved could run unattended"
+items:
+  - text: "Main event-study estimation completed overnight as a background run under /loop supervision (CC)"
+    hint: "The loop prompt must be checkable, bounded, and quiet by default."
+  - text: "One Goal Mode robustness batch completed overnight (CX) with abort criteria and a hard time stop"
+  - text: "Both runs executed inside D2 worktrees under the B3 pipeline profile"
+    hint: "Writes scoped to results/ and data/processed/ — the 3 a.m. failure must be a deletable directory."
+  - text: "journal/ holds both transcripts plus the one-page comparison memo"
+    hint: "When did the loop speak; what did the goal run decide alone; which interventions were yours."

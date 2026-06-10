@@ -44,6 +44,7 @@ import Callout from '../components/furniture/Callout.astro';
 import Figure from '../components/furniture/Figure.astro';
 import WatchThisSpace from '../components/furniture/WatchThisSpace.astro';
 import Quiz from '../components/quiz/Quiz.astro';
+import TerminalScenario from '../components/terminal/TerminalScenario.astro';
 
 interface Props {
   lesson: CollectionEntry<'lessons'>;
@@ -76,6 +77,7 @@ const COMPONENTS = {
   Figure,
   WatchThisSpace,
   Quiz,
+  TerminalScenario,
 };
 
 const { lesson, prev, next } = Astro.props;

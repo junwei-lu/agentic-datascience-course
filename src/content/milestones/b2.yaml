@@ -1,0 +1,13 @@
+# Milestone checklist mirroring `make check-b2`.
+code: "B2"
+command: "make check-b2"
+feeds: "C2's contracts enforce what the plan promised; C3 builds the panel it specified"
+items:
+  - text: "Repo scaffold committed — data/raw append-only by convention, one contract line per directory"
+    hint: "data/processed and results/ must be rebuildable from raw by code in the repo."
+  - text: "Environment pinned and the lockfile committed (uv.lock or renv.lock)"
+  - text: "All 24 months of yellow + green trips downloaded by plain shell"
+  - text: "shasum -a 256 -c data/raw/SHA256SUMS passes on a re-run"
+    hint: "The manifest is how you learn when TLC silently re-publishes a month."
+  - text: "docs/data-audit-plan.md written from read-only reconnaissance and approved before any transform ran"
+    hint: "Joins with keys and expected cardinality; aggregations with what each loses; timezone policy."

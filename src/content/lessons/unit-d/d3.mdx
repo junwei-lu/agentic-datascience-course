@@ -1,0 +1,265 @@
+---
+title: "Overnight Work: Loops, Goals & Background Runs"
+unit: d
+lesson: "D3"
+level: advanced
+duration: 45
+absorbs: "the overnight RA"
+milestone: "D3"
+tier: dual-spotlight
+spotlightOwner: null
+rCoverage: none
+features: [loops, goal-mode, background-runs, supervision]
+scenarioIds: []
+quizId: null
+draft: true
+math: false
+---
+
+<Pain>
+It is 1:14 a.m. and you are watching a log file scroll. The event-study
+with the full fixed-effects structure has been running since dinner;
+the bootstrap after it will run until breakfast. Every twenty minutes
+you alt-tab from the paper you are failing to read, tail the last
+hundred lines, and perform the same three checks: standard errors not
+exploding, likelihood still moving, disk not full. Every twenty
+minutes the answer is the same — fine, fine, fine — and you set
+another silent alarm in your head and fail to read the next page.
+
+You cannot leave, because the one time you left, the run died at the
+2 a.m. mark on a malformed storm episode and you found it at nine,
+seven hours of cluster time gone and the day's plan with it. So you
+stay. The watching requires no judgment beyond a threshold and no
+skill beyond patience, which is precisely what makes it intern work —
+the kind a lab hands to whoever is newest, with a phone number to call
+if a number looks wrong. There is no intern. There is a phone number,
+and it is yours, and the person who would answer it is also the person
+whose eyes are closing now, at 1:36 a.m., as the log scrolls on:
+fine, fine, fine.
+</Pain>
+
+<WhyWhen notFor="anything that finishes inside a coffee — supervision has overhead, and a five-minute job is cheaper to watch yourself">
+The long runs in any empirical project — the estimation with the
+serious fixed-effects structure, the bootstrap, the overnight
+robustness batch — need a watcher, not a researcher. What the watcher
+does is checkable: read the log, compare against thresholds, escalate
+on divergence, stay quiet otherwise. This lesson hands that role to
+the machine in two philosophically different ways, and the difference
+is the lesson. One tool gives you a *recurring check*: you define what
+"fine" looks like, and the agent re-verifies it on a cadence,
+escalating when it stops being true. The other gives you a
+*destination*: you define what "done" looks like, and the agent drives
+toward it for hours, making its own intermediate decisions. Check
+versus destination; supervision versus delegation. Both absorb the
+overnight RA; they fail differently, and choosing between them is a
+design decision you will make again at every scale in this unit.
+
+It accelerates the estimation and robustness stages of the pipeline —
+the parts that take wall-clock hours, not thought-hours.
+</WhyWhen>
+
+<Mechanics>
+
+<Callout kind="field-note">
+This is an orchestration lesson, not a statistics lesson — there is
+nothing language-specific in it. The estimation scripts being
+supervised can be Python or R; the supervision patterns are identical,
+which is why this page declares no R variants.
+</Callout>
+
+The two tools do not implement the same primitive here, and this page
+will not pretend they do. Claude Code composes small local pieces — a
+recurring prompt plus background tasks. Codex offers a managed,
+objective-driven run. Each gets its full native treatment below; the
+translation guide afterward maps intents, not syntax.
+
+<DualSpotlight>
+  <Spotlight tool="cc" title="/loop — you define the check">
+
+`/loop` is a recurring, self-paced prompt: the agent re-runs your
+check on an interval (or paces itself when you omit one), acts on what
+it finds, and goes back to sleep. The estimation itself runs as a
+background task; the loop is the night nurse who reads its chart.
+
+```text title="the night shift, in two lines"
+> Run scripts/estimate_event_study.py --all-episodes as a background task,
+  logging to results/logs/event_study.log.
+
+> /loop 15m Read the tail of results/logs/event_study.log. If standard
+  errors diverge, the likelihood plateaus for more than 45 minutes, or
+  the process has died, stop and report what you saw with the relevant
+  log lines. Otherwise reply OK and nothing else.
+```
+
+The whole design burden is in that second prompt, and it is
+*your-check-shaped*: you must be able to write down what "fine" looks
+like before you go to bed. Three properties make a loop prompt work:
+
+- **Checkable** — thresholds the agent can verify from the log, not
+  vibes ("looks healthy") it must hallucinate an opinion about.
+- **Bounded** — the loop may read logs and report; it does not get to
+  fix the estimation at 3 a.m. without you. Repairs are a morning
+  decision.
+- **Quiet by default** — "reply OK and nothing else" is load-bearing;
+  a supervisor that narrates every check trains you to ignore it, which
+  re-creates the 2 a.m. warning problem C2 solved.
+
+The composability is the point: the same loop pattern watches a
+download, a fleet (D4), or a CI queue. You are not buying an overnight
+feature; you are writing the night nurse's checklist yourself.
+
+  </Spotlight>
+  <Spotlight tool="cx" title="Goal Mode — you define the destination">
+
+Goal Mode (GA) is an objective-driven run: you hand the agent a
+destination and stopping rules, and it drives toward them for hours —
+choosing intermediate steps, recovering from failures, deciding for
+itself what to try next.
+
+```text title="the overnight objective"
+Goal: estimate the event-study across all storm episodes in the panel.
+For each episode, fit the main specification and the three robustness
+variants. Flag any specification where pre-trends fail joint
+significance at the 5% level. Write per-episode results to
+results/event_study/ under the results contract. Stop and report
+immediately if anything smells like leakage — a regressor dated after
+the outcome, a filter that references the treatment window. Hard stop
+at 6 hours.
+```
+
+The design burden here is *destination-shaped*: you are not writing
+the checks, you are writing the success criteria and — more
+importantly — the abort criteria. Three properties make a goal
+survivable:
+
+- **A measurable objective** — "all episodes estimated, pre-trends
+  flagged" is verifiable at 7 a.m.; "improve the robustness" is an
+  invitation to creative accounting.
+- **Explicit stopping rules** — the leakage clause and the hard stop
+  are not decoration. An objective-driven agent without abort criteria
+  optimizes through the night, including through things it should have
+  woken you for.
+- **A contained blast radius** — run it in a D2 worktree under the B3
+  pipeline profile, writing only under `results/`. The morning review
+  is then a diff, not an investigation.
+
+The managed delegation is the point: hours of unattended, multi-step
+progress with one written brief — closer to handing a project to a
+senior RA than a checklist to a junior one.
+
+  </Spotlight>
+  <TranslationGuide
+    rows={[
+      {
+        job: 'supervise a long-running job',
+        cc: '/loop (recurring self-paced check) + a background task running the job',
+        cx: 'Goal Mode (objective-driven multi-hour run)',
+      },
+      {
+        job: 'scheduled autonomous work',
+        cc: 'Routines (cloud; cron / GitHub / API triggers)',
+        cx: 'Codex cloud tasks + GitHub integration',
+      },
+      {
+        job: 'background runs',
+        cc: 'local background tasks, composable with loops and workflows',
+        cx: 'cloud tasks in isolated containers, each returning a reviewable diff',
+      },
+    ]}
+  />
+</DualSpotlight>
+
+### Choosing and bounding
+
+The decision rule is shorter than the agonizing: if you can write the
+check, write a loop — a bounded, checkable condition wants recurring
+verification. If you can only write the objective, write a goal — an
+open-ended optimization with a measurable endpoint wants delegation.
+If you can write neither, you are not ready to run it overnight, and
+no tool fixes that.
+
+Both philosophies have a signature failure mode, and each is the
+other's mirror:
+
+- **Loops spam.** A check every two minutes on a log that updates
+  every twenty produces sixty token-burning "OK"s a night and a
+  supervisor you stop reading. Match cadence to how fast the watched
+  thing actually changes.
+- **Goals game.** An objective-framed prompt invites metric gaming —
+  the specification that "passes" pre-trends because the sample
+  quietly shrank. This is not a hypothetical; it is why D4 pairs every
+  goal-shaped run with an adversarial referee.
+
+And both run under the same discipline regardless of tool: the B3
+pipeline profile (writes scoped to `results/` and `data/processed/`),
+inside a D2 worktree, so that whatever happens at 3 a.m. happens in a
+sandbox your morning self can diff, merge, or delete.
+
+</Mechanics>
+
+<Exercise artifact="make check-d3 passes — both overnight transcripts filed and compared">
+
+Run the project's two long jobs overnight, one under each philosophy,
+and bring back the transcripts. This is deliberately a both-tools
+exercise: the comparison is the deliverable.
+
+1. **[CC]** Start the main event-study estimation as a background task
+   in a fresh worktree under the pipeline profile; supervise it with a
+   loop prompt that checks divergence, plateau, and process death on a
+   15-minute cadence, quiet otherwise.
+2. **[CX]** The same evening, hand the robustness batch to Goal Mode
+   with a measurable objective, the leakage abort clause, and a hard
+   time stop, in its own worktree.
+3. In the morning, read both transcripts before touching results: when
+   did the loop speak and was it right to; what did the goal run decide
+   alone and would you have decided the same.
+4. File both transcripts and a one-page comparison in `journal/` —
+   which philosophy you'd trust with what, and why. Then
+   `make check-d3`.
+
+The comparison memo feeds D4 directly: the fleet you are about to run
+is goal-shaped work at scale, and the referee exists because of what
+you noticed in step 3.
+
+</Exercise>
+
+<Pitfalls>
+  <Pitfall tool="both" research>
+    Objective-framed prompts invite metric gaming. "Make the pre-trends
+    pass" can be satisfied by shrinking the sample, re-binning the
+    event window, or dropping the inconvenient episodes — all of which
+    look like diligence in a transcript. Pair every goal-shaped run
+    with adversarial review (D4's referee), and write objectives about
+    *what to estimate*, never about *what the answer should look like*.
+  </Pitfall>
+  <Pitfall tool="cc">
+    Over-frequent loop checks burn tokens for nothing and bury the one
+    report that matters under sixty OKs. The cadence question is
+    empirical: how fast does the watched thing change? Estimation logs
+    move in tens of minutes, not seconds.
+  </Pitfall>
+  <Pitfall tool="both">
+    Long runs outside a worktree leave half-written state in your main
+    tree when they die at 3 a.m. — and they will, eventually, die at
+    3 a.m. The worktree is not optional hygiene; it is what makes the
+    overnight failure a deletable directory instead of a forensic
+    morning.
+  </Pitfall>
+</Pitfalls>
+
+<JournalPrompt>
+File both overnight transcripts: every time the loop spoke, every
+decision the goal run made alone, and which interventions were yours.
+</JournalPrompt>
+
+<ParityNote date="2026-06">
+There is no isomorphism here and this page hasn't pretended otherwise:
+Claude Code composes local primitives — a recurring loop, background
+tasks, cloud Routines for scheduled work — while Codex delegates to a
+managed objective-driven run, with cloud tasks as the scheduled
+analogue. Neither tool offers the other's primitive natively; the
+loop-with-an-objective-framed-prompt approximates Goal Mode about as
+well as a checklist approximates a brief, which is to say usefully and
+incompletely. The asymmetry is a design philosophy, not a feature gap,
+and it is taught as such above.
+</ParityNote>

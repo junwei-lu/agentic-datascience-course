@@ -1,0 +1,112 @@
+# The Expedition Atlas asset kit
+
+The site's drawn layer: one hand, one contract. Everything under
+`src/assets/atlas/` (plus `public/favicon.svg`) is **generated** from
+`scripts/atlas/` by `pnpm build:atlas` — edit the source modules, never the
+SVG files. The build runs SVGO and enforces the byte budgets
+(`scripts/check-asset-budgets.mjs`).
+
+Review surface: **`/design-gallery/`** (prod-unlinked, like
+`/dev/kitchen-sink/`) renders every asset at target size; audit new work
+there at 100% and 200% zoom.
+
+## The Engraver's Rules (the consistency contract, enforced in review)
+
+| Rule | Value |
+|---|---|
+| Grids | 24px (stop icons, small furniture) · 48px (landmarks, stamps, marginalia, the map's icon scale) · 96px (opener crops, seals) |
+| Strokes | **two weights per grid, ever**: primary 1.75px on 24 / 2.5px on 48; detail = 60% (1.05 / 1.5) |
+| Caps & joins | butt caps (SVG default — never set `stroke-linecap="round"`), `stroke-linejoin="round"` |
+| Shading | only the three shared `<pattern>` defs — `pat-hatch`, `pat-stipple`, `pat-contour` — defined **verbatim in each file that shades** (no sprite yet; identical parameters by construction in `scripts/atlas/svg.mjs`) |
+| Fills | parchment tones + **max one accent** per asset (gilt, rubric, or wax); no gradients; no filters (the two texture recipes are the only sanctioned feTurbulence sources) |
+| Color | every paint is `var(--token, #literal)` so assets render standalone (`<img>`, favicon) *and* re-ink from `tokens.css` when inlined |
+| Text | real text, never outlines: EB Garamond for map labels/cartouche (small caps via `font-variant`), IBM Plex Mono for stamps/codes — both via the font tokens with system fallbacks |
+| Header | every SVG carries the `<!--! ENGRAVER'S RULES … -->` legal comment (survives SVGO); XML comments must not contain `--` |
+
+One derived map-local tone: `var(--map-park-fill, #C5C49A)` — parchment-300
+tinted ~18% toward verdigris for `#layer-parks` (define `--map-park-fill`
+site-side to retune).
+
+## Inventory (48 SVGs + 2 WebP)
+
+| Group | Files | Size | Notes |
+|---|---|---|---|
+| Map | `world-map.svg` | 1200×1400, ~8.7KB gz (budget 120KB) | layered, see contract below |
+| Landmarks | `landmarks/{harbor,library,waterworks,grand-central,lighthouse,printing-house}.svg` + `…-96.svg` | 48px icon · 96px opener crop | crop = same artwork at native stroke scale in a map-vignette ring |
+| Lesson stops | `stops/{a1,a2,b1,b2,b3,c1,c2,c3,d1,d2,d3,d4,e1,e2,e3,f1}.svg` | 24px | instrument/object glyphs |
+| Stamps & seals | `stamps/{correct,try-again,passed,blocked,caught-by-the-hook,caught-by-the-referee,absorbed,date-stamp,wax-seal,milestone-ticket}.svg` | native | worn-edge frames via controlled dash gaps; verdict colors are the asset's one accent; `date-stamp` exposes `#date-text` for the parity colophon |
+| Furniture | `furniture/{fleuron-1,fleuron-2,fleuron-3,asterism,compass-rose,cartouche,deckle-edge-bottom,deckle-edge-top}.svg` | 28px / 48-grid / 480×220 / 1200×32 | deckle files are black-on-transparent **alpha masks** for CSS `mask-image` (`preserveAspectRatio="none"`, stretch with `mask-size: 100% 100%`) |
+| Brand | `public/favicon.svg` | 96 viewBox | compass rose; literal hex + dark-tab flip (favicons can't resolve site tokens) |
+| Textures | `src/assets/textures/{parchment-mottle,paper-tooth}.webp` (recipes in `textures/src/`) | 1.7KB combined (budget 80KB) | see below |
+
+## The map's layer contract (stable ids — A3 wiring targets these)
+
+```
+#layer-water       parchment-50 sea + pat-hatch at 10%
+#layer-land        boroughs traced from taxi_zones.zip derivatives
+                   (#land-manhattan … #land-new-jersey)
+#layer-parks       10 large parks from the zone features (verdigris tint)
+#layer-route       #route-main > path[data-segment="a".."f"] (dotted 2.5px;
+                   ink per-segment for completion states) +
+                   #route-ferry[data-route="ferry"] (the C1 shortcut)
+#layer-stops       g[data-lesson="a1".."f1"] — circle + mono code, <title>
+#layer-landmarks   g#lm-*[data-unit="a".."f"] — 48px buildings, <title>
+#layer-labels      EB Garamond real text; g[data-unit-label] per unit
+#layer-marginalia  g[data-curiosity] ×6 — weather curiosities, <title> lore
+#layer-uncharted   g[data-uncharted-for="d|e|f"] — HIC SVNT DRACONES fog;
+                   hide per unit as it ships (display:none)
+#layer-plate       neatline, #cartouche, #map-compass, #scale-of-miles
+```
+
+Progress states (gilt glow, wax seals, solid route inking, "you are here")
+are **runtime CSS/JS** on these hooks, not baked into the asset.
+
+### Geography liberties (documented, deliberate)
+
+- The plate crops to the harbor + central city (lon −74.075…−73.755, lat
+  40.598…40.895): Staten Island enters as a corner fragment, the Rockaways,
+  Coney Island and eastern Queens run off the sheet — period survey plates
+  crop, and the itinerary never goes there. EWR is excluded.
+- New Jersey is a hand-drawn parchment-200 band (no zone data west of the
+  Hudson); the cartouche floats over it, as cartouches do.
+- Landmarks are *narrative geography*: placed at their real anchors (the
+  Battery; Bryant Park; the East-River works at ~E 14th; 42nd St; the
+  Blackwell Island light on Roosevelt Island; Printing-House Square), then
+  nudged a few dozen px apart so six 48px buildings read at map scale.
+  The Library/Grand Central pair is deliberately spread; the E-leg stops
+  ride the river (the expedition boards a boat to the light).
+- Equirectangular projection (x scaled by cos mid-lat), rings clipped at the
+  neatline, coordinates quantized to integers. Not for spatial joins — the
+  warehouse uses zone IDs, never this geometry (`figures-pipeline` note).
+
+## Textures
+
+Recipes (`src/assets/textures/src/*.svg`) are the only sanctioned
+feTurbulence: parchment mottle `baseFrequency 0.012 0.017, octaves 3`;
+paper tooth `baseFrequency 0.04` (the spec ceiling), octaves 2. Strength is
+**baked into the tiles** (mottle luminance [0.88, 1] ≈ the spec's 0.30–0.35
+multiply over parchment; tooth [0.96, 1] inside the 4% contrast margin), so
+CSS applies them at full opacity with `background-blend-mode: multiply` via
+the `.texture-parchment` / `.texture-paper` utilities in `global.css`.
+`pnpm render:textures` re-bakes (sharp), writes 2×2 seam composites to
+`$TMPDIR`, and fails over 80KB combined. `stitchTiles="stitch"` keeps tiles
+seamless; the gallery tiles them live as the standing seam check.
+
+Texture stays banned behind code, terminals, data tables, quiz inputs,
+diagrams, math. The unit-hub opener is still the A1 placeholder (no
+parchment band), so only the Pain band is wired up for now.
+
+## How to add an asset
+
+1. Draw it in `scripts/atlas/artwork.mjs` (or a new module) **on a 24 or 48
+   grid**, using only `T.*` paints, the two stroke weights for that grid,
+   and—if it shades—the shared patterns via `patternDefs(...)`.
+2. Emit it from `scripts/build-atlas.mjs` with `doc({ viewBox, grid,
+   accent, title, body })`; the Engraver's header and SVGO/budget pass come
+   free. Give it a `<title>` (the lore layer is also the a11y layer).
+3. `pnpm build:atlas` — regenerates everything deterministically (deckle
+   wobble is seeded), optimizes, checks budgets.
+4. Add it to `/design-gallery/` and audit at 100%/200% zoom: stroke weights,
+   caps/joins, one-accent rule, pattern params.
+5. The map's geometry only changes via `scripts/atlas/geo.mjs` +
+   `figures-pipeline/out/geo/` (set `ATLAS_GEO_DIR` if relocated).

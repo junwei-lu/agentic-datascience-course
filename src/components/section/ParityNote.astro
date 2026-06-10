@@ -1,0 +1,97 @@
+---
+/**
+ * §6 Parity Note — the Atlas closes the lesson as a colophon (design/02
+ * §Section treatments): centered paragraph between ⁂ asterism rules, a
+ * rotated "as of …" date stamp, link to the canonical parity matrix.
+ * Honest asymmetry, dated, every page (02-policy page rule 3).
+ */
+import { withBase } from '../../lib/paths';
+
+interface Props {
+  /** "As of" date, YYYY-MM. */
+  date: string;
+}
+
+const { date } = Astro.props;
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const [y, m] = date.split('-').map(Number);
+const pretty = m && m >= 1 && m <= 12 ? `${MONTHS[m - 1]} ${y}` : date;
+---
+
+<section class="section-parity" data-section="parity" id="parity-note">
+  <p class="asterism" aria-hidden="true">⁂</p>
+  <div class="parity-body">
+    <span class="date-stamp">as of {pretty}</span>
+    <h2 class="visually-hidden">Parity note</h2>
+    <slot />
+    <p class="parity-link">
+      <a href={withBase('/parity-matrix/')}>Feature-parity matrix</a>
+    </p>
+  </div>
+  <p class="asterism" aria-hidden="true">⁂</p>
+</section>
+
+<style>
+  .section-parity {
+    max-width: 56ch;
+    margin-inline: auto;
+    padding-inline: 24px;
+    margin-block-end: var(--space-section);
+    text-align: center;
+  }
+  .asterism {
+    margin: 0;
+    font-size: 22px;
+    color: var(--ink-700);
+  }
+  .parity-body {
+    position: relative;
+    padding: 18px 0 6px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    color: var(--ink-900);
+  }
+  .date-stamp {
+    display: inline-block;
+    transform: rotate(-4deg);
+    padding: 2px 10px;
+    border: 2px solid var(--rubric);
+    color: var(--rubric);
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .parity-link {
+    margin-top: 12px;
+  }
+  .parity-link a {
+    color: var(--rubric);
+    text-underline-offset: 4px;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

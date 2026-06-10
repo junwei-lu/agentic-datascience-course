@@ -1,0 +1,31 @@
+---
+/**
+ * Tier-2 layout: two <Spotlight> cards side-by-side at ≥1280px, stacked
+ * below (design/03 — non-isomorphic primitives each get a full native
+ * treatment; usually followed by a <TranslationGuide>). Never hides either
+ * side: the asymmetry itself is taught.
+ */
+---
+
+<div class="dual-spotlight">
+  <slot />
+</div>
+
+<style>
+  .dual-spotlight {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-block: 28px;
+  }
+  @media (min-width: 1280px) {
+    .dual-spotlight {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+    /* A trailing TranslationGuide spans both columns. */
+    .dual-spotlight > :global(.translation-guide) {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

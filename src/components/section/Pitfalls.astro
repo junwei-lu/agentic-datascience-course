@@ -1,0 +1,34 @@
+---
+/**
+ * §5 Pitfalls & Gotchas — one mixed list with tool badges, never duplicated
+ * per tab (02-policy page rule 4). Children are <Pitfall> items; CI requires
+ * at least one research-specific pitfall per lesson.
+ */
+---
+
+<section class="section-pitfalls" data-section="pitfalls" id="pitfalls">
+  <h2>Pitfalls &amp; Gotchas</h2>
+  <ul class="pitfall-list">
+    <slot />
+  </ul>
+</section>
+
+<style>
+  .section-pitfalls {
+    max-width: var(--measure);
+    margin-inline: auto;
+    padding-inline: 24px;
+    margin-block-end: var(--space-section);
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0 0 16px;
+  }
+  .pitfall-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+</style>

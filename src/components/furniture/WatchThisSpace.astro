@@ -1,0 +1,54 @@
+---
+/**
+ * Dated "watch this space" footnote chip for version-sensitive claims
+ * (syllabus/page-template §Recurring page furniture). Claims carry a date
+ * and get revisited quarterly via the parity matrix.
+ */
+interface Props {
+  /** YYYY-MM of the claim. */
+  date?: string;
+}
+
+const { date } = Astro.props;
+---
+
+<aside class="watch-this-space">
+  <span class="wts-mark" aria-hidden="true">※</span>
+  <span class="wts-label">Watch this space</span>
+  {date && <time datetime={date}>as of {date}</time>}
+  <span class="wts-note"><slot /></span>
+</aside>
+
+<style>
+  .watch-this-space {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin-block: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--ink-hairline);
+    background: var(--parchment-50);
+    font-size: 14px;
+    color: var(--ink-700);
+  }
+  .wts-mark {
+    color: var(--rubric);
+  }
+  .wts-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  time {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    color: var(--ink-500);
+  }
+  .wts-note {
+    font-family: var(--font-display);
+    font-style: italic;
+  }
+</style>

@@ -1,0 +1,71 @@
+---
+/**
+ * The Instrument Plate — the 4-way switcher control (design/02 §Component
+ * art direction). Explicitly NOT a compass: tool and language are
+ * independent axes. VANILLA Astro: renders identical static HTML regardless
+ * of state; scripts/tabs.ts drives the two [data-tabbar] radiogroup rows and
+ * variants.css inks the active cell (3px tool-ink underline) purely off
+ * <html data-tool data-lang>. One plate drives every panel on the page —
+ * and, via the global atoms, the whole site.
+ */
+---
+
+<div class="instrument-plate" role="group" aria-label="Instrument plate: agent and language">
+  <div class="plate-row" data-tabbar="tool" role="radiogroup" aria-label="Agent">
+    <span class="plate-label" aria-hidden="true">Agent</span>
+    <button type="button" role="radio" data-value="cc">
+      <span aria-hidden="true">✳</span> Claude Code
+    </button>
+    <button type="button" role="radio" data-value="cx">
+      <span aria-hidden="true">⬡</span> Codex
+    </button>
+  </div>
+  <div class="plate-row" data-tabbar="lang" role="radiogroup" aria-label="Language">
+    <span class="plate-label" aria-hidden="true">Language</span>
+    <button type="button" role="radio" data-value="py">Python</button>
+    <button type="button" role="radio" data-value="r">R</button>
+  </div>
+</div>
+
+<style>
+  /* Brass plate: rectangular, 0 radius, double-rule border, engraved rows. */
+  .instrument-plate {
+    display: inline-block;
+    background: var(--parchment-100);
+    border: 3px double var(--ink-700);
+    padding: 6px 10px;
+    box-shadow: 0 1px 4px var(--shadow-umber);
+  }
+  .plate-row {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .plate-row + .plate-row {
+    border-top: 1px solid var(--ink-hairline);
+  }
+  .plate-label {
+    flex: none;
+    width: 76px;
+    align-self: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .plate-row button {
+    appearance: none;
+    background: none;
+    border: 0;
+    /* the 3px active underline comes from variants.css */
+    cursor: pointer;
+    padding: 7px 10px 5px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+</style>

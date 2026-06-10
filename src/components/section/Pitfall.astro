@@ -1,0 +1,74 @@
+---
+/**
+ * One pitfall: `[CC]` / `[CX]` / `[both]` mono badge in the deep tool inks
+ * (text-safe variants); research-specific pitfalls carry the hazard glyph
+ * (the sea serpent of "here be outliers") and a hazard wash.
+ */
+interface Props {
+  tool: 'cc' | 'cx' | 'both';
+  /** Research-specific pitfall (≥1 per lesson, CI-enforced). */
+  research?: boolean;
+}
+
+const { tool, research = false } = Astro.props;
+const BADGES = { cc: '[CC]', cx: '[CX]', both: '[both]' } as const;
+---
+
+<li class:list={['pitfall', `pitfall-${tool}`, { 'pitfall-research': research }]}>
+  <span class="pitfall-badge">{BADGES[tool]}</span>
+  {
+    research && (
+      <span class="hazard-glyph" role="img" aria-label="research-specific hazard">
+        〜〜
+      </span>
+    )
+  }
+  <div class="pitfall-body">
+    <slot />
+  </div>
+</li>
+
+<style>
+  .pitfall {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .pitfall-research {
+    background: var(--wash-hazard);
+    border-left: 6px double var(--rubric);
+    padding-left: 14px;
+  }
+  .pitfall-badge {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pitfall-cc .pitfall-badge {
+    color: var(--cc-ink-deep);
+  }
+  .pitfall-cx .pitfall-badge {
+    color: var(--cx-ink-deep);
+  }
+  .pitfall-both .pitfall-badge {
+    color: var(--ink-700);
+  }
+  .hazard-glyph {
+    flex: none;
+    font-size: 12px;
+    letter-spacing: -0.2em;
+    color: var(--rubric);
+  }
+  .pitfall-body {
+    font-size: 15.5px;
+  }
+  .pitfall-body :global(p:first-child) {
+    margin-top: 0;
+  }
+  .pitfall-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>

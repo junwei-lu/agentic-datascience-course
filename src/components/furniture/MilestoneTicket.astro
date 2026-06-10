@@ -1,0 +1,55 @@
+---
+/**
+ * Milestone chip: a perforated ticket reading "ADVANCES C2" (design/02
+ * §Header chips). Visibly punched when the exercise gate completes — the
+ * punched state wires up with the journal store (A2); the hole is already
+ * in the markup.
+ */
+interface Props {
+  /** Milestone code, e.g. "C2". */
+  code: string;
+  punched?: boolean;
+}
+
+const { code, punched = false } = Astro.props;
+---
+
+<p class="milestone-ticket" data-milestone={code} data-punched={punched ? 'true' : undefined}>
+  <span class="ticket-text">Advances {code}</span>
+  <span class="punch" aria-hidden="true"></span>
+</p>
+
+<style>
+  .milestone-ticket {
+    --ticket-ground: var(--parchment-100);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 5px 14px;
+    background: var(--ticket-ground);
+    border: 1px solid var(--ink-700);
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-900);
+    /* Perforated short edges (placeholder for the real ticket SVG):
+       dashed tear-off rules until the stamp/seal kit lands. */
+    border-left-style: dashed;
+    border-right-style: dashed;
+  }
+  .punch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px dashed var(--ink-700);
+    background: var(--ticket-ground);
+  }
+  .milestone-ticket[data-punched='true'] .punch {
+    background: var(--paper);
+    border-style: solid;
+    box-shadow: inset 0 0 0 10px var(--paper);
+  }
+</style>

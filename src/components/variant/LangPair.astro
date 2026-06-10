@@ -1,0 +1,17 @@
+---
+/**
+ * Language pair wrapper. With both <Lang> children, variants.css simply
+ * switches them. With ONLY a Python child (the language-policy wrinkle,
+ * design/03 §Language fallback), the panel is marked data-fallback so it
+ * stays visible in R mode with its inset fallback note.
+ *
+ * Detection inspects the rendered slot HTML — authors write nothing extra.
+ */
+const html = await Astro.slots.render('default');
+const hasR = html.includes('data-vl="r"');
+const marked = hasR ? html : html.replace('data-vl="py"', 'data-vl="py" data-fallback');
+---
+
+<div class="langpair">
+  <Fragment set:html={marked} />
+</div>

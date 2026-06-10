@@ -1,0 +1,348 @@
+---
+/**
+ * /playground/ — the free-type Field Terminal + the scenario ledger
+ * (design/03 §Navigation: "free-type terminal + scenario picker grouped by
+ * unit"; design/04 §Free-type registry: "the registry powers the
+ * Playground page").
+ *
+ * The terminal is the FreeTerminal wrapper in registry-only mode: ALL
+ * registry packs loaded, fs seeded from C2's fs_initial (the course's
+ * simulated project tree), milestone: null. The picker lists every
+ * scenario in the collection grouped by unit, with tool chip, est_minutes
+ * and a journal-derived completion mark (small vanilla script — no React);
+ * entries link to their lesson's scenario anchor where the lesson is
+ * published. Both sections carry data-pagefind-ignore so simulated
+ * terminal content and the ledger never pollute full-text search.
+ */
+import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+
+import FreeTerminal from '../components/terminal/FreeTerminal';
+import '../components/terminal/terminal.css';
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+
+const published = <T extends { data: { draft: boolean } }>(entry: T) =>
+  import.meta.env.PROD ? !entry.data.draft : true;
+
+const lessons = await getCollection('lessons', published);
+const units = await getCollection('units', published);
+const scenarios = (await getCollection('scenarios')).sort((a, b) =>
+  `${a.data.meta.lesson}${a.data.meta.id}`.localeCompare(`${b.data.meta.lesson}${b.data.meta.id}`),
+);
+
+/* Registry packs, shell-context packs first: pack order is match order and
+   the shell fallback comes from the first applicable pack (core's). */
+const PACK_ORDER = ['core', 'make', 'git', 'duckdb', 'claude', 'codex'];
+const packRank = (id: string) => {
+  const i = PACK_ORDER.indexOf(id);
+  return i === -1 ? PACK_ORDER.length : i;
+};
+const packs = (await getCollection('registry'))
+  .map((p) => p.data)
+  .sort((a, b) => packRank(a.id) - packRank(b.id));
+
+/* fs seed: the C2 project tree (reusing its fs_initial shape). Files that
+   the scenario leaves note-less get playground stubs so `cat` answers. */
+const c2 = scenarios.find((s) => s.data.meta.id === 'c2-hook-drift-cc');
+if (!c2) {
+  throw new Error('/playground: c2-hook-drift-cc missing from the scenarios collection');
+}
+const FS_NOTES: Record<string, string> = {
+  'CLAUDE.md':
+    'Lab manual (B1): TLC schema-drift warnings · never load a full Parquet · timezone America/New_York',
+  'src/ingest.py': 'monthly TLC ingest (CLI: --month YYYY-MM)',
+  'src/transforms/standardize.py': 'column renames + dtype pins',
+  'warehouse.duckdb': 'tables: trips_raw · zones · weather_hourly',
+};
+const fs = c2.data.fs_initial.map((f) => ({
+  path: f.path,
+  note: f.note ?? FS_NOTES[f.path],
+  badge: f.badge,
+}));
+
+const INTRO =
+  'Free run — the simulator answers from a fixed project state; nothing executes. ' +
+  'Try: ls · cat CLAUDE.md · make check-c2 · claude · codex';
+
+/* ── scenario ledger, grouped by unit ───────────────────────────────── */
+
+type ScenarioEntry = CollectionEntry<'scenarios'>;
+
+const familyOf = (s: ScenarioEntry): string => s.data.meta.variant_of ?? s.data.meta.id;
+const lessonByCode = new Map(lessons.map((l) => [l.data.lesson, l]));
+const scenarioById = new Map(scenarios.map((s) => [s.data.meta.id, s]));
+
+/** Lesson link for a scenario: the MOUNTED family variant's anchor when the
+ *  lesson page (published) declares one; bare lesson URL otherwise; null
+ *  when the lesson isn't published yet (no dead links in dist). */
+const linkFor = (s: ScenarioEntry): string | null => {
+  const lesson = lessonByCode.get(s.data.meta.lesson);
+  if (!lesson) return null;
+  const lessonUrl = withBase(`/units/${lesson.data.unit}/${lesson.data.lesson.toLowerCase()}/`);
+  const mounted = lesson.data.scenarioIds.find((id) => {
+    const sibling = scenarioById.get(id);
+    return sibling !== undefined && familyOf(sibling) === familyOf(s);
+  });
+  return mounted !== undefined ? `${lessonUrl}#terminal-scenario-${mounted}` : lessonUrl;
+};
+
+const unitTitle = new Map<string, string>(units.map((u) => [u.data.unit, u.data.title]));
+const unitsPresent = [...new Set(scenarios.map((s) => s.data.meta.lesson.slice(0, 1).toLowerCase()))].sort();
+const groups = unitsPresent.map((unit) => ({
+  unit,
+  title: unitTitle.get(unit),
+  items: scenarios.filter((s) => s.data.meta.lesson.slice(0, 1).toLowerCase() === unit),
+}));
+---
+
+<Base
+  title="Playground"
+  description="The Field Terminal off its rails: a free-type simulator over the course's project tree, plus the full ledger of guided terminal scenarios."
+>
+  <div class="pg">
+    <header class="pg-header">
+      <p class="pg-kicker"><a href={withBase('/')}>← The map</a></p>
+      <h1>Playground</h1>
+      <p class="pg-lede">
+        The Field Terminal, off its rails. Below it, the full ledger of guided runs — every
+        simulated session in the course, grouped by unit, with your completion marks from the
+        Field Journal.
+      </p>
+    </header>
+
+    <section class="pg-terminal" aria-labelledby="pg-term-h" data-pagefind-ignore>
+      <h2 id="pg-term-h">Free run</h2>
+      <p class="pg-note">
+        The simulator answers from a fixed project state — try <code>ls</code>,
+        <code>cat CLAUDE.md</code>, or <code>make check-c2</code>; type <code>claude</code> or
+        <code>codex</code> to open a simulated session (<code>/help</code> lists its commands,
+        <code>exit</code> leaves). Nothing here executes for real.
+      </p>
+      <FreeTerminal client:visible packs={packs} fs={fs} intro={INTRO} />
+      <noscript>
+        <p class="pg-note">
+          The free-type simulator needs JavaScript; the scenario ledger below works without it.
+        </p>
+      </noscript>
+    </section>
+
+    <section class="pg-picker" aria-labelledby="pg-pick-h" data-pagefind-ignore>
+      <h2 id="pg-pick-h">Scenario ledger</h2>
+      <p class="pg-note">
+        Guided runs by unit. Completion marks live in this browser's Field Journal — nothing
+        leaves your machine.
+      </p>
+      {
+        groups.map((g) => (
+          <section class="pg-group" aria-label={`Unit ${g.unit.toUpperCase()} scenarios`}>
+            <h3>
+              Unit {g.unit.toUpperCase()}
+              {g.title !== undefined && <span class="pg-unit-title"> — {g.title}</span>}
+            </h3>
+            <ul class="pg-rows">
+              {g.items.map((s) => {
+                const m = s.data.meta;
+                const href = linkFor(s);
+                return (
+                  <li class="pg-row">
+                    {href !== null ? (
+                      <a class="pg-title" href={href}>
+                        {m.title}
+                      </a>
+                    ) : (
+                      <span class="pg-title pg-title-unlinked">
+                        {m.title}
+                        <span class="pg-pending"> (lesson not yet published)</span>
+                      </span>
+                    )}
+                    <span class="pg-lesson">{m.lesson}</span>
+                    <span class={`pg-tool pg-tool-${m.tool}`}>
+                      <span aria-hidden="true">{m.tool === 'cc' ? '✳' : '⬡'}</span>{' '}
+                      {m.tool === 'cc' ? 'Claude Code' : 'Codex'}
+                    </span>
+                    <span class="pg-min">~{m.est_minutes} min</span>
+                    <span class="pg-status" data-scenario-status={m.id}>
+                      not yet run
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      }
+    </section>
+  </div>
+</Base>
+
+<script>
+  // Completion marks from the journal store (ads:journal:v1) — a tiny
+  // vanilla painter, re-run on every journal write (same-tab CustomEvent
+  // or cross-tab storage via subscribeJournal).
+  import { readJournal, subscribeJournal } from '../lib/journal';
+
+  const paint = (): void => {
+    const journal = readJournal();
+    for (const el of document.querySelectorAll<HTMLElement>('[data-scenario-status]')) {
+      const id = el.dataset.scenarioStatus;
+      const done = id !== undefined && Boolean(journal.scenarios[id]?.completedAt);
+      el.toggleAttribute('data-complete', done);
+      el.textContent = done ? '✓ completed' : 'not yet run';
+    }
+  };
+
+  paint();
+  subscribeJournal(paint);
+</script>
+
+<style>
+  .pg {
+    max-width: 1000px;
+    margin-inline: auto;
+    padding: 40px 24px 96px;
+  }
+  .pg-kicker {
+    margin: 0 0 18px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .pg-kicker a {
+    color: var(--ink-700);
+    text-decoration: none;
+  }
+  .pg-kicker a:hover {
+    color: var(--rubric);
+    text-decoration: underline;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1.15;
+  }
+  .pg-lede {
+    max-width: var(--measure);
+    margin: 0 0 28px;
+    font-family: var(--font-display);
+    font-size: var(--text-vignette);
+    line-height: var(--leading-vignette);
+    color: var(--ink-700);
+  }
+  h2 {
+    margin: 36px 0 8px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 26px;
+  }
+  .pg-note {
+    max-width: var(--measure);
+    margin: 0 0 16px;
+    font-size: 15px;
+    color: var(--ink-700);
+  }
+  .pg-note code {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    background: var(--paper-2);
+    border: 1px solid var(--ink-hairline);
+    padding: 0 4px;
+  }
+  /* Reserve the island's height: zero CLS when it hydrates (design/01). */
+  .pg-terminal {
+    min-height: 520px;
+  }
+
+  /* ── scenario ledger ─────────────────────────────────────────────── */
+  .pg-group h3 {
+    margin: 28px 0 0;
+    padding-bottom: 6px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 20px;
+  }
+  .pg-unit-title {
+    color: var(--ink-700);
+  }
+  .pg-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 3px double var(--ink-700);
+  }
+  .pg-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 14px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .pg-title {
+    flex: 1 1 16rem;
+    min-width: 0;
+    font-size: 16px;
+  }
+  a.pg-title {
+    color: var(--rubric);
+    text-decoration: none;
+  }
+  a.pg-title:hover {
+    text-decoration: underline;
+  }
+  .pg-title-unlinked {
+    color: var(--ink-900);
+  }
+  .pg-pending {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-500);
+  }
+  .pg-lesson {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: var(--text-chip);
+    border: 1px solid var(--ink-700);
+    padding: 0 7px;
+  }
+  .pg-tool {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .pg-tool-cc {
+    color: var(--cc-ink-deep);
+  }
+  .pg-tool-cx {
+    color: var(--cx-ink-deep);
+  }
+  .pg-min {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    color: var(--ink-500);
+  }
+  .pg-status {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  /* the stamp inks in when the journal says completed */
+  .pg-status[data-complete] {
+    display: inline-block;
+    color: var(--success);
+    border: 2px solid currentColor;
+    padding: 0 7px;
+    font-weight: 600;
+    transform: rotate(-2deg);
+  }
+</style>

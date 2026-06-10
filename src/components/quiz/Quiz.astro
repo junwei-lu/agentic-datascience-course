@@ -1,52 +1,64 @@
 ---
 /**
- * "Check Your Bearings" placeholder. The authoring contract already includes
- * `<Quiz id="…" />` between Pitfalls and JournalPrompt, so the components
- * map must resolve it from A1 on; the interactive React engine (8 question
- * types, examination-slip styling) replaces this at A2. The bank id is
- * validated against the quizzes collection by validate-content.ts via
- * frontmatter `quizId`.
+ * "Check Your Bearings" — build-time wrapper for the quiz island.
+ *
+ * Authors write `<Quiz id="c2" />` (injected via LessonPage's components
+ * map). At build this: resolves the bank from the quizzes collection
+ * (getEntry), renders every *_md field to HTML (render-md.ts — the client
+ * ships no markdown code), base-prefixes source_anchor deep links through
+ * withBase, and looks up the OWNING lesson's scenarioIds (frontmatter
+ * quizId → this bank) so the island can derive its locked/unlocked state
+ * from the journal store. Min-height is reserved to keep CLS at zero while
+ * the client:visible island hydrates.
  */
+import { getCollection, getEntry } from 'astro:content';
+
+import { withBase } from '../../lib/paths';
+import QuizIsland from './Quiz';
+import { renderQuizBank } from './render-md';
+import './quiz.css';
+
 interface Props {
   /** Quiz bank id, e.g. "c2". */
   id: string;
 }
 
 const { id } = Astro.props;
+
+const entry = await getEntry('quizzes', id);
+if (!entry) {
+  throw new Error(`<Quiz id="${id}" />: no bank "${id}" in src/content/quizzes/.`);
+}
+
+// The owning lesson declares this bank via frontmatter `quizId` (CI-checked
+// pairing: one bank per lesson). Its scenarioIds gate the quiz.
+const owners = await getCollection('lessons', (l) => l.data.quizId === id);
+const scenarioIds = owners[0]?.data.scenarioIds ?? [];
+
+const bank = renderQuizBank(entry.data, withBase);
 ---
 
 <section class="quiz-slot" data-quiz={id} id="quiz">
-  <h2 class="quiz-label">Check Your Bearings</h2>
-  <p class="quiz-note">
-    Examination slips for <code>{id}</code> are being typeset — the interactive quiz arrives with
-    the next survey instrument (anchor A2).
-  </p>
+  <QuizIsland client:visible bank={bank} scenarioIds={scenarioIds} />
+  <noscript>
+    <p class="quiz-noscript">
+      The interactive check needs JavaScript; the questions above are readable without it, but
+      filing answers and journal recording are disabled.
+    </p>
+  </noscript>
 </section>
 
 <style>
   .quiz-slot {
-    max-width: 56ch;
+    max-width: 1000px;
     margin: 0 auto var(--space-section);
-    padding: 16px 20px;
-    border: 1px solid var(--ink-hairline);
-    background: var(--paper-2);
-    /* Reserve height now to keep CLS at zero when the island lands. */
-    min-height: 96px;
+    padding-inline: 24px;
+    /* Reserve height: keeps CLS at zero when the island hydrates. */
+    min-height: 320px;
   }
-  .quiz-label {
-    margin: 0 0 8px;
-    font-family: var(--font-display);
-    font-feature-settings: 'smcp' 1;
-    font-weight: 400;
-    font-size: 22px;
-  }
-  .quiz-note {
-    margin: 0;
-    font-size: 15px;
-    color: var(--ink-700);
-  }
-  code {
-    font-family: var(--font-mono);
-    font-size: 13.5px;
+  .quiz-noscript {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--ink-500);
   }
 </style>

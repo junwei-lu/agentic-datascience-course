@@ -42,8 +42,9 @@ const bank = renderQuizBank(entry.data, withBase);
   <QuizIsland client:visible bank={bank} scenarioIds={scenarioIds} />
   <noscript>
     <p class="quiz-noscript">
-      The interactive check needs JavaScript; the questions above are readable without it, but
-      filing answers and journal recording are disabled.
+      The interactive check needs JavaScript — without it this section shows
+      only the quiz cover. The lesson text above is complete without the quiz;
+      answers and journal recording require JavaScript.
     </p>
   </noscript>
 </section>

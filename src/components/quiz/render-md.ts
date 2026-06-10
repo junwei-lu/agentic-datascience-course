@@ -53,7 +53,8 @@ export function mdBlock(md: string): string {
     const code = parts[i + 2];
     if (code !== undefined) {
       const lang = parts[i + 1] ? ` data-lang="${escapeHtml(parts[i + 1]!)}"` : '';
-      html += `<pre class="cyb-code"${lang}><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`;
+      // tabindex: a scrollable code region must be keyboard-reachable
+      html += `<pre class="cyb-code" tabindex="0"${lang}><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`;
     }
   }
   return html;

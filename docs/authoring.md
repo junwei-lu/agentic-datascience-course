@@ -177,6 +177,10 @@ project.schema-drift · project.leakage · project.replication
 - `src/content/journal-prompts/<lesson>.yaml` — the prompt text (also inlined
   in the MDX; the data copy feeds the Journal page).
 
+Addendum (contract-v1.1): author `<MilestoneGate code="<lesson>" />` as the
+last element inside `<Exercise>` — it renders the milestone checklist as
+interactive check-offs wired to the journal store.
+
 ## 7. Voice
 
 A senior researcher writing for graduate students. Precise; dry wit earns its

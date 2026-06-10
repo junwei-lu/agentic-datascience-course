@@ -1,8 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    // React islands (.tsx): React 19 types have no global JSX namespace,
-    // so the automatic runtime must be declared (Astro + React docs).
     "jsx": "react-jsx",
     "jsxImportSource": "react"
   },

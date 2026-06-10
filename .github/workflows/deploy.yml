@@ -6,8 +6,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One Pages deployment at a time; superseded runs are cancelled.
 concurrency:
@@ -42,6 +40,15 @@ jobs:
       - name: Lint base paths in dist
         run: pnpm lint:base
 
+      - name: Link check (linkinator over astro preview)
+        run: |
+          pnpm preview &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4321/agentic-datascience-course/ >/dev/null && break
+            sleep 1
+          done
+          npx linkinator http://localhost:4321/agentic-datascience-course/ --recurse --skip "github.com"
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -49,6 +56,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

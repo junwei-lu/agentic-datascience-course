@@ -21,10 +21,13 @@ describe('withBase with a project-site base (/agentic-datascience-course/)', () 
     expect(withBase('units/c/c2/')).toBe('/agentic-datascience-course/units/c/c2/');
   });
 
-  it('never produces double slashes', () => {
+  it('never produces a double slash at the join point', () => {
     stub();
+    // Interior slashes are the caller's responsibility; the join itself
+    // must not double up regardless of leading slashes on the input.
     expect(withBase('//units//')).toBe('/agentic-datascience-course/units//');
-    expect(withBase('/journal/')).not.toContain('//');
+    expect(withBase('/journal/')).toBe('/agentic-datascience-course/journal/');
+    expect(withBase('journal/')).toBe('/agentic-datascience-course/journal/');
   });
 
   it('maps the root to the base with a trailing slash', () => {

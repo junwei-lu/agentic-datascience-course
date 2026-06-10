@@ -14,8 +14,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const base = pkg.config.base; // e.g. "/agentic-datascience-course"
 const distDir = join(root, 'dist');
@@ -33,10 +34,12 @@ const isAllowed = (path) =>
   path === base ||
   path.startsWith(`${base}/`);
 
-// href="/..." / src="/..." (single or double quotes) in HTML,
-// url(/...) (quoted or bare) in CSS or inline styles.
-const ATTR_RE = /(?:href|src)\s*=\s*(["'])(\/[^"']*)\1/gi;
+// href="/..." / src="/..." / poster="/..." (single or double quotes) in HTML,
+// url(/...) (quoted or bare) in CSS or inline styles, and every URL inside
+// srcset/imagesrcset lists.
+const ATTR_RE = /(?:href|src|poster)\s*=\s*(["'])(\/[^"']*)\1/gi;
 const URL_RE = /url\(\s*(["']?)(\/[^"')]+)\1\s*\)/gi;
+const SRCSET_RE = /(?:srcset|imagesrcset)\s*=\s*(["'])([^"']*)\1/gi;
 
 const files = readdirSync(distDir, { recursive: true })
   .map((f) => join(distDir, String(f)))
@@ -53,6 +56,17 @@ for (const file of files) {
       if (!isAllowed(path)) {
         const line = text.slice(0, match.index).split('\n').length;
         offenders.push(`${relative(root, file)}:${line}  ${match[0].slice(0, 120)}`);
+      }
+    }
+  }
+  SRCSET_RE.lastIndex = 0;
+  for (const match of text.matchAll(SRCSET_RE)) {
+    // srcset = comma-separated "<url> [descriptor]" candidates.
+    for (const candidate of match[2].split(',')) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (url.startsWith('/') && !isAllowed(url)) {
+        const line = text.slice(0, match.index).split('\n').length;
+        offenders.push(`${relative(root, file)}:${line}  srcset → ${url.slice(0, 120)}`);
       }
     }
   }

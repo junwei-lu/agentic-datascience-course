@@ -1,0 +1,263 @@
+# C3 "Building the Warehouse" — Codex variant (CX twin of c3-warehouse-cc).
+# Reuses the CC beat structure; only dialect frames change (codex banner,
+# [mcp_servers] / codex mcp add, AGENTS.md, $ invocation surfaces). The DST
+# duration-vs-clock correction is identical — same figures-pipeline numbers
+# (c3-dst.json: March = 743 local hours; gap-spanning 01:03->03:01 = 118
+# clock / 58 true minutes). Step ids match the twin (engine tests).
+schema: tsim/v1
+meta:
+  id: c3-warehouse-cx
+  title: "Building the Warehouse"
+  lesson: "C3"
+  tool: cx
+  lang: py
+  variant_of: c3-warehouse # CC twin: .mcp.json / claude mcp add dialect
+  est_minutes: 8
+  milestone: C3
+  role: data-engineer
+  prereqs: [c2-hook-drift-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/c3
+    - journal_stub: "Built warehouse.duckdb via read_parquet; analysis_panel handles DST as duration-vs-clock (March = 743 hours)"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, duckdb]
+fs_initial:
+  - { path: AGENTS.md }
+  - { path: config.toml, note: "[mcp_servers] duckdb registered" }
+  - { path: src/transforms/standardize.py }
+  - { path: scripts/validate_contracts.py, note: "C2's validation suite" }
+  - { path: data/raw/, note: "24 months, checksummed (B2)" }
+  - { path: warehouse.duckdb, badge: new, note: "empty — built this session" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "codex" }, { regex: "^codex(\\s+-.*)?$" }]
+      hints: ["Start a session in the project root.", "Just `codex`."]
+      placeholder: "codex"
+    frames:
+      - { type: banner, text: "Codex — weather-mobility · sandbox: workspace-write · approvals: on-request", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded AGENTS.md · MCP servers: duckdb (5 tools) · C2 contracts active · timezone America/New_York",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "The DuckDB MCP server appears as native tools — no shell parsing, a live connection the agent queries directly.",
+          tone: note,
+        }
+
+  - id: explore-schema
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["explore", "schema", "inspect", "describe", "what columns"], ["information_schema", "raw", "parquet", "tlc"]] } }]
+      hints:
+        [
+          "Before assuming the schema, have the agent explore it.",
+          "e.g. 'Explore the TLC parquet schema via INFORMATION_SCHEMA before building anything.'",
+        ]
+      placeholder: "Explore the raw TLC parquet schema via INFORMATION_SCHEMA before building anything"
+    frames:
+      - { type: agent_text, text: "Reading the schema from the source rather than assuming it.", typing: 45 }
+      - {
+          type: tool_call,
+          text: "duckdb.query(\"SELECT column_name, data_type FROM (DESCRIBE SELECT * FROM read_parquet('data/raw/yellow_2024-03.parquet'))\")",
+        }
+      - {
+          type: tool_result,
+          text: "tpep_pickup_datetime TIMESTAMP · tpep_dropoff_datetime TIMESTAMP · PULocationID BIGINT · DOLocationID BIGINT · fare_amount DOUBLE · airport_fee DOUBLE · trip_distance DOUBLE … (19 columns)",
+          delay_ms: 800,
+        }
+      - {
+          type: agent_text,
+          text: "Schema confirmed against the file itself. airport_fee is DOUBLE and lowercase here — C2's rename map already handles the months where it isn't.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/INFORMATION_SCHEMA|DESCRIBE/",
+          text: "Explore the schema, never assume it. The agent learns 19 real columns instead of inventing them.",
+          tone: note,
+        }
+
+  - id: build-warehouse
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["build", "create", "load", "materialize"], ["warehouse", "read_parquet", "duckdb"]] } }]
+      hints:
+        [
+          "Build warehouse.duckdb from the raw parquet via read_parquet, and register C2's cleaned table as a view.",
+        ]
+      placeholder: "Build warehouse.duckdb via read_parquet over data/raw/, register trips_clean as a view"
+    frames:
+      - { type: agent_text, text: "Materializing trips_raw via read_parquet, then registering C2's cleaned view.", typing: 45 }
+      - {
+          type: tool_call,
+          text: "duckdb.query(\"CREATE TABLE trips_raw AS SELECT * FROM read_parquet('data/raw/yellow_*.parquet', union_by_name=true)\")",
+        }
+      - { type: tool_result, text: "trips_raw: 68,142,330 rows across 24 months.", delay_ms: 1000 }
+      - {
+          type: tool_call,
+          text: "duckdb.query(\"CREATE VIEW trips_clean AS SELECT * FROM standardize(trips_raw)  -- C2's cleaning SOP\")",
+        }
+      - { type: tool_result, text: "View trips_clean registered (filters + rename map from C2 applied).", delay_ms: 600 }
+      - { type: success, text: "Warehouse built. union_by_name keeps the airport_fee casing drift from re-biting." }
+    fs_effects: [{ op: modify, path: warehouse.duckdb, badge: "+68M rows" }]
+    callouts:
+      - {
+          anchor: "line:/union_by_name/",
+          text: "union_by_name aligns columns across 24 schema-drifting files — belt to C2's suspenders.",
+          tone: note,
+        }
+
+  - id: build-panel
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["panel", "analysis_panel", "zone", "grid"], ["hour", "zero", "complete", "build"]] } }]
+      hints:
+        [
+          "Build the zone×hour analysis panel — and make sure empty hours are real zeros, not missing rows.",
+        ]
+      placeholder: "Build analysis_panel: complete zone×hour grid with zero-demand cells included"
+    predict:
+      question: "March 2024 has a spring-forward. How many hourly cells should each zone get for March in a correct panel?"
+      options:
+        - {
+            id: a,
+            text: "744 — 31 days × 24 hours; DST is a display detail",
+            note: "This is the classic bug. A naive local-hour spine invents the 02:00 hour that does not exist on 2024-03-10, leaving a phantom row that no trip can ever fill.",
+          }
+        - {
+            id: b,
+            text: "743 — the local clock skips 02:00 on spring-forward night",
+            correct: true,
+            note: "Correct. America/New_York has 743 local hours in March 2024. The meters got this right — zero trips were stamped inside the missing hour. The panel must agree.",
+          }
+        - {
+            id: c,
+            text: "745 — the extra hour from the fall-back",
+            note: "That is November's fall-back (a repeated hour). March springs FORWARD: an hour is lost, not gained.",
+          }
+    frames:
+      - { type: agent_text, text: "Building the panel from a generated zone×hour spine, left-joined to demand so empty hours survive as zeros.", typing: 45 }
+      - {
+          type: tool_call,
+          text: "duckdb.query(\"CREATE TABLE analysis_panel AS SELECT z.zone_id, h.hour_ts, coalesce(d.pickups, 0) AS pickups FROM zones z CROSS JOIN hour_spine h LEFT JOIN demand d USING (zone_id, hour_ts)\")",
+        }
+      - {
+          type: tool_result,
+          text: "analysis_panel: 265 zones × 8,759 hours = 2,321,135 cells. March contributes 743 hours/zone, not 744.",
+          delay_ms: 900,
+        }
+      - {
+          type: agent_text,
+          text: "The hour spine is built in America/New_York, so 2024-03-10 02:00 simply does not exist — March gets 743 hours, matching the data. Zero-demand cells are real zeros via the LEFT JOIN + coalesce.",
+          typing: 45,
+        }
+      - {
+          type: hook_event,
+          text: "post_tool_use:duckdb → validate_contracts.py\nPASS analysis_panel: grid complete · 0 missing cells · DST hours = 743 (March), 745 (November) · zero-cells = 41.2% (expected).",
+          delay_ms: 600,
+        }
+    fs_effects: [{ op: modify, path: warehouse.duckdb, badge: "analysis_panel" }]
+    callouts:
+      - {
+          anchor: "line:/743 hours/",
+          text: "743, not 744. A local-hour spine that assumes 24×31 invents a phantom hour no trip can fill.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/coalesce/",
+          text: "An hour with no pickups is a real 0, not a missing row — the LEFT JOIN keeps it.",
+          tone: note,
+        }
+
+  - id: duration-trap
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["duration", "trip_minutes", "minutes", "elapsed"], ["dst", "gap", "spring", "clock"]] } }]
+      hints:
+        [
+          "One more DST trap lives in trip DURATIONS, not the spine. Have the agent check trips that span the spring-forward gap.",
+          "e.g. 'Find trips spanning 2024-03-10 02:00 and compare clock minutes to true minutes.'",
+        ]
+      placeholder: "Compute trip durations correctly for trips spanning the spring-forward gap"
+    frames:
+      - {
+          type: tool_call,
+          text: "duckdb.query(\"SELECT tpep_pickup_datetime, tpep_dropoff_datetime, datediff('minute', tpep_pickup_datetime, tpep_dropoff_datetime) AS clock_min FROM trips_clean WHERE tpep_pickup_datetime BETWEEN '2024-03-10 01:00' AND '2024-03-10 03:30'\")",
+          lang_sensitive: true,
+          text_r: "duckdb.query(\"... datediff('minute', ...) AS clock_min ...\")  # R: same SQL via DBI",
+        }
+      - {
+          type: tool_result,
+          text: "01:03 -> 03:01  clock_min = 118   |   true elapsed = 58 (the 02:00 hour never elapsed)",
+          delay_ms: 800,
+        }
+      - {
+          type: agent_text,
+          text: "A trip from 01:03 to 03:01 reads 118 clock-minutes by naive subtraction, but only 58 minutes actually elapsed — the spring-forward hour was skipped. For the duration workstream I'll compute elapsed time in UTC (or via epoch differences), never by subtracting wall-clock fields. The panel's hour spine stays in local time; durations live in UTC.",
+          typing: 45,
+        }
+      - {
+          type: file_diff,
+          text: "src/transforms/duration.py\n- trip_min = (dropoff - pickup) clock-difference  # WRONG across DST\n+ trip_min = epoch_diff(pickup, dropoff) / 60     # true elapsed; UTC-safe",
+          lang_sensitive: true,
+          text_r: "R/duration.R\n- trip_min <- difftime(dropoff, pickup, units = 'mins')  # WRONG across DST\n+ trip_min <- as.numeric(with_tz(dropoff,'UTC') - with_tz(pickup,'UTC'), units='mins')",
+        }
+      - type: approval
+        text: "Apply edit to src/transforms/duration.py? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Leaving it — but the clock-difference will overstate every gap-spanning trip by 60 minutes." }
+            rejoin: duration-trap
+      - { type: success, text: "Durations now elapsed-true. Clock minutes lie across DST; epoch differences don't." }
+    fs_effects: [{ op: modify, path: src/transforms/duration.py, badge: "UTC-safe" }]
+    callouts:
+      - {
+          anchor: "line:/118/",
+          text: "The real DST trap: 118 clock-minutes, 58 true. Duration-vs-clock — not phantom timestamps.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/epoch|UTC/",
+          text: "Spine in local time (for hour-of-day effects); durations in UTC (for true elapsed). Each timezone job gets its own answer.",
+          tone: note,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "write up", "document", "note"]] } }]
+      hints: ["Document the panel and the DST handling the way a real lab would, in journal/."]
+      placeholder: "Write up the warehouse build and DST handling in journal/c3-panel.md"
+    frames:
+      - { type: tool_call, text: "Write(journal/c3-panel.md)" }
+      - {
+          type: tool_result,
+          text: "Created: warehouse via read_parquet (68.1M rows); analysis_panel = 2,321,135 cells, zero-cells included; DST handled two ways — spine in local time (743 March hours), durations in UTC (gap-spanning trips elapsed-true).",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. The panel D1–D4 estimate on now carries its zero-cells and its DST handling explicitly, so no downstream analysis silently re-introduces either bug.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/c3-panel.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the data engineer is absorbed — the warehouse and enrichment built in one guided session, raw cached for replication. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "The systems are wired, the panel is honest — C3's deliverable, and the foundation of every estimate to come.", markComplete: true }

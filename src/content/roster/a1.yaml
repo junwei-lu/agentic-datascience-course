@@ -1,0 +1,6 @@
+# Lab-roster row for A1 (one row per lesson).
+lesson: a1
+role: "the wall — the unstaffed midnight hours between a raw file and a first plot"
+feature: "the bare agent loop (prompt → act → observe → fix), zero configuration"
+humanTime: "an evening or two per messy file — defensive parsing rewritten from scratch each project, rules forgotten by the time they work"
+agentTime: "~10 minutes for the quick win, plus the same task re-run in the other language for free"

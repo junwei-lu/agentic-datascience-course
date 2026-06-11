@@ -3,6 +3,7 @@
  * so it can be unit-tested (scripts/checks.test.ts) without touching the
  * filesystem or the MDX pipeline.
  */
+import GithubSlugger from 'github-slugger';
 
 export interface SectionRef {
   name: string;
@@ -90,8 +91,44 @@ export interface DialectViolation {
 }
 
 /**
+ * Built-in / shared slash commands that are NOT custom skill invocations
+ * (#47). The dialect lint's "skill invocation" pair flags any `/name` as a
+ * CC-dialect term, but these are first-party CLI commands — shared between
+ * Claude Code and Codex, or Codex-native — so they are legitimately written
+ * in CX tabs and must not be read as a CC skill call. Only a genuinely
+ * *custom* `/name` (a project skill, e.g. `/clean-trips`) stays flagged.
+ *
+ * Maintained allowlist (the #47 set plus /status, surfaced in the A2 Codex
+ * command tour — model · sandbox · approvals):
+ *   /agent /approvals /clear /compact /help /loop /model /new
+ *   /permissions /resume /rewind /skills /status
+ * Add a command here only if it ships with the CLI itself (built-in), never
+ * for a project- or course-authored skill.
+ */
+export const BUILTIN_SLASH_COMMANDS: ReadonlySet<string> = new Set([
+  '/agent',
+  '/approvals',
+  '/clear',
+  '/compact',
+  '/help',
+  '/loop',
+  '/model',
+  '/new',
+  '/permissions',
+  '/resume',
+  '/rewind',
+  '/skills',
+  '/status',
+]);
+
+/**
  * Dialect-term lint: inside a <ToolTab tool="cx"> the CC column's terms must
  * never appear, and vice versa (02-parallel-coverage-policy dialect table).
+ *
+ * The CC "skill invocation" pattern matches any `/name`; we exempt built-in /
+ * shared slash commands (BUILTIN_SLASH_COMMANDS, #47) so only custom skills
+ * flag as CC-dialect. The exemption is scoped to that one concept — a built-in
+ * name can never mask any other dialect pair.
  */
 export function dialectViolations(
   text: string,
@@ -101,9 +138,25 @@ export function dialectViolations(
   const wrong = tabTool === 'cc' ? 'cx' : 'cc';
   const violations: DialectViolation[] = [];
   for (const pair of pairs) {
-    const match = new RegExp(pair[wrong], 'm').exec(text);
-    if (match) {
-      violations.push({ concept: pair.concept, term: match[0].trim(), belongsTo: wrong });
+    const re = new RegExp(pair[wrong], 'mg');
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(text)) !== null) {
+      const term = match[0].trim();
+      // The skill-invocation pattern captures a leading delimiter ([\s"'`(])
+      // before the slash; normalise to the bare /name for the allowlist test.
+      const slashName = pair.concept === 'skill invocation' ? term.replace(/^[^/$]+/, '') : term;
+      // #47 carve-out: a built-in CC slash command (/model, /approvals …) is
+      // not a custom skill invocation, so it does not leak CC dialect.
+      if (
+        pair.concept === 'skill invocation' &&
+        wrong === 'cc' &&
+        BUILTIN_SLASH_COMMANDS.has(slashName)
+      ) {
+        if (re.lastIndex === match.index) re.lastIndex += 1; // zero-width guard
+        continue;
+      }
+      violations.push({ concept: pair.concept, term, belongsTo: wrong });
+      break; // one violation per pair (preserves prior behaviour/messages)
     }
   }
   return violations;
@@ -253,4 +306,137 @@ export function hintLadderWarnings(steps: ScenarioStepRef[]): string[] {
     }
   }
   return warnings;
+}
+
+/* ── quiz source_anchor resolution (#13/#47; authoring §5) ───────────── */
+
+/**
+ * The slug ids Astro/rehype mint for a lesson's headings, in document order.
+ *
+ * We use the SAME `github-slugger` instance Astro's markdown pipeline uses
+ * (@astrojs/markdown-remark → rehype's heading-id step), so its punctuation
+ * handling is identical: commas/quotes dropped, em-dash "—" left as the two
+ * `--` its surrounding spaces collapse to, and duplicate headings deduped
+ * with a `-1`, `-2`, … suffix. Feeding the headings of one lesson through a
+ * single fresh slugger reproduces the page's real anchor ids — the exact
+ * thing the escaped bug (em-dash heading → `…api--…`) needed checked.
+ *
+ * `headingTexts` are the heading nodes' plain-text content (inline code and
+ * emphasis flattened to their text), in the order they appear in the file.
+ */
+export function lessonHeadingSlugs(headingTexts: string[]): string[] {
+  const slugger = new GithubSlugger();
+  return headingTexts.map((t) => slugger.slug(t));
+}
+
+/**
+ * Component-emitted anchor ids that are NOT MDX headings but are nonetheless
+ * legitimate `source_anchor` targets. The six template sections render with
+ * fixed ids (Pain → #pain, WhyWhen → #why-when, …) and a quiz can honestly
+ * point at one (several banks anchor their dialect intro at #why-when). These
+ * are static contracts in src/components/section/*.astro — keep in sync if a
+ * section component's wrapper id changes.
+ */
+export const COMPONENT_ANCHOR_IDS: ReadonlySet<string> = new Set([
+  'pain',
+  'why-when',
+  'mechanics',
+  'exercise',
+  'pitfalls',
+  'parity-note',
+  'quiz',
+]);
+
+export interface QuizAnchorRef {
+  /** Quiz bank id (filename stem). */
+  quiz: string;
+  /** Question id, for a precise CI message. */
+  questionId: string;
+  /** The raw `source_anchor` value, e.g. "/units/c/c3/#registering-a-server". */
+  sourceAnchor: string;
+}
+
+export interface QuizAnchorResult {
+  /** Lesson the anchor targets, e.g. "a1" (lowercased unit-less code). */
+  lesson: string;
+  message: string;
+}
+
+/**
+ * Resolve a quiz question's `source_anchor` against a target lesson's real
+ * anchor ids (#13/#47, the escaped-bug class). An anchor of the canonical
+ * form `/units/<u>/<lesson>/#<frag>` must have `<frag>` equal to one of the
+ * lesson's heading slugs (lessonHeadingSlugs) OR a known component anchor id
+ * (COMPONENT_ANCHOR_IDS). A fragment matching nothing is a dead link in the
+ * shipped page — CI failure naming the quiz, question, and dead anchor.
+ *
+ * `lessonAnchorIds(lesson)` returns the resolvable ids for a lesson code, or
+ * `undefined` if no such lesson MDX exists (then we can't resolve — reported
+ * as a separate, explicit failure rather than a silent pass).
+ */
+export function quizAnchorErrors(
+  refs: QuizAnchorRef[],
+  lessonAnchorIds: (lesson: string) => Set<string> | undefined,
+): QuizAnchorResult[] {
+  const results: QuizAnchorResult[] = [];
+  for (const ref of refs) {
+    const where = `quiz "${ref.quiz}" question "${ref.questionId}"`;
+    const m = /^\/units\/[a-z]+\/([a-z0-9]+)\/#(.+)$/.exec(ref.sourceAnchor);
+    if (!m) {
+      results.push({
+        lesson: '',
+        message: `${where}: source_anchor "${ref.sourceAnchor}" is malformed — expected "/units/<u>/<lesson>/#<fragment>"`,
+      });
+      continue;
+    }
+    const lesson = m[1] as string;
+    const frag = m[2] as string;
+    const ids = lessonAnchorIds(lesson);
+    if (ids === undefined) {
+      results.push({
+        lesson,
+        message: `${where}: source_anchor "${ref.sourceAnchor}" targets lesson "${lesson}", which has no MDX file — cannot resolve "#${frag}"`,
+      });
+      continue;
+    }
+    if (!ids.has(frag)) {
+      results.push({
+        lesson,
+        message:
+          `${where}: source_anchor "#${frag}" resolves to no heading id in lesson "${lesson}" ` +
+          `(dead anchor — github-slugger of the lesson's headings yields none matching). ` +
+          `Known ids: ${[...ids].sort().join(', ') || 'none'}`,
+      });
+    }
+  }
+  return results;
+}
+
+/* ── IncidentReport allowlist (#34) ──────────────────────────────────── */
+
+/**
+ * IncidentReport is reserved by design for the two planted-bug beats — C2's
+ * PostToolUse hook save and D4's referee incident. Any other lesson stamping
+ * an <IncidentReport> dilutes the device, so it is a CI failure. D4 doesn't
+ * exist yet; it is pre-allowed for when it lands.
+ */
+export const INCIDENT_REPORT_LESSONS: ReadonlySet<string> = new Set(['c2', 'd4']);
+
+/**
+ * Flag any lesson that uses <IncidentReport> outside the reserved lessons.
+ * `lesson` is the (case-insensitive) lesson code; `count` how many times the
+ * component appears in that lesson's body.
+ */
+export function incidentReportErrors(
+  lesson: string,
+  count: number,
+): string[] {
+  if (count > 0 && !INCIDENT_REPORT_LESSONS.has(lesson.toLowerCase())) {
+    return [
+      `<IncidentReport> is reserved for the planted-bug beats ` +
+        `(${[...INCIDENT_REPORT_LESSONS].map((l) => l.toUpperCase()).join(', ')}) — ` +
+        `lesson "${lesson.toUpperCase()}" must not use it`,
+    ];
+  }
+  return [];
 }

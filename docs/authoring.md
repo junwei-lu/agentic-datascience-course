@@ -150,8 +150,17 @@ across the bank (`predict_output`, `config_read`, `order`, `match`,
 `what_next`, `spot_flaw`, `multi`). `pass_threshold: 0.8`.
 
 - **Every option carries `feedback_md`** — schema-enforced, no exceptions.
-- `source_anchor` must point at a real heading id in the lesson (validator
-  rule coming; treat as required now).
+- `source_anchor` (`/units/<u>/<lesson>/#<fragment>`) **must resolve to a real
+  anchor on the lesson page — CI-enforced** (validate-content rule: #13/#47).
+  The fragment is matched against the `github-slugger` ids of the lesson's
+  headings (the same slugger Astro mints anchor ids with) plus the fixed
+  section ids (`#pain`, `#why-when`, `#mechanics`, `#exercise`, `#pitfalls`,
+  `#quiz`, `#parity-note`). MDX has **no `{#explicit-id}` syntax** — the id is
+  the auto-slug of the heading text, so punctuation matters: commas/quotes are
+  dropped and an em-dash `—` collapses to a **double** hyphen (heading
+  "Sources without an API — the in-app browser" →
+  `#sources-without-an-api--the-in-app-browser`). A dead anchor fails CI naming
+  the quiz, the question id, and the bad fragment.
 - Never hard-code "(dialect check)" in stems — the engine labels the
   non-active tool's question dynamically.
 - `concept_tags` come from the frozen taxonomy below. Unit-closer review
@@ -218,6 +227,11 @@ Addendum (contract-v1.1, A4 interactives — all additive):
   subject="…" fields={[['Label', 'value'], …]}>`** — reserved furniture for
   the two planted-bug beats ONLY (design/02 §Callout family). The stamp
   animates on scroll-into-view; reduced motion / no JS show it statically.
+  **CI-enforced (validate-content, #34): `<IncidentReport>` may appear only in
+  lessons C2 (hook) and D4 (referee).** Using it in any other lesson fails CI —
+  the device stays scarce. (D4 doesn't exist yet; it is pre-allowed for when it
+  lands. Add a lesson to the allowlist only by amending the validator + this
+  line together.)
 
 ## 7. Voice
 

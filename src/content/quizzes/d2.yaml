@@ -1,0 +1,111 @@
+# Check Your Bearings — D2 checkpoint bank (quiz/v1).
+# Policy (design/04 / authoring §5): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ
+# (here 3/4: spot_flaw, what_next, predict_output); every option carries
+# feedback_md; source_anchor → real D2 heading/section anchors. D2 is Tier-2
+# (composed local worktrees vs managed cloud tasks), so the dialect questions
+# test each tool's isolation primitive, not surface syntax.
+id: d2
+lesson: "D2"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: why worktrees beat a shared tree (spot_flaw) ──────────────
+  - id: d2-q1
+    type: spot_flaw
+    tool: both
+    difficulty: core
+    concept_tags: [worktrees.isolation]
+    stem_md: "A colleague runs two agents in one checkout — 'they're on different parts of the analysis, what could collide?' Both reach for src/build_panel.py and git thrashes. What is the underlying flaw?"
+    options:
+      - id: a
+        text_md: "Two writers shared one working directory; the only safe parallelism gives each its own worktree and combines through a deliberate merge"
+        feedback_md: "Correct. The parallelism was never the problem — the shared desk was. A worktree per workstream means nobody writes where anybody else is writing, and the work meets only at a reviewed merge."
+      - id: b
+        text_md: "build_panel.py is too large to edit safely"
+        feedback_md: "File size is irrelevant; two concurrent writers to any one file in one tree collide. The fix is separate trees, not a smaller file."
+      - id: c
+        text_md: "They should have run the agents one after another, never in parallel"
+        feedback_md: "Serializing throws away the speed parallelism buys. Worktrees make concurrency safe, so you keep the parallelism and lose the collision."
+    answer: [a]
+    explanation_md: "Separate working directory per worker, shared history, deliberate merge. The mechanic exists so parallelism is safe — which is the only thing that makes parallelism worth doing."
+    source_anchor: "/units/d/d2/#the-mechanic"
+
+  # ── shared #2: what merges and what never does (what_next) ───────────────
+  - id: d2-q2
+    type: what_next
+    tool: both
+    difficulty: core
+    concept_tags: [worktrees.isolation, contracts.results]
+    stem_md: "You finish two workstreams in separate worktrees. One branch changed src/build_panel.py; both branches wrote files under results/. You are about to merge. What should you merge, and what should you keep out?"
+    transcript_md: |
+      ```text
+      $ git switch main
+      $ git diff w1-elasticity --stat
+        src/build_panel.py        | 24 +++++----
+        results/elasticity.json   | 1 +
+      $ git diff w2-duration --stat
+        src/build_panel.py        |  8 ++--
+        results/duration.json     | 1 +
+      # about to merge both branches…
+      ```
+    options:
+      - id: a
+        text_md: "Merge the code and specs; keep results/ out — result files are owned by the D4 contract, not reconciled by a git merge"
+        feedback_md: "Correct. Merging two agents' results/ produces a file that is neither run. Code and specs are shared methodology and merge; outputs belong to the contract."
+      - id: b
+        text_md: "Merge everything, including results/, so nothing is lost"
+        feedback_md: "Reconciling results/ in a git merge is the second collision from the Pain vignette — a file that is neither run. The contract owns outputs precisely so the merge does not."
+      - id: c
+        text_md: "Merge results/ but leave the code on its branch for safety"
+        feedback_md: "Backwards: the code is the shared methodology that must combine, and results/ is the thing that must not be reconciled by git. This inverts the discipline."
+    answer: [a]
+    explanation_md: "Code and specs merge; scratch outputs never do. Keeping results/ out of worktree merges is what stops the merge from re-creating the overwrite worktrees were meant to prevent."
+    source_anchor: "/units/d/d2/#worktree-discipline-for-analysis-projects"
+
+  # ── CC dialect: the spawned-and-auto-cleaned worktree (predict_output) ───
+  - id: d2-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [worktrees.isolation, agents.subagents]
+    stem_md: "A workflow spawns a subagent into a fresh worktree to try a code change. The agent finishes having changed nothing. What happens to the worktree?"
+    options:
+      - id: a
+        text_md: "It is auto-cleaned — a worktree the spawned agent left unchanged is disposed of, so a survey that produced nothing leaves no litter"
+        feedback_md: "Correct. The composition — worktree, plus agent, plus auto-cleanup of unchanged trees — is the Claude Code shape: you assemble the isolation from local primitives, and the orchestrator tidies up after a no-op."
+      - id: b
+        text_md: "It persists forever and you must delete it by hand"
+        feedback_md: "An unchanged spawned worktree is auto-cleaned; that is part of why the pattern scales to D4's fleet without leaving litter behind every no-op variant."
+      - id: c
+        text_md: "The agent's changes are silently merged to main"
+        feedback_md: "Nothing merges automatically — combining work is always a deliberate, reviewed step. An unchanged worktree has nothing to merge and is simply cleaned up."
+    answer: [a]
+    explanation_md: "Spawn into a fresh worktree, run, auto-clean if unchanged — the composed local primitive D4's fleet stands on, one isolated tree per code-touching variant."
+    source_anchor: "/units/d/d2/#the-mechanic"
+
+  # ── CX dialect: the cloud task as a managed worktree (what_next) ─────────
+  - id: d2-q4
+    type: what_next
+    tool: cx
+    difficulty: core
+    concept_tags: [worktrees.isolation, safety.unattended]
+    stem_md: "You hand a code-touching task to a cloud task. It finishes in an isolated container on its own branch and returns a diff. How should you treat that diff?"
+    transcript_md: |
+      ```text
+      cloud task #4218 — duration-robustness  [isolated container · branch task/4218]
+      status: complete
+      returned: diff (src/build_panel.py +8 −2, src/duration.py +41)
+      # the diff is now in front of you…
+      ```
+    options:
+      - id: a
+        text_md: "Review it line by line like a pull request from a new student — the isolation is real but opaque, so reading what comes back is what protects you"
+        feedback_md: "Correct. A cloud task is a worktree you never created or watched; the isolation is the service's, and the only place your judgment enters is the returned diff. Review it as you would a stranger's PR, asking what it touched and why."
+      - id: b
+        text_md: "Merge it without review — cloud isolation guarantees the change is safe"
+        feedback_md: "Isolation guarantees the task did not touch your other work; it guarantees nothing about whether the change is correct. Opaque isolation only protects you if you read the diff."
+      - id: c
+        text_md: "Discard it — cloud tasks cannot produce mergeable code"
+        feedback_md: "They produce exactly a reviewable, mergeable diff — that is the managed-worktree shape. The discipline is to review it, not to distrust it wholesale."
+    answer: [a]
+    explanation_md: "The cloud task is the managed analogue of a worktree: its own container and branch, returning a reviewable diff. The trade for not creating or cleaning it is that you review the result like a PR rather than watching the desk."
+    source_anchor: "/units/d/d2/#worktree-discipline-for-analysis-projects"

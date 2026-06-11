@@ -1,0 +1,34 @@
+{
+  "id": "d-weather-scatter",
+  "title": "Does rain move the city? A first look",
+  "caption": "Hourly citywide pickups vs precipitation with binned means: demand RISES with rain (dry x\u0304 4,555 vs 7,377 in >5 mm hours, r = 0.10). Snow does the opposite. Raw association only \u2014 the paper's panel does the controlling.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "city_hourly",
+      "sql": "\n        SELECT ts_local, sum(pickups) AS pickups,\n               any_value(precipitation) AS precip\n        FROM panel_zone_hour GROUP BY ts_local ORDER BY ts_local\n    ",
+      "rows": 2159
+    },
+    {
+      "label": "stats",
+      "result": {
+        "pearson_r": 0.09548858277513453,
+        "n_hours": 2159.0,
+        "mean_dry": 4555.459861775651,
+        "mean_wet": 5010.956834532374,
+        "mean_gt5": 7376.64705882353
+      }
+    },
+    {
+      "label": "within_hour_wet_dry_ratio",
+      "value": 1.054063269194207
+    }
+  ],
+  "honesty_notes": "Hour-of-day and season are not controlled here; the within-hour-of-day wet/dry ratio (sidecar) is the first sanity check that the raw association is not pure timing.",
+  "files": {
+    "svg_720": "d-weather-scatter-720.svg",
+    "svg_1000": "d-weather-scatter-1000.svg",
+    "png": "d-weather-scatter.png"
+  }
+}

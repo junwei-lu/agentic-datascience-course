@@ -1,0 +1,60 @@
+{
+  "id": "a2-worst-five",
+  "title": "The five worst things in one month of taxi data",
+  "caption": "Top data-quality problems in yellow_tripdata_2024-03, counted by direct SQL: missing passenger counts (426,190), zero-distance paid trips (70,452), negative fares (58,464), zero-passenger trips (40,372), undocumented rate code 99 (37,930).",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "null_passengers",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND passenger_count IS NULL",
+      "count": 426190
+    },
+    {
+      "label": "zero_distance_paid",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND trip_distance = 0 AND fare_amount > 5",
+      "count": 70452
+    },
+    {
+      "label": "negative_fare",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND fare_amount < 0",
+      "count": 58464
+    },
+    {
+      "label": "zero_passengers",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND passenger_count = 0",
+      "count": 40372
+    },
+    {
+      "label": "ratecode_99",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND RatecodeID = 99",
+      "count": 37930
+    },
+    {
+      "label": "speed_over_65",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND tpep_dropoff_datetime > tpep_pickup_datetime AND trip_distance / (epoch(tpep_dropoff_datetime - tpep_pickup_datetime)/3600.0) > 65",
+      "count": 1340
+    },
+    {
+      "label": "zero_or_negative_duration",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND tpep_dropoff_datetime <= tpep_pickup_datetime",
+      "count": 1128
+    },
+    {
+      "label": "misdated_pickup",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND strftime(tpep_pickup_datetime,'%Y-%m') <> '2024-03'",
+      "count": 23
+    },
+    {
+      "label": "phantom_dst_hour",
+      "sql": "SELECT count(*) FROM trips_raw WHERE file_month='2024-03' AND tpep_pickup_datetime >= TIMESTAMP '2024-03-10 02:00' AND tpep_pickup_datetime <  TIMESTAMP '2024-03-10 03:00'",
+      "count": 0
+    }
+  ],
+  "honesty_notes": "All nine probes shipped (including the two that found little: 23 misdated rows, 0 phantom-DST trips); the figure shows the top five by count.",
+  "files": {
+    "svg_720": "a2-worst-five-720.svg",
+    "svg_1000": "a2-worst-five-1000.svg",
+    "png": "a2-worst-five.png"
+  }
+}

@@ -21,6 +21,11 @@
  *     dangling anchor fails CI, not the user;
  *  9. (warning, non-fatal) a step authoring >2 hints — the ladder is
  *     nudge → shape → ghost-type, so a 3rd authored hint is never shown.
+ * 10. every <FigureExhibit id> resolves against the committed figure
+ *     manifest (src/content/figures/manifest.json), and the manifest
+ *     itself is intact: each entry's 720/1000 SVGs exist under
+ *     src/assets/figures/ and its receipts sidecar under
+ *     src/content/figures/receipts/.
  *
  * Output: `file:line  message` per violation; exit 1 on any.
  * Run via `pnpm validate:content` (tsx); wired into ci.yml and deploy.yml.
@@ -148,6 +153,47 @@ const { pairs } = JSON.parse(readFileSync(join(root, 'scripts', 'dialect-pairs.j
   pairs: DialectPair[];
 };
 
+/* ── figure manifest index (rule 10) ─────────────────────────────────── */
+
+interface FigureManifestEntry {
+  id?: string;
+  files?: { svg_720?: string; svg_1000?: string };
+}
+
+const figureIds = new Set<string>();
+const figureManifestPath = join(content, 'figures', 'manifest.json');
+if (existsSync(figureManifestPath)) {
+  const relManifest = relative(root, figureManifestPath);
+  const manifestSrc = readFileSync(figureManifestPath, 'utf8');
+  let figures: FigureManifestEntry[] = [];
+  try {
+    figures = (JSON.parse(manifestSrc) as { figures?: FigureManifestEntry[] }).figures ?? [];
+  } catch (e) {
+    errors.push(`${relManifest}:1  unparseable JSON: ${(e as Error).message}`);
+  }
+  for (const fig of figures) {
+    if (typeof fig.id !== 'string') {
+      errors.push(`${relManifest}:1  figure entry without a string "id"`);
+      continue;
+    }
+    figureIds.add(fig.id);
+    const line = lineOf(manifestSrc, `"${fig.id}"`);
+    for (const svg of [fig.files?.svg_720, fig.files?.svg_1000]) {
+      if (typeof svg !== 'string' || !existsSync(join(root, 'src', 'assets', 'figures', svg))) {
+        errors.push(
+          `${relManifest}:${line}  figure "${fig.id}": SVG "${svg}" missing from src/assets/figures/`,
+        );
+      }
+    }
+    if (!existsSync(join(content, 'figures', 'receipts', `${fig.id}.json`))) {
+      errors.push(
+        `${relManifest}:${line}  figure "${fig.id}": no receipts sidecar ` +
+          `src/content/figures/receipts/${fig.id}.json`,
+      );
+    }
+  }
+}
+
 /* ── per-lesson checks ───────────────────────────────────────────────── */
 
 interface Frontmatter {
@@ -207,6 +253,20 @@ for (const file of lessonFiles) {
       case 'Lang':
         if (attrValue(el, 'lang') === 'r') rLangBlocks += 1;
         break;
+      case 'FigureExhibit': {
+        const figId = attrValue(el, 'id');
+        const line = el.position?.start.line ?? 0;
+        if (typeof figId !== 'string') {
+          fail(line, '<FigureExhibit> needs a literal id="…" (a figure manifest id)');
+        } else if (!figureIds.has(figId)) {
+          fail(
+            line,
+            `FigureExhibit id "${figId}" does not resolve against ` +
+              `src/content/figures/manifest.json (known: ${[...figureIds].join(', ') || 'none'})`,
+          );
+        }
+        break;
+      }
       case 'ToolTab': {
         const tool = attrValue(el, 'tool');
         if (tool !== 'cc' && tool !== 'cx') {
@@ -287,5 +347,6 @@ console.log(
   `validate-content: OK — ${lessonFiles.length} lesson(s); ` +
     `${scenarioIds.size} scenario(s) (${calloutAnchorCount} callout anchor(s) resolved), ` +
     `${quizIds.size} quiz bank(s), ` +
-    `${rosterLessons.size} roster row(s), ${milestoneCodes.size} milestone(s) indexed.`,
+    `${rosterLessons.size} roster row(s), ${milestoneCodes.size} milestone(s), ` +
+    `${figureIds.size} figure(s) indexed.`,
 );

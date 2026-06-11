@@ -1,0 +1,61 @@
+{
+  "id": "c2-cascade",
+  "title": "The filter cascade, with receipts",
+  "caption": "10,129,347 raw rows \u2192 9,961,866 clean across the three months; each documented filter's removal counted and shown in rubric.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "filter_cascade",
+      "sql": "SELECT * FROM filter_cascade ORDER BY step",
+      "result": [
+        {
+          "step": 0,
+          "id": "raw",
+          "label": "All rows in the three monthly files",
+          "rationale": null,
+          "rows_remaining": 10129347,
+          "rows_removed": 0
+        },
+        {
+          "step": 1,
+          "id": "in_month",
+          "label": "Pickup inside the file's own calendar month",
+          "rationale": "TLC monthly files contain stray rows dated years away (meter clock faults); they would land in the wrong panel cell or outside the panel.",
+          "rows_remaining": 10129258,
+          "rows_removed": 89
+        },
+        {
+          "step": 2,
+          "id": "fare_nonneg",
+          "label": "fare_amount >= 0",
+          "rationale": "Negative fares are refunds, disputes, or voided meters -- not demand.",
+          "rows_remaining": 9968476,
+          "rows_removed": 160782
+        },
+        {
+          "step": 3,
+          "id": "duration_pos",
+          "label": "dropoff strictly after pickup",
+          "rationale": "Zero- and negative-duration trips are meter artifacts; they cannot be completed trips and corrupt every speed or duration measure.",
+          "rows_remaining": 9965415,
+          "rows_removed": 3061
+        },
+        {
+          "step": 4,
+          "id": "speed_le_65",
+          "label": "implied speed <= 65 mph",
+          "rationale": "distance/duration above highway speed is physically implausible inside NYC; odometer or timestamp errors.",
+          "rows_remaining": 9961866,
+          "rows_removed": 3549
+        }
+      ]
+    }
+  ],
+  "honesty_notes": null,
+  "files": {
+    "svg_720": "c2-cascade-720.svg",
+    "svg_1000": "c2-cascade-1000.svg",
+    "png": "c2-cascade.png"
+  }
+}

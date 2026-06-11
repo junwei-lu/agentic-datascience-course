@@ -8,6 +8,10 @@
  *   openers/*.svg   ≤ 14KB raw each (the unit-opener plates; issue #37)
  *   emblems/*.svg   ≤ 4KB raw each (the Roster's role emblems; issue #37)
  *
+ * plus the figure exhibits (issue #36):
+ *
+ *   src/assets/figures/*.svg  ≤ 60KB gzipped, each (SVGO'd)
+ *
  * Exits non-zero on violation; prints the numbers either way.
  */
 
@@ -36,6 +40,12 @@ const tex =
 check('textures combined', tex, 80 * 1024);
 
 check('favicon.svg', statSync(join(root, 'public/favicon.svg')).size, 8 * 1024);
+
+const figuresDir = join(root, 'src/assets/figures');
+for (const f of readdirSync(figuresDir).filter((f) => f.endsWith('.svg')).sort()) {
+  const svg = readFileSync(join(figuresDir, f));
+  check(`figures/${f} gzipped`, gzipSync(svg, { level: 9 }).length, 60 * 1024);
+}
 
 /** Per-file budget over a whole atlas directory (new files are covered
  *  automatically — wave-3 openers/emblems inherit the same ceiling). */

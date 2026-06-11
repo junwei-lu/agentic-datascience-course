@@ -99,6 +99,29 @@ diagrams, math. The Pain band and the unit-hub opener band (which now also
 carries the unit's `openers/*` spot illustration) are the wired-up
 parchment surfaces.
 
+## Figure exhibits (`src/assets/figures/` + `src/content/figures/`)
+
+The real-data exhibits are **not** drawn here — they are rendered by
+`figures-pipeline` (matplotlib, design-system tokens, `svg.fonttype=none`
+so text stays text) and committed in three verbatim pieces:
+
+- `src/assets/figures/<id>-{720,1000}.svg` — both plate widths, SVGO'd
+  with the repo config (`pnpm exec svgo -rf src/assets/figures`); budget
+  **≤60KB gzipped each**, enforced by `scripts/check-asset-budgets.mjs`;
+- `src/content/figures/manifest.json` — the pipeline manifest (captions,
+  data window, honesty notes), copied unmodified;
+- `src/content/figures/receipts/<id>.json` — the per-figure sidecars
+  (generating queries + row counts), copied unmodified.
+
+Lessons embed by manifest id only — `<FigureExhibit id="c2-cascade" />`
+(injected via LessonPage's components map, never imported). The
+component is a typed-import + Zod parse (`src/lib/figures.ts` +
+`src/schemas/figures.ts`), deliberately not a content collection: one
+manifest document, 1:1 receipt satellites. `pnpm validate:content`
+rule 10 fails CI on any id that doesn't resolve, and on manifest entries
+whose SVGs or receipts are missing. To re-sync after a pipeline run:
+copy the three pieces, re-run SVGO, done — no transformation step.
+
 ## How to add an asset
 
 1. Draw it in `scripts/atlas/artwork.mjs` (or a new module) **on a 24 or 48

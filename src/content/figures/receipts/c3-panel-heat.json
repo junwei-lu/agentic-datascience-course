@@ -1,0 +1,24 @@
+{
+  "id": "c3-panel-heat",
+  "title": "One week of the panel: Manhattan, hour \u00d7 day",
+  "caption": "Demand by hour \u00d7 day for Manhattan, week of 2024-02-12, straight from panel_zone_hour (zero cells included). The Feb 13 snowstorm (19.1 cm) cuts a visible trench through the week.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "heat",
+      "sql": "\n        SELECT date_trunc('day', ts_local) AS day, hour(ts_local) AS hh,\n               sum(pickups) AS pickups\n        FROM panel_zone_hour\n        WHERE borough = 'Manhattan'\n          AND ts_local >= TIMESTAMP '2024-02-12'\n          AND ts_local <  TIMESTAMP '2024-02-19'\n        GROUP BY 1, 2 ORDER BY 1, 2\n    ",
+      "rows": 168
+    },
+    {
+      "label": "snow_feb13_cm",
+      "value": 19.110000000000003
+    }
+  ],
+  "honesty_notes": null,
+  "files": {
+    "svg_720": "c3-panel-heat-720.svg",
+    "svg_1000": "c3-panel-heat-1000.svg",
+    "png": "c3-panel-heat.png"
+  }
+}

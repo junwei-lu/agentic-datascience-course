@@ -1,0 +1,32 @@
+{
+  "id": "a1-cleaned-after",
+  "title": "The same month, after the documented cascade",
+  "caption": "2024-03 cleaning ledger (3,582,628 \u2192 3,521,703 rows, every removal counted) beside the cleaned Manhattan demand curve by hour of day.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "march_cascade",
+      "sql": "\n        SELECT count(*) AS raw,\n          count(*) FILTER (WHERE ok_month) AS s1,\n          count(*) FILTER (WHERE ok_month AND ok_fare) AS s2,\n          count(*) FILTER (WHERE ok_month AND ok_fare AND ok_duration) AS s3,\n          count(*) FILTER (WHERE ok_month AND ok_fare AND ok_duration\n                             AND implied_mph <= 65) AS s4\n        FROM trips_flagged WHERE file_month='2024-03'\n    ",
+      "result": {
+        "raw": 3582628,
+        "s1": 3582605,
+        "s2": 3524141,
+        "s3": 3523019,
+        "s4": 3521703
+      }
+    },
+    {
+      "label": "manhattan_hourly",
+      "sql": "\n        SELECT hour(tpep_pickup_datetime) AS hh, count(*) AS trips\n        FROM trips_clean t JOIN zones z ON z.location_id = t.PULocationID\n        WHERE t.file_month = '2024-03' AND z.borough = 'Manhattan'\n        GROUP BY 1 ORDER BY 1\n    ",
+      "rows": 24,
+      "total_trips": 3148474
+    }
+  ],
+  "honesty_notes": null,
+  "files": {
+    "svg_720": "a1-cleaned-after-720.svg",
+    "svg_1000": "a1-cleaned-after-1000.svg",
+    "png": "a1-cleaned-after.png"
+  }
+}

@@ -19,7 +19,7 @@ const label = lang === 'py' ? 'Python' : 'R';
 ---
 
 <div class:list={['lang', `lang-${lang}`]} data-vl={lang}>
-  <h5 class="variant-heading" data-axis="lang">{label}</h5>
+  <h3 class="variant-heading" data-axis="lang">{label}</h3>
   <slot />
   {lang === 'py' && <FallbackNote />}
 </div>

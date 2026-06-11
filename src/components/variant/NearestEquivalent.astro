@@ -26,7 +26,7 @@ const label = tool === 'cc' ? 'Claude Code' : 'Codex';
 const defaultBanner = `${label} doesn't have this natively — its nearest equivalent is below.`;
 ---
 
-<aside class:list={['nearest-equivalent', `ne-${tool}`]} data-ne={tool}>
+<div class:list={['nearest-equivalent', `ne-${tool}`]} data-ne={tool}>
   <p class="t3-banner">
     <span aria-hidden="true">⚐</span>
     <span>{banner ?? defaultBanner}</span>
@@ -36,7 +36,7 @@ const defaultBanner = `${label} doesn't have this natively — its nearest equiv
     <slot />
   </div>
   {watchThisSpace && <WatchThisSpace date={date}>{watchThisSpace}</WatchThisSpace>}
-</aside>
+</div>
 
 <style>
   .nearest-equivalent {

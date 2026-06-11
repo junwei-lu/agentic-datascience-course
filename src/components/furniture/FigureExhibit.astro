@@ -193,6 +193,9 @@ const resultTable = (q: ReceiptQuery) => (Array.isArray(q.result) ? q.result : u
     padding: 12px 2px 14px;
     display: grid;
     gap: 12px;
+    /* let grid children shrink so the SQL <pre> overflow-scrolls instead
+       of forcing the page wider than 360px (default min-width:auto) */
+    min-width: 0;
   }
   .receipts-meta,
   .receipts-honesty {
@@ -210,6 +213,7 @@ const resultTable = (q: ReceiptQuery) => (Array.isArray(q.result) ? q.result : u
   .receipts-query {
     border-top: 1px solid var(--ink-hairline);
     padding-top: 10px;
+    min-width: 0;
   }
   .receipts-label {
     margin: 0 0 6px;
@@ -247,6 +251,11 @@ const resultTable = (q: ReceiptQuery) => (Array.isArray(q.result) ? q.result : u
     border-collapse: collapse;
     width: 100%;
     font-variant-numeric: tabular-nums;
+    /* a multi-column result table can exceed 360px — scroll it internally
+       (display:block makes the table its own overflow container) rather
+       than pushing the page wider */
+    display: block;
+    overflow-x: auto;
   }
   .receipts-table th,
   .receipts-table td {

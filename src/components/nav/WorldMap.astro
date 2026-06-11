@@ -74,7 +74,9 @@ const curiosities = [...worldMapRaw.matchAll(/data-curiosity="([^"]+)"[^>]*><tit
   <div class="map-frame" set:html={svg} />
   <p class="map-label" aria-hidden="true" hidden></p>
 
-  <section class="curiosities" aria-labelledby="curiosities-heading">
+  {
+    curiosities.length > 0 && (
+    <section class="curiosities" aria-labelledby="curiosities-heading">
     <a class="curio-skip" href="#after-curiosities">Skip the curiosities</a>
     <h2 id="curiosities-heading" class="curio-heading">Curiosities</h2>
     <div class="curio-buttons" data-curio-buttons hidden>
@@ -111,7 +113,9 @@ const curiosities = [...worldMapRaw.matchAll(/data-curiosity="([^"]+)"[^>]*><tit
       ))
     }
     <span id="after-curiosities"></span>
-  </section>
+    </section>
+    )
+  }
 </section>
 
 <script>

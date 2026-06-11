@@ -1,0 +1,6 @@
+# Lab-roster row for A2 (one row per lesson).
+lesson: a2
+role: "you, working an order of magnitude faster — but only if you direct the work"
+feature: "the command surface + five prompting patterns + context hygiene"
+humanTime: "the slow tax of an undriven session — drifted answers on long investigations, re-runs to find where it went wrong"
+agentTime: "~30 min to learn; thereafter a first-look on one month (3.5M rows) in minutes, with receipts"

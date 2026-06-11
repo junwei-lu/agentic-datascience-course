@@ -1,0 +1,6 @@
+# Lab-roster row for C3 (one row per lesson).
+lesson: c3
+role: "the data engineer who wires the lab to its systems"
+feature: "MCP connections + the DuckDB warehouse, enrichment joins (weather/events/holidays), and the zone-hour analysis panel"
+humanTime: "days of bespoke glue per source — credentials, retries, schema spelunking, timezone forensics — re-debugged every time a source changes"
+agentTime: "register the server once; the agent explores INFORMATION_SCHEMA and builds the panel in a guided session, raw cached for replication"

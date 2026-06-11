@@ -1,0 +1,103 @@
+# Check Your Bearings — B1 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; >=40% non-plain-MCQ (here 3/4);
+# every option carries feedback_md; source_anchor -> real B1 heading anchors.
+id: b1
+lesson: "B1"
+pass_threshold: 0.8
+questions:
+  # -- shared #1: what an instruction file is FOR (the WhyWhen distinction) --
+  - id: b1-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [context.instruction-files]
+    stem_md: "Two candidate lines for the project's instruction file. Which one earns its place, and why?"
+    options:
+      - id: a
+        text_md: "\"We value clean, well-tested code.\""
+        feedback_md: "This is a mood, not a rule. An agent cannot act on an aspiration; it consumes context every session and changes no behavior. The manual is for checkable facts and prohibitions."
+      - id: b
+        text_md: "\"Never load a full Parquet into memory — query through DuckDB.\""
+        feedback_md: "Correct. It is a prohibition with a clear test: a wrong answer (loading the whole file) is detectable and expensive, which is exactly the kind of mistake the manual exists to prevent."
+      - id: c
+        text_md: "A three-paragraph history of why the project chose DuckDB"
+        feedback_md: "History is documentation for a human reader — it belongs in the README the manual points at. The instruction file is expensive real estate, read in full every session; length there is a tax."
+    answer: [b]
+    explanation_md: "The instruction file is checkable facts and prohibitions, ordered by damage. If you cannot write the check, it is not a rule. Prose for humans goes in the README; the manual points at it."
+    source_anchor: "/units/b/b1/#why-when"
+
+  # -- shared #2: what belongs where (manual vs README vs skill) --
+  - id: b1-q2
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [context.instruction-files, context.hygiene]
+    stem_md: "A fact can live in three places. Match each fact to where it belongs."
+    pairs:
+      - left_md: "`data/raw/` is append-only — never edit a raw file"
+        right_md: "the instruction file"
+        feedback_md: "Always-relevant context the agent needs to avoid a mistake on a typical session — it is read every session and counts against context, so keep it terse."
+      - left_md: "The narrative of how the project's sampling frame was chosen"
+        right_md: "the README / docs"
+        feedback_md: "Documentation for a human reader. The agent reads it only when pointed at it; length is cheap there and a tax in the manual."
+      - left_md: "The full multi-step trip-cleaning procedure"
+        right_md: "a skill (C1)"
+        feedback_md: "A repeatable procedure with steps is loaded on demand when invoked, not carried as always-on context. C1 completes this table."
+    explanation_md: "The instruction file is for always-on facts that prevent mistakes; the README is for human-facing prose the manual points at; a skill is an on-demand procedure. Putting a fact in the wrong place is its own failure mode."
+    source_anchor: "/units/b/b1/#what-belongs-where"
+
+  # -- CC dialect: auto-memory hygiene (what_next) --
+  - id: b1-q3
+    type: what_next
+    tool: cc
+    difficulty: core
+    concept_tags: [context.memory, context.hygiene]
+    stem_md: "Auditing the agent's auto-memory, you find an entry it wrote for itself three weeks ago. What should you do with it?"
+    transcript_md: |
+      ```text
+      auto-memory (session 2024-06-03):
+        "The 2024-02 zone join needs a manual casing fix every time."
+      ```
+    options:
+      - id: a
+        text_md: "Leave it — the agent wrote it, so it must be true"
+        feedback_md: "Auto-memory records inferences with the same confidence as facts. A conclusion true for one unlucky session becomes doctrine for fifty if no one reads the notebook. Audit it."
+      - id: b
+        text_md: "If it is a real invariant, promote it into the committed instruction file; if it was situational, prune it"
+        feedback_md: "Correct. Memory is for discovery; the manual is for truth. Invariants belong in the committed, reviewed manual where they are visible in pull requests — not in a store only the agent sees. Situational notes get pruned before they harden into doctrine."
+      - id: c
+        text_md: "Delete the entire auto-memory store to be safe"
+        feedback_md: "Nuking the notebook throws away the genuine discoveries with the wrong ones. The discipline is pruning and promotion, like reading an RA's notes — not burning the notebook."
+    answer: [b]
+    explanation_md: "Treat auto-memory like an RA's private notebook you periodically read: prune what was situational, promote what is invariant into the committed manual where it is reviewed."
+    source_anchor: "/units/b/b1/#auto-memory"
+
+  # -- CX dialect: the 32 KiB budget and AGENTS.md hierarchy (config_read) --
+  - id: b1-q4
+    type: config_read
+    tool: cx
+    difficulty: core
+    concept_tags: [context.instruction-files]
+    stem_md: "The repo-root instruction file has grown past the 32 KiB budget, bloated with rules that only matter inside `data/`. What is the right fix?"
+    code_md: |
+      ```text
+      AGENTS.md          (repo root) — 41 KiB, over budget
+        ## Data
+        ## data/raw/ append-only rules (long)
+        ## data/processed/ rebuild rules (long)
+        ## Joins
+        ## Time
+      ```
+    options:
+      - id: a
+        text_md: "Move the `data/`-specific rules into a nested `data/AGENTS.md`, leaving the root terse"
+        feedback_md: "Correct. The hierarchy merges general-to-specific and the nested file is loaded only when the agent works under that path. The budget is a forcing function pushing detail to where it is relevant."
+      - id: b
+        text_md: "Request a larger budget so the whole manual fits at the root"
+        feedback_md: "The cap is a feature, not an obstacle. A manual that no longer fits is a manual that stopped being terse; the fix is structure, not a bigger limit."
+      - id: c
+        text_md: "Delete the `data/` rules entirely — they are too long to keep"
+        feedback_md: "The rules are load-bearing (append-only is enforced in B3). The problem is location, not existence: push them down into a nested file, do not drop them."
+    answer: [a]
+    explanation_md: "The hierarchical instruction file merges general-to-specific; the 32 KiB budget forces directory-specific detail down into nested files loaded only where they apply. Structure, not a bigger budget."
+    source_anchor: "/units/b/b1/#two-dialects-for-the-same-manual"

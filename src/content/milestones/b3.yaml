@@ -1,0 +1,14 @@
+# Milestone checklist for B3 — both profiles committed, the refusal demonstrated.
+code: "B3"
+command: "make check-b3"
+feeds: "C2 doubles the raw-data fence at the hook layer; every later lesson runs exploration-by-default with deliberate elevation"
+items:
+  - text: "exploration profile committed — read-only data, no writes, no network egress"
+    hint: "This is the default posture: surveying, planning, thinking. It is also what B2's reconnaissance runs under."
+  - text: "pipeline profile committed — writes scoped to data/processed/ and results/ only; data/raw/ stays read-only even here"
+    hint: "Raw is the one thing that cannot be regenerated, so no profile may write it."
+  - text: "Shell scoped, not just file tools — the universal escape hatch (rm, redirects, psql) is fenced too"
+  - text: "Warehouse credential moved into the environment — no secret in any committed config file or transcript"
+    hint: "A key pasted into a prompt lives in the transcript forever. The agent passes the name, never the value."
+  - text: "Demonstrated refusal run and logged in journal/b3-refusal.md — DROP TABLE trips_raw refused under exploration, before execution"
+    hint: "Predict the verdict (allow / ask / deny), then watch the fence hold. Safety you have seen fire is safety you trust."

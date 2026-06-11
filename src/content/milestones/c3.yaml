@@ -1,0 +1,15 @@
+# Milestone checklist mirroring `make check-c3`.
+code: "C3"
+command: "make check-c3"
+feeds: "D1–D4 estimate on the analysis panel; every later result inherits its zero-cells and DST handling"
+items:
+  - text: "warehouse.duckdb built via read_parquet from the TLC CDN; C2's cleaned tables registered as views"
+    hint: "The agent explores INFORMATION_SCHEMA first — it should learn the schema, not assume it."
+  - text: "weather_hourly, events, holidays, zones enrichment tables built from cached-raw API responses"
+    hint: "Every API response checksummed into data/raw/api/ BEFORE any transform — cache-raw-then-derive."
+  - text: "analysis_panel is a complete zone × hour grid with zero-demand cells INCLUDED"
+    hint: "An hour with no pickups is a real 0, not a missing row; left-join the grid, coalesce to 0."
+  - text: "DST handled as duration-vs-clock, not as phantom timestamps"
+    hint: "March has 743 panel hours, not 744; a gap-spanning trip's clock minutes overstate its true minutes."
+  - text: "All four hook contracts from C2 still pass over the enriched warehouse"
+    hint: "C3 builds on C2's gate — the panel is only worth plumbing because every write passed it."

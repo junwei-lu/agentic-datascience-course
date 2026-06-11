@@ -1,0 +1,3 @@
+# Journal prompt for A1 — data copy of the inline <JournalPrompt>; feeds /journal/.
+lesson: a1
+prompt: "Record the quick win: which problems the agent found in the mangled file, the count it reported for each, and which language each pass used."

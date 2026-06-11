@@ -1,0 +1,101 @@
+# Check Your Bearings — A2 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 2/4);
+# every option carries feedback_md; concept_tags from the frozen taxonomy;
+# source_anchor → real A2 heading anchors minted in a2.mdx Mechanics:
+#   #the-command-surface · #five-prompting-patterns · #context-hygiene
+id: a2
+lesson: "A2"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: clear vs compact, the central hygiene call ─────────────
+  - id: a2-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [context.hygiene]
+    stem_md: "You are forty exchanges into a single first-look on one taxi month. The context has bloated with raw scan transcripts, but you still need the worst-five table you produced earlier. Which move keeps the table and sheds the noise?"
+    options:
+      - id: a
+        text_md: "Compact the session — it summarizes the conversation, pins the findings, and drops the raw transcripts, then continues"
+        feedback_md: "Correct. Compact is for a natural boundary *inside* one task: the conclusions survive, the noise that diluted them does not, and the session carries on."
+      - id: b
+        text_md: "Clear (or start a new session) — a blank slate fixes the bloat"
+        feedback_md: "A blank slate also throws away the worst-five table you still need. Clearing is the right call between *unrelated* tasks, the wrong one mid-investigation."
+      - id: c
+        text_md: "Neither — keep going; the agent will weigh the relevant parts and ignore the rest"
+        feedback_md: "That is exactly the silent-drift trap. A long unstructured session degrades because everything in the window is weighed on every turn; the noise dilutes attention with no error to warn you."
+    answer: [a]
+    explanation_md: "Clear between unrelated tasks; compact at boundaries inside one. The two moves are the whole of context hygiene before D1's subagents."
+    source_anchor: "/units/a/a2/#context-hygiene"
+
+  # ── shared #2: the five patterns, applied to a sloppy prompt (order) ──
+  - id: a2-q2
+    type: order
+    tool: both
+    difficulty: core
+    concept_tags: [context.hygiene, contracts.provenance]
+    stem_md: "A colleague pastes 40 CSV rows into the prompt and asks 'is this data any good?'. Order the fixes so each prompting pattern is applied — files first, then a finished, defensible artifact."
+    items:
+      - { id: point, text_md: "Point at the file with @, instead of pasting 40 rows — keep provenance, stop capping the agent at what was copied" }
+      - { id: scope, text_md: "Scope the question: the five worst problems in this one month, not 'is the data good'" }
+      - { id: show, text_md: "Demand the query and row count behind each problem — make it show its work" }
+      - { id: artifact, text_md: "Demand the artifact: write the findings to journal/first-look.md" }
+    answer: [point, scope, show, artifact]
+    explanation_md: "Point at files → scope the task → make it show its work → demand artifacts. Course-correcting early is the fifth pattern, applied whenever any of these starts to go wrong."
+    source_anchor: "/units/a/a2/#five-prompting-patterns"
+
+  # ── CC dialect: /clear vs /compact at the keyboard (predict_output) ───
+  - id: a2-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [context.hygiene]
+    stem_md: "You have just finished cleaning and are about to start an unrelated plotting task in the same session. You run `/clear`. What happens to the worst-five table from the cleaning task?"
+    code_md: |
+      ```text
+      ❯ /clear
+      ```
+    options:
+      - id: a
+        text_md: "It is gone — /clear drops the whole conversation for a blank slate"
+        feedback_md: "Correct, and here that is the *right* call: plotting is an unrelated task, so zero carry-over is exactly what you want. The table already lives in journal/first-look.md if you demanded the artifact."
+      - id: b
+        text_md: "It is preserved — /clear summarizes the conversation and keeps the findings"
+        feedback_md: "That is /compact, not /clear. /clear keeps nothing; reaching for it mid-investigation is how you lose a table you still need."
+      - id: c
+        text_md: "It is archived to disk automatically before the session resets"
+        feedback_md: "Nothing is auto-saved. Persistence on disk comes from demanding an artifact (pattern 2), not from /clear — which is why the first-look gets written to journal/."
+    answer: [a]
+    explanation_md: "/clear = zero carry-over, right between unrelated tasks. The artifact, not the conversation, is what survives a reset."
+    source_anchor: "/units/a/a2/#context-hygiene"
+
+  # ── CX dialect: built-in command vs skill on the command surface ──────
+  - id: a2-q4
+    type: config_read
+    tool: cx
+    difficulty: core
+    concept_tags: [context.instruction-files, skills.anatomy]
+# The quiz engine labels non-active-tool questions "dialect check"
+# dynamically — never hard-code it in the stem.
+    stem_md: "Running `/skills` in a fresh session lists the entries below. Which of these is a built-in part of the command surface, and which is something your lab authored?"
+    code_md: |
+      ```text
+      $ /skills
+        $clean-trips     .agents/skills/clean-trips/SKILL.md
+        $first-look      .agents/skills/first-look/SKILL.md
+      $ /model
+        (built-in: model + reasoning effort)
+      ```
+    options:
+      - id: a
+        text_md: "/model is built-in and fixed; $clean-trips and $first-look are lab-authored skills, invoked behind a slash of their own"
+        feedback_md: "Correct. Built-ins ship in the box and never change; a skill is something your lab wrote — it lives under .agents/skills/ and is invoked like a command. C1 makes you author one."
+      - id: b
+        text_md: "All three are built-in commands — anything reachable by a slash ships with the tool"
+        feedback_md: "The slash syntax is shared, but origin is not. $clean-trips lives in .agents/skills/ — it is project code, not a built-in, and it travels with the repo, not the tool."
+      - id: c
+        text_md: "All three are skills — /model is just the built-in tool's own skill file"
+        feedback_md: "/model is a fixed built-in with no SKILL.md behind it. The distinction that matters: built-ins are part of the surface; skills are authored procedures invoked through the same syntax."
+    answer: [a]
+    explanation_md: "Built-in command vs skill: same slash, different origin. Built-ins ship fixed; skills are lab-authored and travel with the project — the distinction C1 builds on."
+    source_anchor: "/units/a/a2/#the-command-surface"

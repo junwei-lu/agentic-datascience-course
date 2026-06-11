@@ -1,0 +1,9 @@
+# Parity-matrix row: parallel-agent isolation / worktrees (Tier 2 — same job, different primitive).
+feature: parallel-agent isolation
+tier: 2
+owner: null
+cc: "git worktrees + worktree-spawned agents (composable local primitive)"
+cx: "desktop-app parallel threads (native worktrees) + isolated cloud tasks (managed delegation)"
+date: "2026-06"
+notes: "Same job — run agents in parallel without collision — but CC favors composable local worktrees while Codex favors managed cloud isolation. The asymmetry IS the lesson (D2). Translation: a CC worktree per workstream ≈ a Codex cloud task per workstream."
+lessons: [D2]

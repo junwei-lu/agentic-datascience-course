@@ -1,0 +1,9 @@
+# Parity-matrix row: CI / GitHub integration (Tier 1 — parity feature).
+feature: CI integration
+tier: 1
+owner: null
+cc: "GitHub Actions (`claude-code-action`)"
+cx: "Codex GitHub Action · `@codex` on PRs/issues"
+date: "2026-06"
+notes: "Both run in GitHub Actions and gate merges. Codex additionally reviews via an `@codex` mention. Taught E1; refresh routine in E2."
+lessons: [E1]

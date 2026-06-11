@@ -1,0 +1,9 @@
+# Parity-matrix row: subagent definitions (Tier 1 — parity feature).
+feature: subagent definitions
+tier: 1
+owner: null
+cc: "`.claude/agents/<name>.md` (markdown + frontmatter) · built-ins Explore / Plan / general-purpose"
+cx: "`.codex/agents/<name>.toml` (TOML) · built-ins default / worker / explorer"
+date: "2026-06"
+notes: "Both define named subagents with report-back contracts; the critic-isolation pattern is tool-agnostic. D1 teaches the parallel fan-out."
+lessons: [D1]

@@ -1,0 +1,9 @@
+# Parity-matrix row: see a UI / web page (Tier 2 — same job, different primitive).
+feature: see a UI / web page
+tier: 2
+owner: null
+cc: "Playwright MCP screenshots"
+cx: "computer use · in-app browser · Appshots"
+date: "2026-06"
+notes: "Same job — let the agent observe a rendered page. CC drives a Playwright MCP server; Codex has native computer use. Taught alongside MCP in C3 and the figure loop D1."
+lessons: [C3]

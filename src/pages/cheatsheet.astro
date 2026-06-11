@@ -1,0 +1,695 @@
+---
+/**
+ * /cheatsheet/ — the dialect quick-reference (design/03 §Meta pages:
+ * "dialect table, data-driven"; design/02 §Ledger tables + §Print).
+ *
+ * SAME DATA as /parity-matrix/ (the parity collection) but presented as a
+ * fast scan: grouped by concept area, each row deep-linking to the lesson
+ * that teaches it, plus a per-unit command quick-ref.
+ *
+ * Switcher-aware column EMPHASIS — PURE CSS, no island. The ledger is a real
+ * semantic <table> (like /parity-matrix/), so it always renders correctly
+ * row-by-row on screen and in print — zero transpose risk. Both tool columns
+ * are always present (SEO / Pagefind / no-JS); the reader's active tool —
+ * `html[data-tool]` — gets a tinted ground + tool-ink rule + firmer ink so the
+ * eye lands on their column, while the other is gently de-emphasized. We do
+ * NOT reorder columns (column reorder in an HTML table is fragile). The same
+ * inline head script + tabs.ts that drive the whole site set data-tool here
+ * too; a small in-page tool tab bar (data-tabbar='tool') lets the reader flip
+ * it without leaving the page (it writes the global atom — the site follows).
+ *
+ * Print: ink-on-white, decoration stripped (design/02 §Print discipline) —
+ * the tool-emphasis is neutralized so both columns print as a clean, even
+ * reference card in fixed CC-then-CX (natural DOM) order.
+ */
+import { getCollection } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+
+type Row = CollectionEntry<'parity'>['data'];
+
+const rows = (await getCollection('parity')).map((e) => e.data);
+const byFeature = new Map(rows.map((r) => [r.feature, r]));
+
+// Stable lesson route + #mechanics anchor (every lesson renders that section).
+const lessonHref = (code: string): string =>
+  withBase(`/units/${code[0].toLowerCase()}/${code.toLowerCase()}/#mechanics`);
+const launched = (code: string): boolean => /^[A-C]/.test(code);
+
+const codeify = (s: string): string =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+// Concept-area groupings (design: "grouped by concept area: instruction
+// files, settings, skills, hooks, MCP, subagents, headless, …"). Each entry
+// references a feature name in the parity collection; order within a group is
+// editorial. Rows whose feature isn't found are skipped (keeps page resilient
+// if the data evolves).
+const groups: { id: string; title: string; features: string[] }[] = [
+  {
+    id: 'getting-started',
+    title: 'Getting started',
+    features: ['install & auth', 'built-in slash commands', 'frontier models'],
+  },
+  {
+    id: 'instruction-files',
+    title: 'Instruction files & memory',
+    features: ['instruction files', 'auto-memory'],
+  },
+  {
+    id: 'settings',
+    title: 'Settings & safety',
+    features: ['settings', 'safety modes'],
+  },
+  {
+    id: 'skills',
+    title: 'Skills',
+    features: ['skills'],
+  },
+  {
+    id: 'hooks',
+    title: 'Hooks',
+    features: ['hooks', 'hook events', 'agent-based hook gates'],
+  },
+  {
+    id: 'mcp',
+    title: 'MCP & data access',
+    features: ['MCP registration', 'see a UI / web page', 'computer use / Appshots'],
+  },
+  {
+    id: 'subagents',
+    title: 'Subagents & orchestration',
+    features: [
+      'subagent definitions',
+      'concurrency control',
+      'NotebookEdit + chart outputs',
+    ],
+  },
+  {
+    id: 'sessions',
+    title: 'Sessions, planning & parallel work',
+    features: ['sessions, resume & fork', 'Plan mode', 'parallel-agent isolation'],
+  },
+  {
+    id: 'long-running',
+    title: 'Long-running & scheduled work',
+    features: [
+      'long-running supervision',
+      'massively parallel fan-out',
+      'spawn_agents_on_csv',
+      'scheduled autonomous work',
+    ],
+  },
+  {
+    id: 'headless',
+    title: 'Headless, SDK & CI',
+    features: ['headless run', 'SDK', 'CI integration'],
+  },
+  {
+    id: 'distribution',
+    title: 'Distribution & frontier',
+    features: [
+      'plugins & marketplaces',
+      'Linear / app integrations',
+      'output styles',
+      'agent teams',
+    ],
+  },
+];
+
+const resolvedGroups = groups
+  .map((g) => ({
+    ...g,
+    rows: g.features.map((f) => byFeature.get(f)).filter((r): r is Row => Boolean(r)),
+  }))
+  .filter((g) => g.rows.length > 0);
+
+// Per-unit command quick-ref (the verbs a learner reaches for at each stage).
+const commandRef: {
+  unit: string;
+  label: string;
+  cc: string;
+  cx: string;
+}[] = [
+  {
+    unit: 'A',
+    label: 'Everyday',
+    cc: 'claude · /model · /clear · /compact · /rewind · /permissions',
+    cx: 'codex · /model · /approvals · /skills · /agent',
+  },
+  {
+    unit: 'B',
+    label: 'Memory & safety',
+    cc: 'CLAUDE.md · .claude/rules/ · .claude/settings.json · plan mode',
+    cx: 'AGENTS.md · ~/.codex/config.toml · profiles · read-only approval',
+  },
+  {
+    unit: 'C',
+    label: 'Skills · hooks · MCP',
+    cc: '/skill-name · hooks{} in settings.json · claude mcp add',
+    cx: '$skill-name · hooks.json / [hooks] · codex mcp add',
+  },
+  {
+    unit: 'D',
+    label: 'Orchestration (after launch)',
+    cc: '.claude/agents/*.md · /loop · Dynamic Workflows · git worktree',
+    cx: '.codex/agents/*.toml · Goal Mode · spawn_agents_on_csv · cloud tasks',
+  },
+  {
+    unit: 'E',
+    label: 'Automation (after launch)',
+    cc: 'claude -p --output-format json · Routines · claude-code-action',
+    cx: 'codex exec --json · cloud tasks · @codex · Codex GitHub Action',
+  },
+  {
+    unit: 'F',
+    label: 'The paper (after launch)',
+    cc: 'output styles · agent teams (exp.) · cost/effort tuning',
+    cx: 'AGENTS.md style directives · multiple cloud tasks · effort tuning',
+  },
+];
+
+const today = '2026-06';
+---
+
+<Base
+  title="Dialect cheat sheet"
+  description="Claude Code ↔ Codex dialect quick-reference: the same primitive in both tools, grouped by concept area, each row linking to the lesson that teaches it. Switcher-aware, print-clean."
+>
+  <div class="sheet-page">
+    <p class="kicker"><a href={withBase('/')}>← The map</a></p>
+    <h1>Dialect cheat sheet</h1>
+    <p class="lede">
+      The same primitive in both tools, side by side — grouped by concept area, each row
+      linking to the lesson that teaches it. This is the quick-scan view of the
+      <a href={withBase('/parity-matrix/')}>feature-parity matrix</a>; for tier nuance,
+      translation guides, and dated version claims, follow a row through to the matrix.
+      As of <time datetime={today}>{today}</time>.
+    </p>
+
+    <!-- Tool switcher: writes the GLOBAL atom (tabs.ts) — the whole site
+         follows, and these columns reorder by CSS off html[data-tool]. The
+         no-JS state shows both columns in DOM (CC then CX) under fixed
+         headers; the bar is hidden when JS is off (variants.css). -->
+    <div class="tool-switch" role="group" aria-label="Lead column tool">
+      <span class="tool-switch-label">Lead with</span>
+      <div class="tab-bar" data-tabbar="tool" role="tablist" aria-label="Lead column tool">
+        <button type="button" role="tab" data-value="cc" aria-selected="true">
+          <span aria-hidden="true">✳</span> Claude Code
+        </button>
+        <button type="button" role="tab" data-value="cx" aria-selected="false">
+          <span aria-hidden="true">⬡</span> Codex
+        </button>
+      </div>
+    </div>
+
+    <nav class="group-jump" aria-label="Jump to concept area">
+      {resolvedGroups.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}
+      <a href="#commands">Command quick-ref</a>
+    </nav>
+
+    {
+      resolvedGroups.map((g) => (
+        <section class="group" id={g.id} aria-labelledby={`${g.id}-h`}>
+          <h2 id={`${g.id}-h`}>{g.title}</h2>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby={`${g.id}-h`}>
+            <table class="ledger-grid" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader" class="col-concept">
+                    Concept
+                  </th>
+                  <th scope="col" role="columnheader" class="col-cc">
+                    <span aria-hidden="true">✳</span> Claude&nbsp;Code
+                  </th>
+                  <th scope="col" role="columnheader" class="col-cx">
+                    <span aria-hidden="true">⬡</span> Codex
+                  </th>
+                  <th scope="col" role="columnheader" class="col-lesson">
+                    Lesson
+                  </th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {g.rows.map((r) => (
+                  <tr role="row">
+                    <th scope="row" role="rowheader" class="col-concept">
+                      {r.feature}
+                      <span class="tier-tag" data-tier={r.tier}>
+                        T{r.tier}
+                        {r.tier === 3 &&
+                          (r.owner === 'cc'
+                            ? ' · CC'
+                            : r.owner === 'cx'
+                              ? ' · CX'
+                              : '')}
+                      </span>
+                    </th>
+                    <td role="cell" class="col-cc" set:html={codeify(r.cc)} />
+                    <td role="cell" class="col-cx" set:html={codeify(r.cx)} />
+                    <td role="cell" class="col-lesson">
+                      {r.lessons.length === 0
+                        ? '—'
+                        : r.lessons.map((code) =>
+                            launched(code) ? (
+                              <a href={lessonHref(code)} class="lesson-chip" title={`Taught in lesson ${code}`}>
+                                {code}
+                              </a>
+                            ) : (
+                              // Unshipped (Units D–F): plain chip, never a link.
+                              <span
+                                class="lesson-chip future"
+                                title={`${code} — the expedition continues (ships after launch)`}
+                              >
+                                {code}
+                              </span>
+                            ),
+                          )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="group commands" id="commands" aria-labelledby="commands-h">
+      <h2 id="commands-h">Command quick-ref by unit</h2>
+      <p class="group-sub">
+        The verbs you reach for at each stage of the expedition. Units D–F ship after
+        launch — listed here so the field log is complete.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="commands-h">
+        <table class="ledger-grid cmd-grid" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="col-concept">
+                Unit
+              </th>
+              <th scope="col" role="columnheader" class="col-cc">
+                <span aria-hidden="true">✳</span> Claude&nbsp;Code
+              </th>
+              <th scope="col" role="columnheader" class="col-cx">
+                <span aria-hidden="true">⬡</span> Codex
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {
+              commandRef.map((c) => (
+                <tr role="row">
+                  <th scope="row" role="rowheader" class="col-concept">
+                    <span class="unit-code">{c.unit}</span> {c.label}
+                  </th>
+                  <td role="cell" class="col-cc">
+                    <code>{c.cc}</code>
+                  </td>
+                  <td role="cell" class="col-cx">
+                    <code>{c.cx}</code>
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footnote">
+      Tier tags: <strong>T1</strong> parity · <strong>T2</strong> same job, different
+      primitive · <strong>T3</strong> one-sided (owner noted). Every claim here is dated
+      and revisited quarterly — the
+      <a href={withBase('/parity-matrix/')}>parity matrix</a> carries the translation
+      guides and watch-this-space notes.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .sheet-page {
+    max-width: 1080px;
+    margin-inline: auto;
+    padding: 40px 24px 96px;
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.06em;
+    margin: 0 0 12px;
+  }
+  .kicker a {
+    color: var(--ink-700);
+    text-decoration: none;
+  }
+  h1 {
+    font-family: var(--font-display, var(--font-serif));
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 42px;
+    margin: 0 0 12px;
+  }
+  .lede {
+    max-width: var(--measure);
+    color: var(--ink-700);
+    line-height: 1.6;
+  }
+  time {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Tool switcher bar (in-page; writes the global atom via tabs.ts) ──── */
+  .tool-switch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0 4px;
+  }
+  .tool-switch-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .tab-bar {
+    display: inline-flex;
+    border: 2px solid var(--ink-700);
+  }
+  .tab-bar button {
+    appearance: none;
+    background: var(--paper);
+    border: none;
+    border-right: 1px solid var(--ink-hairline);
+    padding: 6px 14px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-700);
+    cursor: pointer;
+  }
+  .tab-bar button:last-child {
+    border-right: none;
+  }
+  /* Active cell inked by html[data-tool] alone (design/02 §Instrument Plate;
+     visuals never depend on aria-selected). */
+  html[data-tool='cc'] .tab-bar [data-value='cc'],
+  html[data-tool='cx'] .tab-bar [data-value='cx'] {
+    color: var(--paper);
+    background: var(--ink-900);
+  }
+  html[data-tool='cc'] .tab-bar [data-value='cc'] {
+    background: var(--cc-ink-deep);
+  }
+  html[data-tool='cx'] .tab-bar [data-value='cx'] {
+    background: var(--cx-ink-deep);
+  }
+
+  .group-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin: 20px 0 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .group-jump a {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--ink-700);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--ink-hairline);
+  }
+  .group-jump a:hover,
+  .group-jump a:focus-visible {
+    color: var(--ink-900);
+    border-bottom-style: solid;
+  }
+
+  .group {
+    margin-top: 40px;
+    scroll-margin-top: 16px;
+  }
+  .group h2 {
+    font-family: var(--font-serif);
+    font-size: 23px;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+  .group-sub {
+    max-width: var(--measure);
+    color: var(--ink-700);
+    font-size: 14.5px;
+    margin: -4px 0 14px;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .table-scroll:focus-visible {
+    outline: 2px solid var(--gilt);
+    outline-offset: 2px;
+  }
+
+  /* ── Ledger table: a real semantic <table> (like /parity-matrix/) — zero
+     transpose risk. Ledger look = hairlines, small-caps headers, double-rule
+     frame, mono nums. Tool focus is by COLUMN EMPHASIS off html[data-tool]
+     (below), not by reordering — column reorder in a table is fragile. ──── */
+  .ledger-grid {
+    width: 100%;
+    min-width: 640px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    border-top: 3px double var(--ink-700);
+    border-bottom: 3px double var(--ink-700);
+    font-size: 14px;
+  }
+  .ledger-grid .col-concept {
+    width: 22%;
+  }
+  .ledger-grid .col-cc,
+  .ledger-grid .col-cx {
+    width: 31%;
+  }
+  .ledger-grid .col-lesson {
+    width: 16%;
+  }
+  .cmd-grid .col-concept {
+    width: 28%;
+  }
+  .cmd-grid .col-cc,
+  .cmd-grid .col-cx {
+    width: 36%;
+  }
+  .ledger-grid th,
+  .ledger-grid td {
+    text-align: left;
+    vertical-align: top;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .ledger-grid thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    border-bottom: 1px solid var(--ink-700);
+    white-space: nowrap;
+  }
+  .ledger-grid tbody th {
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+  .ledger-grid td code,
+  .ledger-grid th code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    line-height: 1.5;
+    background: var(--paper-2);
+    padding: 0.5px 4px;
+    border-radius: 2px;
+  }
+  .cmd-grid td code {
+    background: none;
+    padding: 0;
+    color: var(--ink-900);
+  }
+
+  .tier-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--ink-500);
+    border: 1px solid var(--ink-hairline);
+    padding: 0 4px;
+    margin-left: 6px;
+    vertical-align: 1px;
+  }
+  .unit-code {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--paper);
+    background: var(--ink-700);
+    padding: 0 6px;
+    margin-right: 4px;
+  }
+
+  .lesson-chip {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-900);
+    text-decoration: none;
+    border: 1px solid var(--ink-700);
+    padding: 0 5px;
+    margin: 0 3px 3px 0;
+  }
+  .lesson-chip:hover,
+  .lesson-chip:focus-visible {
+    background: var(--gilt);
+    border-color: var(--gilt);
+  }
+  .lesson-chip.future {
+    color: var(--ink-500);
+    border-style: dashed;
+    border-color: var(--ink-hairline);
+  }
+
+  /* ── Switcher-aware column EMPHASIS (PURE CSS, design/03 §switcher) ─────
+     Both tool columns are ALWAYS present and readable (no reorder, so no
+     transpose risk). The reader's active tool — html[data-tool] — gets a
+     parchment-tinted ground, a tool-ink left rule, and slightly stronger ink;
+     the other tool's column is gently de-emphasized so the eye lands on the
+     right column first. The whole site sets data-tool; default is cc. ──── */
+  .ledger-grid .col-cc,
+  .ledger-grid .col-cx {
+    transition: background-color 120ms ease;
+  }
+  /* Active tool column: tinted ground + tool-ink left rule + firmer ink. */
+  html[data-tool='cc'] .ledger-grid .col-cc,
+  html[data-tool='cx'] .ledger-grid .col-cx {
+    background: var(--parchment-50);
+    color: var(--ink-900);
+  }
+  html[data-tool='cc'] .ledger-grid .col-cc {
+    box-shadow: inset 3px 0 0 var(--cc-ink);
+  }
+  html[data-tool='cx'] .ledger-grid .col-cx {
+    box-shadow: inset 3px 0 0 var(--cx-ink);
+  }
+  /* Active tool header: pick up the tool-ink so it reads as "your column". */
+  html[data-tool='cc'] .ledger-grid thead .col-cc {
+    color: var(--cc-ink-deep);
+  }
+  html[data-tool='cx'] .ledger-grid thead .col-cx {
+    color: var(--cx-ink-deep);
+  }
+  /* Inactive tool column: gently de-emphasized (still fully readable). */
+  html[data-tool='cc'] .ledger-grid .col-cx,
+  html[data-tool='cx'] .ledger-grid .col-cc {
+    color: var(--ink-700);
+  }
+
+  .footnote {
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink-hairline);
+    max-width: var(--measure);
+    font-size: 14px;
+    color: var(--ink-700);
+    line-height: 1.6;
+  }
+
+  /* ── Print: ink-on-white, decoration stripped, BOTH columns in fixed
+     CC-then-CX order (design/02 §Print: "strips parchment to ink-on-white —
+     it's a textbook"). The switcher bar + jump nav are screen-only. ─────── */
+  @media print {
+    .sheet-page {
+      padding: 0;
+      max-width: none;
+    }
+    .kicker,
+    .group-jump,
+    .tool-switch {
+      display: none;
+    }
+    h1,
+    h2,
+    th,
+    td,
+    .lede,
+    .group-sub,
+    .footnote {
+      color: #000 !important;
+    }
+    .table-scroll {
+      overflow: visible;
+    }
+    .ledger-grid {
+      min-width: 0;
+      border-color: #000;
+      font-size: 9.5pt;
+      page-break-inside: auto;
+    }
+    .group {
+      page-break-inside: avoid;
+    }
+    tr {
+      page-break-inside: avoid;
+    }
+    .ledger-grid th,
+    .ledger-grid td {
+      border-bottom-color: #000;
+    }
+    .ledger-grid thead th {
+      border-bottom-color: #000;
+    }
+    /* Neutralize the screen tool-emphasis: both columns print as a clean,
+       even ink-on-white reference card, fixed CC-then-CX (natural DOM order). */
+    .ledger-grid .col-cc,
+    .ledger-grid .col-cx {
+      background: none !important;
+      box-shadow: none !important;
+      color: #000 !important;
+      transition: none !important;
+    }
+    .ledger-grid td code,
+    .ledger-grid th code {
+      background: none;
+      border: 1px solid #000;
+    }
+    .cmd-grid td code {
+      border: none;
+    }
+    .lesson-chip {
+      border-color: #000;
+      color: #000;
+    }
+    .unit-code {
+      background: none;
+      color: #000;
+      border: 1px solid #000;
+    }
+    .tier-tag {
+      border-color: #000;
+      color: #000;
+    }
+    a {
+      color: #000 !important;
+      text-decoration: none;
+    }
+  }
+</style>

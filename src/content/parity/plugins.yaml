@@ -1,0 +1,9 @@
+# Parity-matrix row: plugins + marketplaces (Tier 1 — parity feature).
+feature: plugins & marketplaces
+tier: 1
+owner: null
+cc: "plugins + marketplaces"
+cx: "plugins + marketplaces (agentskills.io publishing)"
+date: "2026-06"
+notes: "Both distribute reusable extensions through marketplaces. Taught in E3 (lab kit / publishing) — the expedition continues past launch."
+lessons: [E3]

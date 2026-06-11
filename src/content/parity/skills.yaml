@@ -1,0 +1,9 @@
+# Parity-matrix row: skills (Tier 1 — parity feature).
+feature: skills
+tier: 1
+owner: null
+cc: "`.claude/skills/<name>/SKILL.md` — invoke `/name`"
+cx: "`.agents/skills/<name>/SKILL.md` — invoke `$name` (agentskills.io standard, `$skill-creator`)"
+date: "2026-06"
+notes: "SKILL.md anatomy is shared; the agentskills.io standard means a skill authored for one tool largely ports to the other."
+lessons: [C1]

@@ -1,0 +1,10 @@
+# Parity-matrix row: Plan mode (Tier 3 — one-sided, CC owns).
+feature: Plan mode
+tier: 3
+owner: cc
+cc: "Plan mode + built-in Explore / Plan subagents"
+cx: "nearest equivalent: read-only approval profile + explorer subagent"
+date: "2026-06"
+notes: "CC has a first-class read-only planning mode. Codex approximates it with a read-only approval profile plus its explorer subagent — not a fake tab. Taught in B2."
+watchThisSpace: "Codex has no dedicated Plan mode as of 2026-06; vendors converge fast — recheck quarterly."
+lessons: [B2]

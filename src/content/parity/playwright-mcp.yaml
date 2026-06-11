@@ -1,0 +1,10 @@
+# Parity-matrix row: in-app browser / computer use / Appshots (Tier 3 — one-sided, CX owns).
+feature: computer use / Appshots
+tier: 3
+owner: cx
+cc: "nearest equivalent: Playwright MCP (drive + screenshot a browser)"
+cx: "in-app browser · computer use · Appshots (native GUI control)"
+date: "2026-06"
+notes: "Codex natively controls a GUI / browser. CC reaches the same outcomes through a Playwright MCP server. Taught in C3 (data access) and D1."
+watchThisSpace: "CC has no native computer-use as of 2026-06; relies on MCP — recheck quarterly."
+lessons: [C3]

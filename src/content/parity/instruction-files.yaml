@@ -1,0 +1,9 @@
+# Parity-matrix row: instruction files (Tier 1 — parity feature).
+feature: instruction files
+tier: 1
+owner: null
+cc: "`CLAUDE.md` (project + user scopes) · auto-memory · path-scoped `.claude/rules/`"
+cx: "`AGENTS.md` hierarchy (global `~/.codex/`, repo root, nested dirs) · `AGENTS.override.md` · 32 KiB budget"
+date: "2026-06"
+notes: "Both load a project memory file at session start; CC adds auto-memory, Codex enforces a 32 KiB budget across its hierarchy."
+lessons: [B1]

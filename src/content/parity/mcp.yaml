@@ -1,0 +1,9 @@
+# Parity-matrix row: MCP registration (Tier 1 — parity feature).
+feature: MCP registration
+tier: 1
+owner: null
+cc: "`.mcp.json` / `claude mcp add`"
+cx: "`[mcp_servers]` in config.toml / `codex mcp add`"
+date: "2026-06"
+notes: "Same Model Context Protocol; DuckDB / database servers register identically. Cache-raw-then-derive is a shared pattern."
+lessons: [C3]

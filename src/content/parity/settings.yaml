@@ -1,0 +1,9 @@
+# Parity-matrix row: settings / configuration (Tier 1 — parity feature).
+feature: settings
+tier: 1
+owner: null
+cc: "`.claude/settings.json` (user / local / managed layers)"
+cx: "`~/.codex/config.toml` (+ named profiles, layered `.codex/` team config)"
+date: "2026-06"
+notes: "Same layered-override idea, different format (JSON vs TOML). Codex profiles map onto CC's named permission modes."
+lessons: [B3]

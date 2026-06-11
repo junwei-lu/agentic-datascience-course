@@ -32,6 +32,7 @@ import RoleSeal from '../../components/furniture/RoleSeal.astro';
 import MilestoneTicket from '../../components/furniture/MilestoneTicket.astro';
 import Callout from '../../components/furniture/Callout.astro';
 import Figure from '../../components/furniture/Figure.astro';
+import FigureExhibit from '../../components/furniture/FigureExhibit.astro';
 import WatchThisSpace from '../../components/furniture/WatchThisSpace.astro';
 import InstrumentPlate from '../../components/nav/InstrumentPlate.astro';
 import Quiz from '../../components/quiz/Quiz.astro';
@@ -117,6 +118,16 @@ const markedSnippet = `def check(contract, frame):
     <WatchThisSpace date="2026-06">
       Codex hook events still gaining parity with CC's list — recheck quarterly.
     </WatchThisSpace>
+
+    <h2>furniture/FigureExhibit — Unit D real-data exhibits (with receipts)</h2>
+    <p>
+      The three wave-2 D figures from <code>figures-pipeline</code>, each with
+      its collapsed receipts disclosure. d4-spec-curve feeds D4, d3-event-study
+      feeds D3, d1-eda-fleet feeds D1.
+    </p>
+    <FigureExhibit id="d4-spec-curve" />
+    <FigureExhibit id="d3-event-study" />
+    <FigureExhibit id="d1-eda-fleet" />
 
     <h2>Expressive Code — Surveyor's Inks (mark + diff)</h2>
     <Code code={markedSnippet} lang="py" title="contracts.py" mark={[5]} ins={[4]} del={[3]} />

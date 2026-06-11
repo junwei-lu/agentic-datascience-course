@@ -1,0 +1,218 @@
+{
+  "id": "d4-spec-curve",
+  "title": "The specification curve, and the spec that lies",
+  "caption": "Thirteen specifications of the precipitation elasticity (outcome \u00d7 fixed-effects \u00d7 functional form \u00d7 sample filter \u00d7 weather variable), sorted by coefficient: legitimate specs span \u03b2 = +0.004 to +0.036 log-points. The flagged spec s13 conditions on same-hour citywide demand \u2014 an endogenous, post-treatment control \u2014 and collapses the effect to +0.004 on a deceptively tight CI. Illustrative run on the course's data slice.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "analysis_panel",
+      "sql": "SELECT location_id, borough, ts_local, pickups, precipitation, temperature_2m, snowfall, wind_speed_10m FROM panel_zone_hour WHERE borough IN ('Manhattan','Brooklyn','Queens','Bronx','Staten Island')",
+      "rows": 248099
+    },
+    {
+      "label": "spec_curve",
+      "result": [
+        {
+          "spec_id": "s01",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "linear",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.014664674721944881,
+          "se": 0.0015843690774146088,
+          "ci_lo": 0.011559368391993296,
+          "ci_hi": 0.017769981051896467,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s02",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod + date",
+          "functional_form": "linear",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.008718179240902067,
+          "se": 0.0017939127371511736,
+          "ci_lo": 0.0052021748846780985,
+          "ci_hi": 0.012234183597126035,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s03",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone",
+          "functional_form": "linear",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.03375979142478684,
+          "se": 0.0018685927207481453,
+          "ci_lo": 0.030097416990346765,
+          "ci_hi": 0.03742216585922692,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s04",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod + dow",
+          "functional_form": "linear",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.008228499215804402,
+          "se": 0.0015936302081579778,
+          "ci_lo": 0.005105041403139696,
+          "ci_hi": 0.011351957028469108,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s05",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "linear",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "rain_indicator",
+          "beta": 0.03521297860693864,
+          "se": 0.00467778200527109,
+          "ci_lo": 0.026044694349077746,
+          "ci_hi": 0.04438126286479953,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s06",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod + date",
+          "functional_form": "linear",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "rain_indicator",
+          "beta": 0.035571343811077856,
+          "se": 0.006214465241155466,
+          "ci_lo": 0.023391215755237123,
+          "ci_hi": 0.04775147186691859,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s07",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "linear",
+          "sample_filter": "manhattan_only",
+          "weather_var": "precip_mm",
+          "beta": 0.028513621482351443,
+          "se": 0.0023002895490828504,
+          "ci_lo": 0.024005136812135175,
+          "ci_hi": 0.03302210615256771,
+          "n": 125165,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s08",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "linear",
+          "sample_filter": "daytime_07_22",
+          "weather_var": "precip_mm",
+          "beta": 0.016155599747457117,
+          "se": 0.0012803982902813388,
+          "ci_lo": 0.01364606521263903,
+          "ci_hi": 0.018665134282275203,
+          "n": 180996,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s09",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "linear",
+          "sample_filter": "outer_boroughs",
+          "weather_var": "precip_mm",
+          "beta": 0.003874337817278477,
+          "se": 0.001705378978862633,
+          "ci_lo": 0.0005318564387160225,
+          "ci_hi": 0.007216819195840931,
+          "n": 122934,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s10",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "linear",
+          "sample_filter": "feb_mar_only",
+          "weather_var": "precip_mm",
+          "beta": 0.027777649324651956,
+          "se": 0.0019890742918310914,
+          "ci_lo": 0.023879135350088503,
+          "ci_hi": 0.03167616329921541,
+          "n": 160106,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s11",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod + date",
+          "functional_form": "plus_temp_control",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.008718685804504798,
+          "se": 0.001794088368711188,
+          "ci_lo": 0.0052023372167486525,
+          "ci_hi": 0.012235034392260945,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s12",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod",
+          "functional_form": "quadratic",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.008056239594678872,
+          "se": 0.003650810501682063,
+          "ci_lo": 0.0009007824970014219,
+          "ci_hi": 0.015211696692356322,
+          "n": 248099,
+          "endogenous": ""
+        },
+        {
+          "spec_id": "s13",
+          "outcome": "log_pickups",
+          "fixed_effects": "zone + hod + date",
+          "functional_form": "linear + same-hour demand control",
+          "sample_filter": "all_zone_hours",
+          "weather_var": "precip_mm",
+          "beta": 0.003790893748671905,
+          "se": 0.001680043860080138,
+          "ci_lo": 0.0004980682904671845,
+          "ci_hi": 0.007083719206876626,
+          "n": 248099,
+          "endogenous": "yes"
+        }
+      ]
+    },
+    {
+      "label": "endogenous_spec_s13",
+      "result": {
+        "spec_id": "s13",
+        "beta_precip": 0.00379,
+        "se_precip": 0.00168,
+        "control_beta_log_city": 0.6847,
+        "comparable_clean_spec": "s02",
+        "comparable_clean_beta": 0.00872
+      }
+    }
+  ],
+  "honesty_notes": "Illustrative run on the course's 2024-02/03/06 slice: outcome is log(pickups) over nonzero zone-hours so all thirteen coefficients are comparable (log-points); whiskers are 95% classical CIs after FE absorption (iterative within-demeaning, dof-corrected for the absorbed dummies). ENDOGENOUS-CONTROL NOTE: spec s13 adds same-hour citywide demand (log_city) as a regressor. Weather moves demand THROUGH aggregate volume, so conditioning on it is a post-treatment / endogenous control: the precipitation coefficient falls from +0.009 (s02, identical FE) to +0.004, and the control absorbs the variance so the CI looks reassuringly tight. This is D4's planted bug \u2014 the finding the isolated referee files in Incident Report #2.",
+  "files": {
+    "svg_720": "d4-spec-curve-720.svg",
+    "svg_1000": "d4-spec-curve-1000.svg",
+    "png": "d4-spec-curve.png"
+  }
+}

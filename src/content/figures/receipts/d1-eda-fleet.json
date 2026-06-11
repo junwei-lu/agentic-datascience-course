@@ -1,0 +1,60 @@
+{
+  "id": "d1-eda-fleet",
+  "title": "The EDA fleet: one borough per RA",
+  "caption": "Five boroughs' hourly demand against precipitation, rendered on identical axes \u2014 the parallel-RA EDA output. Manhattan's raw correlation is +0.10; Queens's raw +0.00 flips to -0.11 once hour-of-day is partialled out \u2014 the timing confound the isolated adviser catches. Real query results.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "borough_hourly",
+      "sql": "SELECT borough, ts_local, sum(pickups) AS p, any_value(precipitation) AS pr FROM panel_zone_hour GROUP BY 1, 2",
+      "rows": 10795
+    },
+    {
+      "label": "correlations",
+      "result": [
+        {
+          "borough": "Manhattan",
+          "n": 2159,
+          "mean_pickups": 4122.023622047244,
+          "r_raw": 0.10212510823271886,
+          "r_within_hod": 0.11892154307061538
+        },
+        {
+          "borough": "Queens",
+          "n": 2159,
+          "mean_pickups": 402.2691060676239,
+          "r_raw": 0.0014264884093165221,
+          "r_within_hod": -0.11460237831693172
+        },
+        {
+          "borough": "Brooklyn",
+          "n": 2159,
+          "mean_pickups": 58.72811486799444,
+          "r_raw": 0.050801977362299335,
+          "r_within_hod": 0.05708089090598392
+        },
+        {
+          "borough": "Bronx",
+          "n": 2159,
+          "mean_pickups": 13.344603983325614,
+          "r_raw": -0.006013057802454048,
+          "r_within_hod": -0.003375549181299953
+        },
+        {
+          "borough": "Staten Island",
+          "n": 2159,
+          "mean_pickups": 0.13571097730430756,
+          "r_raw": 0.04936522884749542,
+          "r_within_hod": 0.04310001148974693
+        }
+      ]
+    }
+  ],
+  "honesty_notes": "Real correlations from panel_zone_hour (clean trips, zero cells kept). r is the raw Pearson correlation of hourly borough demand with precipitation; r|hod is the within-hour-of-day correlation (hour-of-day means removed from both series). Staten Island averages under one pickup per hour \u2014 yellow cabs barely serve it, so its panel is near-empty by construction, not by filtering.",
+  "files": {
+    "svg_720": "d1-eda-fleet-720.svg",
+    "svg_1000": "d1-eda-fleet-1000.svg",
+    "png": "d1-eda-fleet.png"
+  }
+}

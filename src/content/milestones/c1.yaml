@@ -1,0 +1,15 @@
+# Milestone checklist mirroring `make check-c1`.
+code: "C1"
+command: "make check-c1"
+feeds: "C2 runs /clean-trips under enforced contracts; D1 uses /paper-summary; D4 weaponizes /demanding-adviser into the referee"
+items:
+  - text: "All three skills authored in both dialects from the same policy notes"
+    hint: "/clean-trips (procedure), /paper-summary (scholarship), /demanding-adviser (judgment)."
+  - text: "/clean-trips carries every threshold WITH its rationale, not bare numbers"
+    hint: "speed > 65 mph in Manhattan = GPS error; negative fare = voided transaction — drop and count."
+  - text: "Each skill's frontmatter description reads as a trigger, not a title"
+    hint: "The description is the interface the agent matches against; vague descriptions never fire."
+  - text: "/paper-summary run on two related papers produces the structured one-page read each"
+    hint: "Question, identification, data, findings, limitations, relation to our project."
+  - text: "/demanding-adviser run on the project brief; its three hardest questions logged in journal/"
+    hint: "What is the identifying variation? What would falsify this? Where does leakage hide?"

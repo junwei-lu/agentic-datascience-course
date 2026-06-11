@@ -1,0 +1,206 @@
+/**
+ * openers.mjs — the unit-opener spot illustrations (design/02 §Asset
+ * production; §Layout §1: "one ink line-art spot illustration that
+ * stroke-draws on first view"). Launch units A–C; D–F stay uncharted
+ * until wave 3.
+ *
+ * Each plate is a 340×200 scene at 48px-grid weights (2.5 primary /
+ * 1.5 detail), instruments and objects only — no humans, per the emblem
+ * rule's spirit. STROKE-DRAWABLE CONTRACT: every piece of linework is a
+ * continuous stroked path carrying `pathLength="1"` plus a `data-draw`
+ * order index (1 = primary structure, 2 = detail), so the `.ink-draw`
+ * utility (src/styles/global.css + src/scripts/ink-draw.ts) can run the
+ * Tier-M stroke-dashoffset draw with nothing but CSS transitions.
+ * Fills, patterns and the single accent carry `data-fade` and fade in
+ * as the linework finishes. With no JS (or in the gallery) the SVGs are
+ * simply static engravings — the hooks are inert.
+ */
+
+import { T, W } from './svg.mjs';
+
+const P = `fill="none" stroke="${T.ink700}" stroke-width="${W.primary48}" stroke-linejoin="round"`;
+const D = `fill="none" stroke="${T.ink700}" stroke-width="${W.detail48}" stroke-linejoin="round"`;
+
+/** A drawable path: normalized length + draw-order hook on the element
+ *  itself (not the group), so SVGO's group collapsing can never strand
+ *  the hook. Adjacent drawables with identical attrs may merge — the
+ *  merged path still draws sequentially, which is exactly the quill. */
+const dp = (order, d) => `<path pathLength="1" data-draw="${order}" d="${d}"/>`;
+const dc = (order, cx, cy, r) =>
+  `<circle pathLength="1" data-draw="${order}" cx="${cx}" cy="${cy}" r="${r}"/>`;
+const de = (order, cx, cy, rx, ry) =>
+  `<ellipse pathLength="1" data-draw="${order}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+
+/* ════════════════════════════════════════════════════════════════════════
+ * A — THE HARBOR. Arrival: the packet ship made fast at the dock, gangway
+ * down, a sea chest landed, signal flags flying. Accent: one rubric flag.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+const HULL = 'M44 116Q120 128 192 120L188 154Q124 162 64 154Q48 138 44 116Z';
+
+const harborA = {
+  accent: 'rubric (the hoisted signal flag)',
+  title:
+    'Unit A opener — The Harbor. The packet ship made fast, gangway down; a sea chest waits on the dock and the signal flags say a survey is beginning.',
+  patterns: ['hatch'],
+  art: `
+<g data-fade="1" stroke="none">
+  <path d="${HULL}" fill="${T.p100}"/>
+  <path d="M44 116Q120 128 192 120L190 130Q120 138 46 126Z" fill="url(#pat-hatch)"/>
+  <path d="M258 140v-12q13-7 26 0v12z" fill="${T.p200}"/>
+</g>
+<g data-fade="1" fill="none" stroke="${T.ink700}" stroke-width="${W.detail48}" stroke-linejoin="round">
+  <path d="M109.6 37 118.3 39.3 118.3 49.3 109.6 47Z" fill="${T.rubric}" stroke="none"/>
+  <path d="M123.2 40.5 131.9 42.8 131.9 52.8 123.2 50.5Z" fill="${T.p300}"/>
+  <path d="M136.8 44 145.5 46.3 139.5 53.5Z" fill="${T.p200}"/>
+</g>
+<g ${P}>
+  ${dp(1, 'M6 160h328')}
+  ${dp(1, HULL)}
+  ${dp(1, 'M98 122V34M152 122V48')}
+  ${dp(1, 'M76 54h44M68 70h60M126 62h52')}
+  ${dp(1, 'M46 118L12 100')}
+  ${dp(1, 'M208 140h126M208 146h126')}
+  ${dp(1, 'M214 146v32M250 146v30M288 146v28M326 146v26')}
+  ${dp(1, 'M172 122l46 20M167 128l46 20')}
+  ${dp(1, 'M258 140v-12M284 140v-12M258 128q13-7 26 0M258 140h26')}
+  ${dc(1, 18, 157, 5)}
+</g>
+<g ${D}>
+  ${dp(2, 'M16 170q9-6 18 0t18 0t18 0M140 182q9-6 18 0t18 0t18 0M262 172q9-6 18 0t18 0M8 188q9-6 18 0t18 0M286 186q8-5 16 0t16 0')}
+  ${dp(2, 'M78 56q20 7 40 0M70 72q26 9 52 0M128 64q24 8 48 0')}
+  ${dp(2, 'M46 126Q120 138 190 130')}
+  ${dp(2, 'M98 34L16 102M98 34L152 48M152 48L190 116')}
+  ${dp(2, 'M152 48q8-4 14-1')}
+  ${dp(2, 'M196 44q4-5 8 0q4-5 8 0M218 32q3-4 6 0q3-4 6 0')}
+  ${dp(2, 'M44 120Q30 140 21 153M18 152v-4')}
+  ${dp(2, 'M183.5 127 178.5 132M195 132 190 137M206.5 137 201.5 142')}
+  ${dp(2, 'M266.5 126v14M275.5 126v14')}
+  ${dp(2, 'M224 140v6M240 140v6M250 140v6M294 140v6M312 140v6')}
+  ${dp(2, 'M214 156l36 18M250 156l-36 18')}
+</g>`,
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+ * B — THE LIBRARY. The lab manual open on its reading stand, charts rolled
+ * and waiting, the rare-books gate ajar. Accent: the rubric ribbon
+ * bookmark.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+const PAGE_L = 'M170 92q-17-8-33 0l2 21q15-7 31-1z';
+const PAGE_R = 'M170 92q17-8 33 0l-2 21q-15-7-31-1z';
+const DESK = 'M132 116h76l8 16H124z';
+const VAULT = 'M246 178V107q34-25 68 0v71z';
+
+const libraryB = {
+  accent: 'rubric (the manual’s ribbon bookmark)',
+  title:
+    'Unit B opener — The Library. The lab manual lies open on its reading stand, the charts are rolled and waiting, and the rare-books gate stands ajar.',
+  patterns: ['hatch'],
+  art: `
+<g data-fade="1" stroke="none">
+  <path d="${VAULT}" fill="url(#pat-hatch)"/>
+  <path d="${DESK}" fill="${T.p200}"/>
+  <path d="M58 156h44v22H58z" fill="url(#pat-hatch)"/>
+  <path d="${PAGE_L}" fill="${T.p50}"/>
+  <path d="${PAGE_R}" fill="${T.p50}"/>
+  <path d="M166 114l-2 22 4-4 4 4-1-22z" fill="${T.rubric}"/>
+</g>
+<g ${P}>
+  ${dp(1, 'M10 178h320')}
+  ${dp(1, 'M240 178V104q40-30 80 0v74')}
+  ${dp(1, 'M320 106L272 114V186L320 178Z')}
+  ${dp(1, `${PAGE_L}M170 92q17-8 33 0l-2 21q-15-7-31-1`)}
+  ${dp(1, DESK)}
+  ${dp(1, 'M162 171l4-39M178 171l-4-39M144 178v-7h48v7')}
+  ${dp(1, 'M56 178v-24M102 178v-24M54 154h50')}
+  ${dp(1, 'M66 154V112M78 154V114')}
+  ${dp(1, 'M86 154L96 116M98 154L106 120')}
+  ${dp(1, 'M40 178L60 134M47 178L67 137')}
+  ${dp(1, 'M110 34h20l-4 7h-12z')}
+</g>
+<g ${D}>
+  ${dp(2, 'M14 184h312')}
+  ${dp(2, 'M246 178V107q34-25 68 0v71')}
+  ${dp(2, 'M308 108V180M296 110V182M284 112V184M320 140L272 148')}
+  ${dc(2, 278, 148, 4)}
+  ${dp(2, 'M278 152v6')}
+  ${dp(2, 'M248 132h20M248 152h20')}
+  ${dp(2, 'M251 132v-9M255 132v-11M259 132v-8M263 132v-10M251 152v-9M256 152v-11M261 152v-8')}
+  ${dp(2, 'M145 99q11-5 21-2M145 106q11-5 21-2M195 99q-11-5-21-2M195 106q-11-5-21-2M170 92v21')}
+  ${dp(2, 'M164 145h12')}
+  ${dp(2, 'M56 166h46')}
+  ${de(2, 72, 112, 6, 2.8)}
+  ${dc(2, 101, 117, 5)}
+  ${dc(2, 101, 117, 1.8)}
+  ${dc(2, 63.5, 135, 4.5)}
+  ${dc(2, 63.5, 135, 1.6)}
+  ${dp(2, 'M65 130l13 1')}
+  ${dp(2, 'M120 4v22M120 26q3.5 3.5 0 8-3.5-4.5 0-8')}
+</g>`,
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+ * C — THE WATERWORKS. The great valve wheel over the junction, the
+ * contract sealed in wax on its face, water running through the filter
+ * grate (two coarse lines in, three fine lines out). Accent: wax.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+const waterworksC = {
+  accent: 'wax (the contract seal on the junction)',
+  title:
+    'Unit C opener — The Waterworks. The great valve wheel stands over the junction, the contract is sealed in wax on its face, and the water runs out through the filter grate cleaner than it came in.',
+  patterns: ['hatch'],
+  art: `
+<g data-fade="1" stroke="none">
+  <path d="M8 118h324v28H8z" fill="${T.p100}"/>
+  <path d="M140 108h40v48h-40z" fill="${T.p200}"/>
+  <path d="M168 108h12v48h-12z" fill="url(#pat-hatch)"/>
+</g>
+<g data-fade="1" stroke="none">
+  <g fill="${T.wax}">
+    <circle cx="160" cy="130" r="10.5"/>
+    <circle cx="151.5" cy="135" r="3"/>
+    <circle cx="168" cy="124.5" r="2.6"/>
+    <path d="M155 139l-4 14 5-3z"/>
+    <path d="M165 139l4 14-5-3z"/>
+  </g>
+  <g fill="none" stroke="${T.p50}" stroke-width="${W.detail48}" stroke-linejoin="round">
+    <circle cx="160" cy="130" r="7"/>
+    <path d="M160 124.5l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6z"/>
+  </g>
+</g>
+<g ${P}>
+  ${dp(1, 'M8 184h324')}
+  ${dp(1, 'M8 118h132M8 146h132M180 118h62M180 146h62M266 118h66M266 146h66')}
+  ${dp(1, 'M140 108h40v48h-40z')}
+  ${dp(1, 'M136 112v36M184 112v36')}
+  ${dp(1, 'M160 84v24M152 100h16')}
+  ${dc(1, 160, 58, 26)}
+  ${dc(1, 160, 58, 4.5)}
+  ${dp(1, 'M242 112h24v40h-24z')}
+  ${dp(1, 'M60 118v-9')}
+  ${dc(1, 60, 100, 9)}
+  ${dp(1, 'M52 146l-8 38M68 146l8 38M282 146l-8 38M298 146l8 38')}
+</g>
+<g ${D}>
+  ${dc(2, 160, 58, 21)}
+  ${dp(2, 'M160 37v16.5M160 79V62.5M178.2 47.5 163.9 55.7M141.8 47.5 156.1 55.7M178.2 68.5 163.9 60.3M141.8 68.5 156.1 60.3')}
+  ${dp(2, 'M248 116v32M254 116v32M260 116v32')}
+  ${dp(2, 'M52 118v28M56 118v28M300 118v28M304 118v28')}
+  ${dp(2, 'M16 127q10-5 20 0t20 0t20 0t20 0M20 139q10-5 20 0t20 0t20 0t20 0')}
+  ${dp(2, 'M186 127q9-5 18 0t18 0M188 139q8-5 16 0t16 0')}
+  ${dp(2, 'M272 124q8-4 16 0t16 0t16 0M272 133q8-4 16 0t16 0t16 0M272 142q8-4 16 0t16 0t16 0')}
+  ${dp(2, 'M60 100l5-5M60 93v3M54 97l2 2M66 97l-2 2')}
+  ${dc(2, 60, 100, 1.2)}
+  ${dp(2, 'M46 170h30M276 170h30')}
+  ${dp(2, 'M160 161q-2.4 3.6 0 6.6 2.4-3 0-6.6M160 173q-1.8 2.7 0 5 1.8-2.3 0-5')}
+</g>`,
+};
+
+/** unit id → opener plate (launch wave: A, B, C; D–F are wave 3). */
+export const openers = {
+  a: harborA,
+  b: libraryB,
+  c: waterworksC,
+};

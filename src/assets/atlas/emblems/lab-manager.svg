@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 64px emblem oval | stroke 2.5 primary / 1.5 detail (60%) at 48px-grid weights | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke-linejoin="round" viewBox="0 0 64 64"><title>Role emblem — the lab manager: the schedule board and the keyring. Absorbed at E2.</title><ellipse cx="32" cy="32" fill="var(--parchment-50, #fbf6ea)" stroke="var(--ink-700, #52402c)" stroke-width="2.5" data-emblem-frame="oval" rx="27" ry="30"/><g stroke="var(--ink-700, #52402c)" data-emblem-glyph="instrument"><ellipse cx="32" cy="32" stroke-width="1.5" rx="23.5" ry="26.5"/><g stroke-width="2.5"><path d="M19 14h26v20H19z"/><circle cx="32" cy="45" r="5.5"/><path d="M36.5 48.5 44 53m-2.5-1.5 1.5-2.4m-15.5-.6L21 54m2-2.2-1.6-2.4"/></g><path stroke-width="1.5" d="M19 20h26m-22 5.5h8m4 0h6M23 30h8m4 0h6m-9 4v5.7"/></g></svg>

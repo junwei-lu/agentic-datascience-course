@@ -4,10 +4,11 @@
  * site-wide `<dialog>`: left page, the position cards (engraved role
  * emblems, not portraits); right page, the running-totals ledger.
  *
- * NOTE on emblems: the shipped Atlas kit (48 SVGs, docs/assets.md) carries
- * NO per-role emblems yet — wave 3 work. Cards therefore use the RoleSeal
- * wax base + the role's name in small caps (the kit's documented fallback);
- * swap to `atlas/emblems/*` when they land.
+ * Emblems: the Atlas kit's `atlas/emblems/<slug>.svg` (issue #37) — oval
+ * frame around the role's instrument glyph, inlined so the card states can
+ * re-ink it: vacant = dotted "POSITION VACANT" oval + ghosted glyph;
+ * complete = fully inked emblem. Any roster row whose role has no emblem
+ * yet falls back to the RoleSeal wax base (the kit's original fallback).
  *
  * Position state is journal-derived at runtime: each card carries the same
  * `[data-stop]` hooks the map and itinerary use, so scripts/map.ts paints
@@ -34,6 +35,21 @@ const POSITIONS: { role: string; lesson: string }[] = [
   { role: 'the reproducibility checker', lesson: 'e1' },
 ];
 
+/** Role emblems by slug (scripts/atlas/emblems.mjs · `pnpm build:atlas`). */
+const emblemFiles = import.meta.glob<string>('../../assets/atlas/emblems/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+/** 'the RA pool' → 'ra-pool' (the emblem filename contract). */
+const roleSlug = (role: string) =>
+  role
+    .toLowerCase()
+    .replace(/^the\s+/, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const emblemFor = (role: string) => emblemFiles[`../../assets/atlas/emblems/${roleSlug(role)}.svg`];
+
 const route = await loadRoute();
 const stops = new Map(route.flatMap((u) => u.stops.map((s) => [s.id, { ...s, unit: u.unit }])));
 
@@ -54,6 +70,7 @@ const cards = [
   return {
     ...p,
     code: p.lesson.toUpperCase(),
+    emblem: emblemFor(p.role) ?? null,
     row: rowFor.get(p.lesson) ?? null,
     published: stop?.published ?? false,
     unit: stop?.unit ?? p.lesson.slice(0, 1),
@@ -93,33 +110,39 @@ const cards = [
                     }
                   : {})}
               >
-                <span class="emblem" aria-hidden="true">
-                  {/* RoleSeal wax base — per-role emblems are wave 3 */}
-                  <svg width="44" height="44" viewBox="0 0 28 28" fill="none" focusable="false">
-                    <ellipse class="emblem-oval" cx="14" cy="14" rx="13" ry="13" />
-                    <g class="emblem-wax" fill="var(--wax)">
-                      <circle cx="14" cy="14" r="11" />
-                      <circle cx="4.8" cy="17.3" r="2.5" />
-                      <circle cx="23.3" cy="9.6" r="2.2" />
-                      <circle cx="17.9" cy="24.5" r="1.9" />
-                    </g>
-                    <circle
-                      class="emblem-ring"
-                      cx="14"
-                      cy="14"
-                      r="8.3"
-                      stroke="var(--parchment-50)"
-                      stroke-width="1.05"
-                    />
-                    <path
-                      class="emblem-star"
-                      d="M14 8.2l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"
-                      stroke="var(--parchment-50)"
-                      stroke-width="1.75"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                </span>
+                {
+                  card.emblem ? (
+                    <span class="emblem emblem-art" aria-hidden="true" set:html={card.emblem} />
+                  ) : (
+                    <span class="emblem" aria-hidden="true">
+                      {/* RoleSeal wax base — roles without an emblem yet */}
+                      <svg width="44" height="44" viewBox="0 0 28 28" fill="none" focusable="false">
+                        <ellipse class="emblem-oval" cx="14" cy="14" rx="13" ry="13" />
+                        <g class="emblem-wax" fill="var(--wax)">
+                          <circle cx="14" cy="14" r="11" />
+                          <circle cx="4.8" cy="17.3" r="2.5" />
+                          <circle cx="23.3" cy="9.6" r="2.2" />
+                          <circle cx="17.9" cy="24.5" r="1.9" />
+                        </g>
+                        <circle
+                          class="emblem-ring"
+                          cx="14"
+                          cy="14"
+                          r="8.3"
+                          stroke="var(--parchment-50)"
+                          stroke-width="1.05"
+                        />
+                        <path
+                          class="emblem-star"
+                          d="M14 8.2l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"
+                          stroke="var(--parchment-50)"
+                          stroke-width="1.75"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  )
+                }
                 <div class="position-body">
                   <p class="position-role">{card.role}</p>
                   <p class="position-vacant">
@@ -315,7 +338,23 @@ const cards = [
   .emblem {
     flex: none;
   }
-  /* Vacant: dotted oval, wax hidden. */
+  .emblem-art :global(svg) {
+    display: block;
+    width: 56px;
+    height: 56px;
+  }
+  /* Engraved role emblems (atlas/emblems/*): vacant re-strokes the oval
+     frame dotted — the "POSITION VACANT" oval — and ghosts the instrument
+     glyph; complete restores the asset's own inked state. */
+  .position-card:not([data-state='complete']) .emblem :global([data-emblem-frame]) {
+    stroke: var(--ink-500);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 4;
+  }
+  .position-card:not([data-state='complete']) .emblem :global([data-emblem-glyph]) {
+    opacity: 0.18; /* ghost of the instrument until absorbed */
+  }
+  /* Wax-base fallback (roles without an emblem yet): same state language. */
   .emblem-oval {
     fill: none;
     stroke: var(--ink-500);

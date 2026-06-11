@@ -30,6 +30,14 @@ const openerFiles = import.meta.glob<string>('../assets/atlas/landmarks/*-96.svg
   import: 'default',
   eager: true,
 });
+// The unit-opener spot illustrations (Atlas kit, issue #37) — launch units
+// only; d/e/f have no file yet (uncharted), so their hubs simply skip the
+// figure until wave 3 ships the plates.
+const spotFiles = import.meta.glob<string>('../assets/atlas/openers/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 const { unit } = Astro.props;
 const { Content } = await render(unit);
@@ -39,6 +47,7 @@ const hub = route.find((u) => u.unit === unit.data.unit);
 if (!hub) throw new Error(`UnitHub: unit "${unit.data.unit}" missing from the course outline.`);
 
 const opener = openerFiles[`../assets/atlas/landmarks/${hub.landmarkId.replace(/^lm-/, '')}-96.svg`] ?? '';
+const spot = spotFiles[`../assets/atlas/openers/${hub.unit}.svg`] ?? '';
 const NUMERALS: Record<string, string> = { a: 'I', b: 'II', c: 'III', d: 'IV', e: 'V', f: 'VI' };
 const numeral = NUMERALS[hub.unit];
 
@@ -54,6 +63,16 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
   title={`Unit ${hub.unit.toUpperCase()} — ${unit.data.title}`}
   description={unit.data.tagline ?? `${unit.data.title}: ${hub.landmark}.`}
 >
+  {
+    spot && (
+      <Fragment slot="head">
+        {/* Pre-paint arming for the ink-draw (global.css `.ink-draw`):
+            without JS this never runs and the opener stays a static
+            engraving. is:inline keeps it synchronous. */}
+        <script is:inline>document.documentElement.setAttribute('data-ink-draw', '');</script>
+      </Fragment>
+    )
+  }
   <article class="unit-hub">
     <!-- ── The parchment opener ──────────────────────────────────────── -->
     <header class="hub-opener texture-parchment" data-unit-progress={hub.unit}>
@@ -112,6 +131,11 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
           </section>
         )
       }
+
+      <!-- The unit-opener spot illustration (design/02 §Layout: the
+           §1-equivalent band) — stroke-draws once on first view via
+           scripts/ink-draw.ts; the SVG's <title> is the a11y/lore layer. -->
+      {spot && <figure class="hub-spot ink-draw" set:html={spot} />}
 
       <div class="hub-narrative">
         <Content />
@@ -183,6 +207,7 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
 
 <script>
   import '../scripts/map';
+  import '../scripts/ink-draw';
 </script>
 
 <style>
@@ -349,6 +374,18 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
   .position-code {
     font-weight: 600;
     color: var(--ink-900);
+  }
+
+  /* ── The unit-opener spot illustration (issue #37) ─────────────────── */
+  .hub-spot {
+    display: flex;
+    justify-content: center;
+    margin: 36px auto 0;
+  }
+  .hub-spot :global(svg) {
+    display: block;
+    max-width: 100%;
+    height: auto; /* native 340×200; shrinks below 340px viewports */
   }
 
   /* ── Opener narrative with the ink drop cap ────────────────────────── */

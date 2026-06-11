@@ -5,11 +5,13 @@
  *   world-map.svg   ≤ 120KB gzipped (SVGO'd)
  *   textures        ≤ 80KB combined (the two WebP tiles)
  *   favicon.svg     ≤ 8KB raw
+ *   openers/*.svg   ≤ 14KB raw each (the unit-opener plates; issue #37)
+ *   emblems/*.svg   ≤ 4KB raw each (the Roster's role emblems; issue #37)
  *
  * Exits non-zero on violation; prints the numbers either way.
  */
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,5 +36,15 @@ const tex =
 check('textures combined', tex, 80 * 1024);
 
 check('favicon.svg', statSync(join(root, 'public/favicon.svg')).size, 8 * 1024);
+
+/** Per-file budget over a whole atlas directory (new files are covered
+ *  automatically — wave-3 openers/emblems inherit the same ceiling). */
+function checkDir(dir, budget) {
+  for (const f of readdirSync(join(root, dir)).sort()) {
+    check(`${dir}/${f}`, statSync(join(root, dir, f)).size, budget);
+  }
+}
+checkDir('src/assets/atlas/openers', 14 * 1024);
+checkDir('src/assets/atlas/emblems', 4 * 1024);
 
 process.exit(failed ? 1 : 0);

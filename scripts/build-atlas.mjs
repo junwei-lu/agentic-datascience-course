@@ -28,6 +28,8 @@ import {
   cartoucheFrame,
 } from './atlas/artwork.mjs';
 import { buildMap } from './atlas/map.mjs';
+import { openers } from './atlas/openers.mjs';
+import { emblems } from './atlas/emblems.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = (...p) => join(root, 'src/assets/atlas', ...p);
@@ -80,6 +82,36 @@ for (const [id, lm] of Object.entries(landmarks)) {
   );
 }
 
+/* ── 2b. Unit-opener spot illustrations (340×200, stroke-drawable) ────── */
+
+for (const [unit, op] of Object.entries(openers)) {
+  write(
+    out('openers', `${unit}.svg`),
+    doc({
+      viewBox: '0 0 340 200',
+      grid: '340x200 opener plate',
+      accent: op.accent,
+      title: op.title,
+      body: `${patternDefs(...op.patterns)}\n${op.art}`,
+    }),
+  );
+}
+
+/* ── 2c. Role emblems (64px ovals, the Roster's engraved positions) ───── */
+
+for (const [slug, em] of Object.entries(emblems)) {
+  write(
+    out('emblems', `${slug}.svg`),
+    doc({
+      viewBox: '0 0 64 64',
+      grid: '64px emblem oval',
+      accent: 'none',
+      title: em.title,
+      body: em.art,
+    }),
+  );
+}
+
 /* ── 3. Lesson-stop mini-icons (24px) ─────────────────────────────────── */
 
 for (const [code, s] of Object.entries(stops)) {
@@ -109,7 +141,7 @@ write(
     viewBox: '0 0 96 96',
     grid: 48,
     accent: 'wax',
-    title: 'Wax seal base — the lab’s mark; role emblems land in wave 3.',
+    title: 'Wax seal base — the lab’s mark (the Roster’s per-role emblems live in atlas/emblems).',
     body: waxSeal(),
   }),
 );

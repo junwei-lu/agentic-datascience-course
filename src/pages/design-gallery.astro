@@ -36,6 +36,16 @@ const furnitureFiles = import.meta.glob<string>('../assets/atlas/furniture/*.svg
   import: 'default',
   eager: true,
 });
+const openerFiles = import.meta.glob<string>('../assets/atlas/openers/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const emblemFiles = import.meta.glob<string>('../assets/atlas/emblems/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 const name = (p: string) => p.split('/').pop()!.replace('.svg', '');
 const entries = (files: Record<string, string>) =>
@@ -45,6 +55,8 @@ const entries = (files: Record<string, string>) =>
 
 const landmarks = entries(landmarkFiles).filter((e) => !e.name.endsWith('-96'));
 const openers = entries(landmarkFiles).filter((e) => e.name.endsWith('-96'));
+const unitOpeners = entries(openerFiles);
+const emblems = entries(emblemFiles);
 const stops = entries(stopFiles);
 const stamps = entries(stampFiles);
 const furniture = entries(furnitureFiles).filter((e) => !e.name.startsWith('deckle'));
@@ -112,6 +124,42 @@ const deckles = entries(furnitureFiles).filter((e) => e.name.startsWith('deckle'
           <figure class="cell">
             <span class="art at-96" set:html={l.svg} />
             <figcaption>{l.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <h2>
+      Unit openers <span class="meta">340×200 spot illustrations · stroke-drawable (A–C at launch; D–F wave 3)</span>
+    </h2>
+    <div class="row wrap">
+      {
+        unitOpeners.map((o) => (
+          <figure class="cell on-parchment">
+            <span class="art native" set:html={o.svg} />
+            <figcaption>openers/{o.name} — ink-draws on first view in the hub</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+
+    <h2>Role emblems <span class="meta">64px ovals for the Roster (second row at 200%)</span></h2>
+    <div class="row wrap">
+      {
+        emblems.map((e) => (
+          <figure class="cell">
+            <span class="art at-64" set:html={e.svg} />
+            <figcaption>{e.name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+    <div class="row wrap">
+      {
+        emblems.map((e) => (
+          <figure class="cell">
+            <span class="art at-128" set:html={e.svg} />
+            <figcaption>{e.name}</figcaption>
           </figure>
         ))
       }
@@ -350,9 +398,17 @@ const deckles = entries(furnitureFiles).filter((e) => e.name.startsWith('deckle'
     width: 48px;
     height: 48px;
   }
+  .at-64 :global(svg) {
+    width: 64px;
+    height: 64px;
+  }
   .at-96 :global(svg) {
     width: 96px;
     height: 96px;
+  }
+  .at-128 :global(svg) {
+    width: 128px;
+    height: 128px;
   }
   .at-cartouche :global(svg) {
     width: 360px;

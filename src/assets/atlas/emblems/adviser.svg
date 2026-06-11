@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 64px emblem oval | stroke 2.5 primary / 1.5 detail (60%) at 48px-grid weights | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke-linejoin="round" viewBox="0 0 64 64"><title>Role emblem — the adviser: the lorgnette, raised for a closer look. Absorbed at D1.</title><ellipse cx="32" cy="32" fill="var(--parchment-50, #fbf6ea)" stroke="var(--ink-700, #52402c)" stroke-width="2.5" data-emblem-frame="oval" rx="27" ry="30"/><g stroke="var(--ink-700, #52402c)" data-emblem-glyph="instrument"><ellipse cx="32" cy="32" stroke-width="1.5" rx="23.5" ry="26.5"/><g stroke-width="2.5"><circle cx="24" cy="24" r="7.5"/><circle cx="40" cy="24" r="7.5"/><path d="m45 30 7 17"/></g><g stroke-width="1.5"><path d="M30.5 21.5q1.5-1.8 3 0m-14 .5a5 5 0 0 1 2.8-2.6M35.5 22a5 5 0 0 1 2.8-2.6"/><circle cx="52.8" cy="49.5" r="2"/></g></g></svg>

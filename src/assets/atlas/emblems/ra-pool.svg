@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 64px emblem oval | stroke 2.5 primary / 1.5 detail (60%) at 48px-grid weights | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke-linejoin="round" viewBox="0 0 64 64"><title>Role emblem — the RA pool: three quills, sharpened and waiting. Absorbed at D1.</title><ellipse cx="32" cy="32" fill="var(--parchment-50, #fbf6ea)" stroke="var(--ink-700, #52402c)" stroke-width="2.5" data-emblem-frame="oval" rx="27" ry="30"/><g data-emblem-glyph="instrument"><ellipse cx="32" cy="32" stroke="var(--ink-700, #52402c)" stroke-width="1.5" rx="23.5" ry="26.5"/><defs><g id="em-quill" stroke="var(--ink-700, #52402c)"><path stroke-width="2.5" d="M32 49V20"/><path stroke-width="1.5" d="M32 20q-5 9-2 19m2-19q5 9 2 19m-2 6-2.5 3"/></g></defs><use href="#em-quill"/><use href="#em-quill" transform="rotate(-24 32 52)"/><use href="#em-quill" transform="rotate(24 32 52)"/></g></svg>

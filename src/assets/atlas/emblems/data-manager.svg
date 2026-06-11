@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 64px emblem oval | stroke 2.5 primary / 1.5 detail (60%) at 48px-grid weights | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke-linejoin="round" viewBox="0 0 64 64"><title>Role emblem — the data manager: the ledger and its key. Absorbed at C2.</title><ellipse cx="32" cy="32" fill="var(--parchment-50, #fbf6ea)" stroke="var(--ink-700, #52402c)" stroke-width="2.5" data-emblem-frame="oval" rx="27" ry="30"/><g stroke="var(--ink-700, #52402c)" data-emblem-glyph="instrument"><ellipse cx="32" cy="32" stroke-width="1.5" rx="23.5" ry="26.5"/><g stroke-width="2.5"><path d="M22 14h20v25H22zm5.8 33H44"/><circle cx="24" cy="47" r="3.8"/></g><path stroke-width="1.5" d="M27 14v25m4-18h7m-7 5h7m-7 5h7m2 16v4m-4-4v3.4"/></g></svg>

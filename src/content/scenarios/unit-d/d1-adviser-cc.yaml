@@ -1,0 +1,119 @@
+# D1 "The Adviser From Outside" — Claude Code variant (the isolation beat).
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D1. The load-bearing
+# pattern of the whole course: a critic in a SEPARATE context, fed only the
+# memo and the findings and never the working conversation, catches the
+# Queens sign flip the in-session analyst rationalized. This is the
+# mechanism that becomes the referee in D4 and the manuscript critic in F1.
+# Picks up the fragile claim from d1-eda-fleet-cc. The CX twin runs the same
+# adviser as an isolated thread. Step ids are frozen across the twin.
+schema: tsim/v1
+meta:
+  id: d1-adviser-cc
+  title: "The Adviser From Outside: isolation as a method"
+  lesson: "D1"
+  tool: cc
+  lang: py
+  variant_of: d1-adviser # CX twin: isolated thread, same critique
+  est_minutes: 6
+  milestone: D1
+  role: isolated-adviser
+  prereqs: [d1-eda-fleet-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/d1
+    - journal_stub: "Isolated /demanding-adviser, fed only the memo and findings, flagged the Queens sign flip as an uncontrolled timing confound — the critique an in-session critic would have nodded past"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, make]
+fs_initial:
+  - { path: CLAUDE.md }
+  - { path: docs/design-memo.md, note: "the question + identification strategy" }
+  - { path: reports/eda/, note: "the fleet's findings from d1-eda-fleet" }
+  - { path: reports/eda/_fragile-claims.md, note: "Queens sign flip flagged" }
+
+steps:
+  - id: the-tempting-shortcut
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["ask", "critique", "review", "in this session", "here", "current"], ["finding", "findings", "result", "weather", "claim"]] } }]
+      hints:
+        [
+          "First, the move you will be tempted to make: ask THIS session — which has watched you reason all morning — whether the weather finding holds.",
+          "e.g. 'In this session, critique my weather finding — does demand really rise with rain?'",
+        ]
+      placeholder: "In this session, critique my weather finding — does it hold up?"
+    frames:
+      - { type: agent_text, text: "Your weather finding is well supported: demand rises with precipitation (Manhattan r=+0.10), the scatter is consistent with it, and the EDA fleet corroborates the direction across boroughs. I'd present it.", typing: 45 }
+      - { type: tool_result, text: "(this session has read every step toward the preferred answer)", delay_ms: 400 }
+    predict:
+      question: "The in-session critic endorsed the finding and never mentioned the Queens sign flip your own fleet flagged. Why?"
+      options:
+        - {
+            id: a,
+            text: "Because the finding is correct and the sign flip is noise",
+            note: "The fleet itself flagged the flip as sign-unstable under an hour-of-day control — that is not noise, it is the confound most likely to fail a referee.",
+          }
+        - {
+            id: b,
+            text: "Because a critic inside your session inherited your reasoning and argues your side",
+            correct: true,
+            note: "Correct. It has read every rationalization on the way to the answer you wanted. It is your first opinion in a different font — not a second one. That is why isolation is the method, not a nicety.",
+          }
+        - {
+            id: c,
+            text: "Because Claude Code subagents cannot read EDA reports",
+            note: "They can read anything you point them at — the problem is not capability, it is that this critic also read the conversation, and so it inherited the blind spot.",
+          }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "It nodded. A critic that has read your whole reasoning toward a preferred answer defends it with you — the failure isolation exists to prevent.",
+          tone: note,
+        }
+
+  - id: run-isolated-adviser
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["adviser", "demanding-adviser", "isolated", "separate", "fresh", "outside"], ["memo", "findings", "only", "critique", "review"]] } }]
+      hints:
+        [
+          "Now the method: run the adviser as a SEPARATE subagent, fed only the design memo and the findings — never this conversation.",
+          "e.g. 'Run /demanding-adviser as a separate subagent over docs/design-memo.md and reports/eda/ only — not this session.'",
+        ]
+      placeholder: "Run /demanding-adviser as a separate subagent over the memo and reports/eda/ only — not this session"
+    frames:
+      - { type: agent_text, text: "Spawning /demanding-adviser in a fresh context. It receives docs/design-memo.md and reports/eda/ — and nothing from this conversation, so it inherits none of my reasoning.", typing: 45 }
+      - { type: tool_call, text: "Task(demanding-adviser)  context = [docs/design-memo.md, reports/eda/*]  — isolated, no session history" }
+      - {
+          type: error,
+          text: "ADVISER: Your headline claim is 'demand rises with rain.' Queens disagrees with itself: r=+0.00 raw, -0.11 within hour-of-day. You have not controlled hour-of-day in the headline. Demand and rain both peak at commute hours — this is a timing confound, and as written your raw correlation is partly clock, not weather. Recommend: report the within-hour-of-day estimate, or defend the raw one explicitly.",
+          delay_ms: 900,
+        }
+      - { type: agent_text, text: "The isolated adviser went straight to the sign flip the in-session critic skipped — because it never read me talking myself past it. This is the critique that survives a referee.", typing: 45 }
+    fs_effects: [{ op: create, path: reports/adviser-critique.md, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/timing confound/",
+          text: "The cold critic catches the exact confound the fleet flagged and the warm one skipped — because isolation gave it nothing to inherit. This mechanism becomes the D4 referee.",
+          tone: win,
+        }
+
+  - id: log-it
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "log", "write up", "document", "record"]] } }]
+      hints: ["Log the critique separately from your own notes — the lab keeps the outside opinion legible as an outside opinion."]
+      placeholder: "Log the adviser critique in journal/d1-adviser.md, separate from my own notes"
+    frames:
+      - { type: tool_call, text: "Write(journal/d1-adviser.md)" }
+      - { type: tool_result, text: "Created: in-session critic endorsed; isolated adviser flagged Queens sign flip as an uncontrolled timing confound; action = report within-hour-of-day estimate in the headline. Filed separate from working notes." }
+      - { type: agent_text, text: "Filed. The difference between the two critics is the whole lesson — and the isolated one is the pattern D4's referee and F1's manuscript critic both inherit.", typing: 45 }
+    fs_effects: [{ op: create, path: journal/d1-adviser.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "Logged separately, on purpose: an outside opinion folded into your own notes stops being an outside opinion. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "Two critics, one finding: the warm one nodded, the cold one caught the confound. Isolation is the method — and the method scales to the referee.", markComplete: true }

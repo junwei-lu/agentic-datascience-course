@@ -1,0 +1,101 @@
+# Check Your Bearings — D1 checkpoint bank (quiz/v1).
+# Policy (design/04 / authoring §5): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ
+# (here 3/4: spot_flaw, config_read, predict_output); every option carries
+# feedback_md; source_anchor → real D1 heading/section anchors. The two
+# shared questions test the load-bearing patterns (subagents-with-contracts,
+# isolation); the dialect questions test the notebook split and the
+# subagent-definition surface.
+id: d1
+lesson: "D1"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: isolation — the course's load-bearing pattern ─────────────
+  - id: d1-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [agents.isolation]
+    stem_md: "You ask the working session that watched you reach your weather finding to critique it; it endorses it and never mentions the Queens sign flip. The isolated adviser, given only the memo and findings, flags the flip immediately. What makes the second critique better?"
+    options:
+      - id: a
+        text_md: "The isolated adviser never read your reasoning, so it inherited none of your rationalizations — it is a second opinion, not your first one restated"
+        feedback_md: "Correct. A critic inside your session has read every step toward the answer you wanted and argues your side. Isolation removes what it could inherit — the mechanism that becomes the D4 referee and the F1 manuscript critic."
+      - id: b
+        text_md: "The isolated adviser is a more capable model than the working session"
+        feedback_md: "Same capability, different context. The difference is not intelligence; it is that the cold critic was fed the findings and the memo and nothing of the conversation."
+      - id: c
+        text_md: "The working session lacked access to the EDA reports"
+        feedback_md: "It could read them. The failure is not missing data — it is that the in-session critic also read you talking yourself past the flip, and so it skipped it too."
+    answer: [a]
+    explanation_md: "Isolation is a method, not a nicety: a critic in a separate context cannot inherit your blind spots. The pattern is the lesson; the fleet is just where it first earns its keep."
+    source_anchor: "/units/d/d1/#two-fleets-and-one-critic"
+
+  # ── shared #2: report contracts make a fleet auditable (spot_flaw) ───────
+  - id: d1-q2
+    type: spot_flaw
+    tool: both
+    difficulty: core
+    concept_tags: [agents.subagents, contracts.results]
+    stem_md: "A colleague dispatches five EDA subagents with the brief 'analyze your borough's weather sensitivity and tell me what you find.' The reports come back as five readable essays. What is the flaw?"
+    options:
+      - id: a
+        text_md: "No report contract: differently-shaped prose cannot be compared, so a disagreement between two boroughs never surfaces as a fragile claim"
+        feedback_md: "Correct. The contract — every claim followed by its query and row count — is what makes slices comparable and auditable; without it, a fleet returns prose soup and the Queens sign flip stays buried."
+      - id: b
+        text_md: "Five subagents is too many to run at once"
+        feedback_md: "Parallel dispatch of five slices is exactly the point of a fleet. The flaw is the missing structure, not the count."
+      - id: c
+        text_md: "Subagents should never do exploratory data analysis"
+        feedback_md: "EDA breadth is precisely the RA-pool work subagents absorb. The problem is the unstructured brief, not the task."
+    answer: [a]
+    explanation_md: "Mandate the structure in the agent definition itself: claim, query, row count, one per line. The contract turns a fleet's output into evidence, and disagreement into a flag."
+    source_anchor: "/units/d/d1/#the-subagent-model"
+
+  # ── CC dialect: the notebook chart-reading loop (predict_output) ─────────
+  - id: d1-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [agents.subagents, project.replication]
+    stem_md: "An agent edits a notebook cell with NotebookEdit, runs it, and reports: 'the histogram is outlier-dominated; switching to a log scale and re-running.' What capability did that require?"
+    options:
+      - id: a
+        text_md: "Reading its own rendered figure output and judging it — the closed edit-run-look loop"
+        feedback_md: "Correct. 'Outlier-dominated, switch to log scale' is a judgment made from the rendered image, not predicted from the code — the loop a blind script cannot close. (Still require the number behind any claim drawn from a figure.)"
+      - id: b
+        text_md: "Nothing special — any agent infers a histogram is outlier-dominated from the code alone"
+        feedback_md: "It cannot see the distribution from the plotting call; 'outlier-dominated' is read off the rendered image. That is the distinctive capability."
+      - id: c
+        text_md: "It guessed; agents cannot actually read chart images"
+        feedback_md: "Reading the rendered chart is the loop's whole point — though the pitfall stands: an agent can hallucinate a slope, so require the number behind any figure-based claim."
+    answer: [a]
+    explanation_md: "NotebookEdit plus reading the figure it just drew is the closed loop — and the reason the page treats notebooks as a spotlight, not a tab."
+    source_anchor: "/units/d/d1/#agents-in-notebooks"
+
+  # ── CX dialect: the subagent definition surface + sandbox inheritance ────
+  - id: d1-q4
+    type: config_read
+    tool: cx
+    difficulty: core
+    concept_tags: [agents.subagents, safety.profiles]
+    stem_md: "You define this subagent and dispatch a fleet of it under the pipeline (B3) profile. Where can the fleet write?"
+    code_md: |
+      ```toml
+      # .codex/agents/eda-borough.toml
+      name = "eda-borough"
+      tools = ["read", "shell"]
+      instructions = "Analyze one borough; file reports/eda/<borough>.md."
+      ```
+    options:
+      - id: a
+        text_md: "Only where the parent could — a dispatched agent inherits the parent's sandbox profile, so under the pipeline profile the fleet is scoped to results/ and data/processed/"
+        feedback_md: "Correct. Sandbox inheritance is the B3 callback: a fleet launched under the pipeline profile writes only where its parent could, regardless of how many threads it spawns."
+      - id: b
+        text_md: "Anywhere on disk — subagents run with their own unrestricted profile"
+        feedback_md: "That would make a fleet a way to escape the sandbox. Dispatched agents inherit the parent's profile; they do not reset it."
+      - id: c
+        text_md: "Nowhere — read-only tools mean no writes at all"
+        feedback_md: "The `shell` tool can write; what bounds those writes is the inherited sandbox profile, not the tool list. Under the pipeline profile, that bound is results/ and data/processed/."
+    answer: [a]
+    explanation_md: "A dispatched subagent inherits its parent's sandbox profile — so a fleet under the pipeline profile cannot write outside the scoped directories, however wide the fan-out."
+    source_anchor: "/units/d/d1/#the-subagent-model"

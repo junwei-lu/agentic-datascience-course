@@ -1,0 +1,120 @@
+# D1 "The RA Pool" — Codex twin (the EDA fleet side).
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D1. Same fleet, same
+# fragile claim as d1-eda-fleet-cc; only the dialect frames change (codex
+# launch, AGENTS.md, .codex/agents/<name>.toml, parallel threads, sandbox
+# inheritance) per docs/authoring.md §4. Numbers track figures-pipeline
+# d1-eda-fleet: Manhattan r=+0.10; Queens raw +0.00 flips to -0.11 within
+# hour-of-day. Step ids are IDENTICAL to the CC twin.
+schema: tsim/v1
+meta:
+  id: d1-eda-fleet-cx
+  title: "The RA Pool: one borough per thread"
+  lesson: "D1"
+  tool: cx
+  lang: py
+  variant_of: d1-eda-fleet # CC twin: parallel subagents, same fleet
+  est_minutes: 7
+  milestone: D1
+  role: RA-pool
+  prereqs: [c3-warehouse-cx]
+  on_complete:
+    - emit: scenario.completed
+    - journal_stub: "EDA fleet dispatched across 5 boroughs as parallel threads; Manhattan and Queens disagreed on the sign of the precipitation correlation — the fragile claim flagged for the adviser"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, make]
+fs_initial:
+  - { path: AGENTS.md }
+  - { path: config.toml, note: "pipeline profile (B3)" }
+  - { path: warehouse.duckdb, note: "C3's panel; read-only" }
+  - { path: reports/eda/, note: "empty — filed by the fleet" }
+
+steps:
+  - id: define-agent
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["subagent", "agent", "define", "brief"], ["report", "contract", "structure", "claim", "row count"]] } }]
+      hints:
+        [
+          "Define the RA before you dispatch the pool: one borough each, with a report contract — every claim backed by its query and row count.",
+          "e.g. 'Define an eda-borough subagent: analyze one borough's demand vs precipitation raw and within hour-of-day, file reports/eda/<borough>.md, every claim followed by its query and row count.'",
+        ]
+      placeholder: "Define an eda-borough subagent with a report contract: claim, query, row count, one per line"
+    frames:
+      - { type: agent_text, text: "Writing the subagent definition — the brief IS the report contract, so every RA files comparable, auditable output.", typing: 45 }
+      - { type: file_diff, text: ".codex/agents/eda-borough.toml\n+ name = \"eda-borough\"\n+ tools = [\"read\", \"shell\"]\n+ instructions: one borough; demand vs precip raw + within-hour-of-day;\n+ report reports/eda/<borough>.md — each claim + its query + row count" }
+      - { type: success, text: "Subagent defined. No claim without a number behind it — the contract that turns a fleet into evidence." }
+    fs_effects: [{ op: create, path: .codex/agents/eda-borough.toml, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/report contract/",
+          text: "The report contract is the whole game: comparable structure means two agents that disagree mark a fragile claim for you automatically.",
+          tone: note,
+        }
+
+  - id: dispatch-fleet
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["dispatch", "parallel", "fleet", "all", "five", "thread", "run"], ["borough", "boroughs", "manhattan", "slice"]] } }]
+      hints:
+        [
+          "Dispatch the pool — one thread per borough, all at once, each in its own context.",
+          "e.g. 'Dispatch eda-borough across Manhattan, Brooklyn, Queens, Bronx, Staten Island as parallel threads.'",
+        ]
+      placeholder: "Dispatch eda-borough across all five boroughs as parallel threads"
+    frames:
+      - { type: agent_text, text: "Spawning five parallel threads, one borough each — each inherits the pipeline sandbox profile, so the fleet writes only where this session could.", typing: 45 }
+      - { type: tool_call, text: "agents.spawn(eda-borough × 5)  [Manhattan, Brooklyn, Queens, Bronx, Staten Island]  — parallel threads" }
+      - { type: tool_result, text: "5 threads complete. reports/eda/ now holds manhattan.md, brooklyn.md, queens.md, bronx.md, staten-island.md.", delay_ms: 800 }
+      - { type: success, text: "Fleet filed. Five reports, identical structure, every claim with its query and row count." }
+    fs_effects: [{ op: create, path: reports/eda/, badge: "5 reports" }]
+    callouts:
+      - {
+          anchor: "line:/inherits the pipeline sandbox/",
+          text: "Sandbox inheritance (the B3 callback): a dispatched thread runs under its parent's profile, so a fleet launched under the pipeline profile cannot write outside results/ and data/processed/.",
+          tone: win,
+        }
+
+  - id: read-disagreement
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["disagree", "disagreement", "compare", "conflict", "fragile", "differ"], ["queens", "manhattan", "sign", "correlation", "claim"]] } }]
+      hints:
+        [
+          "Now read the pool for DISAGREEMENT — two slices describing the same relationship differently is a fragile claim.",
+          "e.g. 'Compare the boroughs' precipitation claims; flag any disagreement on sign.'",
+        ]
+      placeholder: "Compare the boroughs' precipitation correlations; flag any sign disagreement"
+    predict:
+      question: "Manhattan reports r=+0.10 with precipitation; Queens reports raw r=+0.00 but r=-0.11 within hour-of-day. What has the fleet actually surfaced?"
+      options:
+        - {
+            id: a,
+            text: "A data error in the Queens slice — correlations cannot flip sign",
+            note: "They can, and this one does for a real reason: demand and rain both peak at commute hours, so partialling out hour-of-day removes a timing confound. Not an error — a confound.",
+          }
+        - {
+            id: b,
+            text: "A fragile claim: Queens's raw association is a timing confound that reverses once hour-of-day is controlled",
+            correct: true,
+            note: "Correct. The sign flip is the confound the fleet's structure exposed — and exactly what the isolated adviser is built to interrogate. A tired analyst on borough three reads past it.",
+          }
+        - {
+            id: c,
+            text: "Nothing — different boroughs having different correlations is expected",
+            note: "Different magnitudes, yes. A sign that flips when you control for hour-of-day is a confound, not borough heterogeneity — and it is the claim most likely to fail a referee.",
+          }
+    frames:
+      - { type: agent_text, text: "Comparing the precipitation claims across slices. Manhattan: raw r=+0.10. Queens: raw r=+0.00, but r=-0.11 within hour-of-day — the sign flips when timing is controlled.", typing: 45 }
+      - { type: tool_call, text: "read(reports/eda/manhattan.md, queens.md) → compare 'precip' claims" }
+      - { type: error, text: "FRAGILE CLAIM. Queens precipitation correlation is sign-unstable: +0.00 raw, -0.11 within-hour-of-day. The raw association is a timing confound (demand and rain both peak at commute hours). Flagged for the adviser.", delay_ms: 700 }
+      - { type: success, text: "One fragile claim found before the referee did — because the report contract made the slices comparable." }
+    fs_effects: [{ op: create, path: reports/eda/_fragile-claims.md, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/sign flips/",
+          text: "Hold this flip — it is the exact thing the isolated adviser interrogates in the next scenario, and the thing you would read past by borough five.",
+          tone: win,
+        }
+
+end: { message: "Five RAs, one report contract, one fragile claim surfaced — the breadth a lab buys with a fleet. Next: the critic who was never in the room.", markComplete: true }

@@ -1,0 +1,6 @@
+# Lab-roster row for D1 (one row per lesson).
+lesson: d1
+role: "the RA pool — and the adviser who critiques from outside"
+feature: "parallel subagents with report contracts (EDA + scholarship fleets) + the isolated adviser"
+humanTime: "a week of breadth EDA across boroughs and slices, plus a literature pass — and no honest outside critic you can summon at will"
+agentTime: "~20 min to write the agent definition + report contract; the fleet runs in parallel; the isolated adviser critiques in minutes"

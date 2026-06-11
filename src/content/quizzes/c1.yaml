@@ -1,0 +1,83 @@
+# Check Your Bearings — C1 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4);
+# every option carries feedback_md; source_anchor → real C1 heading anchors.
+id: c1
+lesson: "C1"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: skill vs macro — the Goldsmith-Pinkham distinction ─────
+  - id: c1-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [skills.judgment]
+    stem_md: "Your `/clean-trips` skill drops Manhattan trips faster than 65 mph. A new RA clones the repo and runs it. What does a well-written skill transfer that a saved command would not?"
+    options:
+      - id: a
+        text_md: "The *reason* the cutoff is 65 — so the RA learns the method, not just the number"
+        feedback_md: "Correct. A skill is codified methodology, not a macro. The rationale lines are the only part that transfers; strip them and you have written an alias."
+      - id: b
+        text_md: "A faster execution path than running the SQL by hand"
+        feedback_md: "Speed is not the point — a macro is also fast. The skill exists to transfer judgment (why 65, when to revisit it), which a macro discards."
+      - id: c
+        text_md: "Automatic enforcement that the filter always runs"
+        feedback_md: "That is a hook (C2), not a skill. A skill runs only when invoked; enforcement is the next lesson's job. The skill's contribution here is the documented rationale."
+    answer: [a]
+    explanation_md: "The Goldsmith-Pinkham insight: a skill teaches the lab's decision process — thresholds WITH rationales — not a shortcut. Rationales are the method."
+    source_anchor: "/units/c/c1/#why-when"
+
+  # ── shared #2: the taxonomy, placing the skill row ───────────────────
+  - id: c1-q2
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [skills.anatomy, context.instruction-files]
+    stem_md: "Match each mechanism to when it runs. This is the unit's taxonomy — two rows now, the third in C2."
+    pairs:
+      - { left_md: "instruction file", right_md: "every session, as always-on advice" }
+      - { left_md: "skill", right_md: "on demand, only when invoked" }
+      - { left_md: "hook", right_md: "always, mechanically — it cannot be skipped" }
+    explanation_md: "An instruction file is what the agent always knows; a skill is what it knows how to DO when asked; a hook is a rule it cannot ignore. The skill's cost model — invisible until invoked — is why long procedures belong in skills, not the instruction file."
+    source_anchor: "/units/c/c1/#anatomy-of-a-skill"
+
+  # ── CC dialect: the description is a trigger, not a title ─────────────
+  - id: c1-q3
+    type: mcq
+    tool: cc
+    difficulty: core
+    concept_tags: [skills.triggers]
+    stem_md: "You author `.claude/skills/clean-trips/SKILL.md` but its `description` reads `Helps with data cleaning`. You run `/clean-trips` and it fires fine — yet later the agent never reaches for it on its own. Why?"
+    options:
+      - id: a
+        text_md: "The description is the interface the agent matches against — `Helps with data` matches everything and nothing"
+        feedback_md: "Correct. Explicit invocation always works, but the description is what lets the agent decide *when* a skill applies. Vague descriptions never trigger autonomously; describe the situation, not the skill."
+      - id: b
+        text_md: "Skills under `.claude/skills/` must be invoked explicitly and can never auto-trigger"
+        feedback_md: "Not so — a sharp description lets the agent recognize the skill's moment. The failure here is the wording, not the directory."
+      - id: c
+        text_md: "The body is missing, so there is nothing to run"
+        feedback_md: "The skill ran fine when invoked, so the body exists. The problem is the trigger sentence, which governs autonomous matching."
+    answer: [a]
+    explanation_md: "Description-as-trigger: write it as the answer to 'when should you reach for this,' not as a title. It is an interface, not a label."
+    source_anchor: "/units/c/c1/#anatomy-of-a-skill"
+
+  # ── CX dialect: legacy prompts vs committed skills ───────────────────
+  - id: c1-q4
+    type: mcq
+    tool: cx
+    difficulty: core
+    concept_tags: [skills.anatomy]
+    stem_md: "You have the cleaning SOP as a `~/.codex/prompts` entry from last term. A collaborator clones the repo and cannot find it. What is the fix?"
+    options:
+      - id: a
+        text_md: "Migrate it into `.agents/skills/clean-trips/SKILL.md` so the method ships with the clone"
+        feedback_md: "Correct. Legacy prompts still work but are per-user and invisible to the repo; a skill under `.agents/skills/` (agentskills.io standard) is committed and travels with the project — the method becomes the hand-off, frozen."
+      - id: b
+        text_md: "Tell the collaborator to copy your `~/.codex/prompts` directory"
+        feedback_md: "That couples the method to each laptop's home directory — exactly the fragility skills exist to remove. Commit it as a skill instead."
+      - id: c
+        text_md: "Nothing — prompts and skills are interchangeable for collaborators"
+        feedback_md: "They are not: a prompt is per-user and uncommitted; a skill is in the repo. The collaborator's missing SOP is the whole difference."
+    answer: [a]
+    explanation_md: "Legacy `~/.codex/prompts` are superseded by `.agents/skills/`: a committed skill arrives with the clone; a personal prompt stays on your laptop."
+    source_anchor: "/units/c/c1/#where-skills-live-and-how-you-invoke-them"

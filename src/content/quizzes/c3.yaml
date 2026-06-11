@@ -1,0 +1,109 @@
+# Check Your Bearings — C3 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4);
+# every option carries feedback_md; source_anchor → real C3 heading anchors.
+id: c3
+lesson: "C3"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: when NOT to use MCP — the honest sidebar ──────────────
+  - id: c3-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [mcp.when-to-use]
+    stem_md: "You need to download one CSV of taxi zones, once, from an open URL with no auth. Should you register an MCP server for it?"
+    options:
+      - id: a
+        text_md: "No — one open URL, one fetch: a shell `curl` already reaches it; a protocol around it is overhead"
+        feedback_md: "Correct. MCP earns its keep for persistent, credentialed, or non-CLI systems. A single open fetch the shell already does is exactly the case where the protocol is ceremony."
+      - id: b
+        text_md: "Yes — MCP is the standard way to fetch any external data and should always be preferred"
+        feedback_md: "That is the trap the honest sidebar warns against. Where one shell line reaches the system, wiring a protocol around it is plumbing nobody asked for."
+      - id: c
+        text_md: "Yes — only MCP servers can write into `data/raw/`"
+        feedback_md: "Nothing stops a shell command from writing `data/raw/` (subject to B3's profile). The fetch surface is not what gates the write; this is not a reason to reach for MCP."
+    answer: [a]
+    explanation_md: "Reach for MCP when the connection is persistent, credentialed, or non-CLI. A one-shot open fetch belongs to the shell — even DuckDB only earns a server because the warehouse is a persistent connection."
+    source_anchor: "/units/c/c3/#the-mcp-model-and-the-honest-sidebar"
+
+  # ── shared #2: the DST duration-vs-clock correction (POE) ────────────
+  - id: c3-q2
+    type: predict_output
+    tool: both
+    difficulty: core
+    concept_tags: [project.replication]
+    stem_md: "A trip runs 2024-03-10 01:03 → 03:01 (spring-forward night). Your code computes duration by subtracting wall-clock fields. What does it report, and what is true?"
+    code_md: |
+      ```sql
+      SELECT datediff('minute', tpep_pickup_datetime, tpep_dropoff_datetime) AS clock_min
+      FROM trips_clean WHERE pickup = '2024-03-10 01:03';
+      ```
+    options:
+      - id: a
+        text_md: "Reports 118 minutes; true elapsed is 58 — the 02:00 hour never happened, so clock-subtraction overstates it by 60"
+        feedback_md: "Correct. The real DST trap is duration-vs-clock, not phantom timestamps. Compute durations in UTC (or epoch differences); the wall-clock fields skip an hour that never elapsed."
+      - id: b
+        text_md: "Reports 58 minutes correctly — DuckDB's datediff is timezone-aware and handles the gap"
+        feedback_md: "Naive `datediff` over local wall-clock fields is not gap-aware; it counts the missing hour as if it elapsed. You get 118, and you need UTC to get the true 58."
+      - id: c
+        text_md: "Errors out — 02:00 is an invalid timestamp on that date"
+        feedback_md: "The endpoints (01:03 and 03:01) are valid; nothing references the missing 02:00 directly. The bug is silent: a plausible-looking 118 that is wrong by an hour."
+    answer: [a]
+    explanation_md: "TLC meters got spring-forward right (no trips inside the 02:00 hole). The trap is gap-spanning durations: spine in local time, durations in UTC — each timezone job its own answer."
+    source_anchor: "/units/c/c3/#building-the-analysis-panel-and-the-dst-that-everyone-gets-wrong"
+
+  # ── CC dialect: project-scoped registration ──────────────────────────
+  - id: c3-q3
+    type: config_read
+    tool: cc
+    difficulty: core
+    concept_tags: [mcp.registration]
+    stem_md: "You register the DuckDB server. Where should this live so it arrives with the clone but does not load on unrelated projects?"
+    code_md: |
+      ```json
+      // .mcp.json at the repo root — committed with the project
+      { "mcpServers": {
+          "duckdb": { "command": "uvx",
+            "args": ["mcp-server-motherduck", "--db-path", "warehouse.duckdb"] } } }
+      ```
+    options:
+      - id: a
+        text_md: "Exactly here — project-scoped `.mcp.json`, committed: it travels with the clone and loads only in this repo"
+        feedback_md: "Correct. A project-scoped server arrives with the clone and stays out of unrelated sessions. A globally registered server piles its tools into every project, paying context and startup cost where there is no warehouse."
+      - id: b
+        text_md: "In your user config, so the warehouse tools are available in every session everywhere"
+        feedback_md: "That is the bloat pitfall: every project then loads the DuckDB tools, including the ones with no warehouse. Register per project so the next repo starts clean."
+      - id: c
+        text_md: "Nowhere committed — registration must be added fresh each session with `claude mcp add`"
+        feedback_md: "`claude mcp add` is convenient, but a committed `.mcp.json` is the point: the connection arrives with the clone instead of being re-typed by every collaborator."
+    answer: [a]
+    explanation_md: "Register servers per project in the repo's `.mcp.json`: committed so it travels with the clone, scoped so unrelated sessions start clean."
+    source_anchor: "/units/c/c3/#registering-a-server"
+
+  # ── CX dialect: same registration, [mcp_servers] surface ─────────────
+  - id: c3-q4
+    type: config_read
+    tool: cx
+    difficulty: core
+    concept_tags: [mcp.registration]
+    stem_md: "You want the DuckDB server to ship with the repo and stay out of your other projects. Which config layer does it belong in?"
+    code_md: |
+      ```toml
+      # config.toml — project-layer team config, committed
+      [mcp_servers.duckdb]
+      command = "uvx"
+      args = ["mcp-server-motherduck", "--db-path", "warehouse.duckdb"]
+      ```
+    options:
+      - id: a
+        text_md: "The project-layer `config.toml` shown — committed, so it arrives with the clone and is scoped to this repo"
+        feedback_md: "Correct. Keep the `[mcp_servers]` entry in the project layer, not your personal `~/.codex/config.toml`: a globally declared server loads its tools into every session, costing context where no warehouse exists."
+      - id: b
+        text_md: "Your personal `~/.codex/config.toml`, so it is always available wherever you work"
+        feedback_md: "That loads the DuckDB tools into every project, including those with no warehouse. Project-scoped registration keeps unrelated sessions clean."
+      - id: c
+        text_md: "It cannot be committed — `codex mcp add` must be re-run per machine"
+        feedback_md: "`codex mcp add` is a convenience, but the project-layer `[mcp_servers]` table is committable, which is the point: the connection travels with the clone."
+    answer: [a]
+    explanation_md: "Register per project in the committed project-layer `config.toml`: it ships with the clone and stays out of unrelated sessions."
+    source_anchor: "/units/c/c3/#registering-a-server"

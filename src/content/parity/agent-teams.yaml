@@ -1,0 +1,10 @@
+# Parity-matrix row: agent teams (Tier 3 — one-sided, CC owns; experimental).
+feature: agent teams
+tier: 3
+owner: cc
+cc: "agent teams (experimental) — coordinated multi-agent roles"
+cx: "nearest equivalent: multiple cloud tasks + shared repo"
+date: "2026-06"
+notes: "CC's experimental agent teams coordinate roles directly; Codex approximates with several cloud tasks over a shared repo. Frontier sidebar in F1 — the expedition continues."
+watchThisSpace: "Experimental on the CC side as of 2026-06 — recheck quarterly."
+lessons: [F1]

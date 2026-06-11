@@ -1,0 +1,10 @@
+# Parity-matrix row: spawn_agents_on_csv (Tier 3 — one-sided, CX owns).
+feature: spawn_agents_on_csv
+tier: 3
+owner: cx
+cc: "nearest equivalent: Dynamic Workflow `pipeline()` over a manifest"
+cx: "`spawn_agents_on_csv` (experimental) — one agent per CSV row, cloud best-of-N"
+date: "2026-06"
+notes: "Codex spawns a fleet straight from a CSV. CC expresses the same fan-out as a Workflow pipeline over a manifest. Both drive the D4 specification curve."
+watchThisSpace: "`spawn_agents_on_csv` is experimental as of 2026-06 — recheck quarterly."
+lessons: [D4]

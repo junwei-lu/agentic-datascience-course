@@ -1,0 +1,9 @@
+# Parity-matrix row: safety modes / sandboxing (Tier 1 — parity feature).
+feature: safety modes
+tier: 1
+owner: null
+cc: "permission modes + rules + OS sandbox"
+cx: "approval modes + OS sandbox (Seatbelt / Landlock)"
+date: "2026-06"
+notes: "Both pair an approval/permission policy with OS-level sandboxing. Named risk profiles (exploration vs pipeline) guard everything after B3."
+lessons: [B3]

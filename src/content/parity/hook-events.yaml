@@ -1,0 +1,10 @@
+# Parity-matrix row: hook event model (Tier 1 — parity feature).
+feature: hook events
+tier: 1
+owner: null
+cc: "PreToolUse, PostToolUse, SessionStart, SubagentStop, Stop, …"
+cx: "same vocabulary: PreToolUse, PostToolUse, SessionStart, SubagentStop, Stop, PreCompact, …"
+date: "2026-06"
+notes: "Event names are shared; the same research-native recipes (raw-write block, validation suites, row-count bounds) register on either tool."
+watchThisSpace: "Codex's event list is still catching up to CC's full set — recheck quarterly."
+lessons: [C2]

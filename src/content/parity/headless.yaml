@@ -1,0 +1,9 @@
+# Parity-matrix row: headless / non-interactive run (Tier 1 — parity feature).
+feature: headless run
+tier: 1
+owner: null
+cc: "`claude -p \"...\" --output-format json`"
+cx: "`codex exec \"...\" --json`"
+date: "2026-06"
+notes: "Both expose a one-shot, scriptable, JSON-emitting run for CI and cron. Taught in E1 (headless rerun + gates)."
+lessons: [E1]

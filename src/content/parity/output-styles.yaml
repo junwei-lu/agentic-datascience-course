@@ -1,0 +1,10 @@
+# Parity-matrix row: output styles (Tier 3 — one-sided, CC owns).
+feature: output styles
+tier: 3
+owner: cc
+cc: "output styles — switch the agent's writing voice/format"
+cx: "nearest equivalent: style directives in `AGENTS.md`"
+date: "2026-06"
+notes: "CC has a named output-style switch; Codex achieves the same with explicit style directives in AGENTS.md. One-line mention in F1 (manuscript voice)."
+watchThisSpace: "No named output-style switch in Codex as of 2026-06 — recheck quarterly."
+lessons: [F1]

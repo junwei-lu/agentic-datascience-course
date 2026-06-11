@@ -1,0 +1,10 @@
+# Parity-matrix row: SDK (Tier 1 — parity feature).
+feature: SDK
+tier: 1
+owner: null
+cc: "Agent SDK (Python + TypeScript)"
+cx: "Codex SDK (TypeScript)"
+date: "2026-06"
+notes: "Programmatic embedding of the agent. CC ships a Python SDK; Codex is TS-first. Used in E1 automation."
+watchThisSpace: "A first-party Python Codex SDK has not shipped as of 2026-06 — recheck quarterly."
+lessons: [E1]

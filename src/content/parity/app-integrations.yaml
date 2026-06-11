@@ -1,0 +1,10 @@
+# Parity-matrix row: Linear / app integrations (Tier 3 — one-sided, CX owns).
+feature: Linear / app integrations
+tier: 3
+owner: cx
+cc: "nearest equivalent: MCP servers (connect the app via MCP)"
+cx: "first-party Linear + app integrations"
+date: "2026-06"
+notes: "Codex ships native integrations (e.g. Linear). CC connects the same apps through MCP servers. Mentioned in E2."
+watchThisSpace: "Integration catalogs on both sides move fast — recheck quarterly."
+lessons: [E2]

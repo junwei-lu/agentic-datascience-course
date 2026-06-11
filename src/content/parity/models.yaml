@@ -1,0 +1,10 @@
+# Parity-matrix row: frontier models + effort levels (Tier 1 — parity feature).
+feature: frontier models
+tier: 1
+owner: null
+cc: "Claude (Fable / Opus / Sonnet / Haiku tiers) + effort levels"
+cx: "GPT-5.3-Codex / 5.4 / 5.5 + effort levels"
+date: "2026-06"
+notes: "Model selection + effort intro in A2; cost/economics revisited in F1. Version-sensitive — model line moves fast."
+watchThisSpace: "Model tiers are the fastest-moving row here; treat names as of 2026-06 and recheck quarterly."
+lessons: [A2]

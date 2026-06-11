@@ -1,0 +1,10 @@
+# Parity-matrix row: NotebookEdit + chart-output reading (Tier 3 — one-sided, CC owns).
+feature: NotebookEdit + chart outputs
+tier: 3
+owner: cc
+cc: "`NotebookEdit` — edits `.ipynb` cells directly and reads chart outputs"
+cx: "nearest equivalent: jupytext / script workflow + image input"
+date: "2026-06"
+notes: "CC edits notebooks cell-by-cell and reads rendered chart outputs. Codex works the notebook as a script (jupytext) and reads exported chart images. Taught in D1 (figure loop)."
+watchThisSpace: "No native Codex notebook-cell editor as of 2026-06 — recheck quarterly."
+lessons: [D1]

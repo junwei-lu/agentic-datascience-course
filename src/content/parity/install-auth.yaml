@@ -1,0 +1,9 @@
+# Parity-matrix row: install / auth / approval prompts (Tier 1 — parity feature).
+feature: install & auth
+tier: 1
+owner: null
+cc: "install + auth, approval prompts on first tool use"
+cx: "install + auth, approval prompts on first tool use"
+date: "2026-06"
+notes: "The day-one onboarding is symmetric: both prompt before the first filesystem/network action. Taught in A1."
+lessons: [A1]

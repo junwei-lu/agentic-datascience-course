@@ -1,0 +1,10 @@
+# Parity-matrix row: prompt / agent-based hooks (Tier 3 — one-sided, CC owns).
+feature: agent-based hook gates
+tier: 3
+owner: cc
+cc: "prompt / agent-based hooks — an LLM-judge gate inside the hook"
+cx: "nearest equivalent: command gates + Automatic Review Agent"
+date: "2026-06"
+notes: "Beyond shared command hooks (Tier 1), CC can run an LLM-judge as a hook. Codex approximates the judgment with command gates plus its Automatic Review Agent. Taught in C2."
+watchThisSpace: "No in-hook LLM-judge primitive in Codex as of 2026-06 — recheck quarterly."
+lessons: [C2]

@@ -1,0 +1,9 @@
+# Parity-matrix row: massively parallel fan-out (Tier 2 — same job, different primitive).
+feature: massively parallel fan-out
+tier: 2
+owner: null
+cc: "Dynamic Workflows (`pipeline()` JS orchestration) + ultracode"
+cx: "`spawn_agents_on_csv` + cloud best-of-N"
+date: "2026-06"
+notes: "Same job — fan one task across many inputs (the D4 specification curve). CC scripts a JS pipeline over a manifest; Codex spawns agents from a CSV and picks best-of-N in the cloud. Translation: a Workflow `pipeline()` over a manifest ≈ `spawn_agents_on_csv`."
+lessons: [D4]

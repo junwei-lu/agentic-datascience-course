@@ -20,12 +20,17 @@
  *     language resolutions (base text and text_r where present) — a
  *     dangling anchor fails CI, not the user;
  *  9. (warning, non-fatal) a step authoring >2 hints — the ladder is
- *     nudge → shape → ghost-type, so a 3rd authored hint is never shown.
+ *     nudge → shape → ghost-type, so a 3rd authored hint is never shown;
  * 10. every <FigureExhibit id> resolves against the committed figure
  *     manifest (src/content/figures/manifest.json), and the manifest
  *     itself is intact: each entry's 720/1000 SVGs exist under
  *     src/assets/figures/ and its receipts sidecar under
- *     src/content/figures/receipts/.
+ *     src/content/figures/receipts/;
+ * 11. every System Player film resolves at build time (film/v1): the
+ *     diagram SVG exists, every step's `active` id matches a data-node/
+ *     data-edge in it, inline code highlights stay in bounds, code `ref`s
+ *     exist, and the film id equals its filename stem — a dangling id
+ *     fails CI, not the learner.
  *
  * Output: `file:line  message` per violation; exit 1 on any.
  * Run via `pnpm validate:content` (tsx); wired into ci.yml and deploy.yml.
@@ -46,9 +51,12 @@ import { parse as parseYaml } from 'yaml';
 import {
   calloutAnchorErrors,
   checkSectionOrder,
+  diagramIds,
   dialectViolations,
+  filmStepErrors,
   hintLadderWarnings,
   type DialectPair,
+  type FilmStepRef,
   type ScenarioStepRef,
   type SectionRef,
 } from './checks';
@@ -147,6 +155,48 @@ const milestoneCodes = new Set<string>();
 for (const file of yamlFiles(join(content, 'milestones'))) {
   const data = readYaml(file);
   if (typeof data.code === 'string') milestoneCodes.add(data.code);
+}
+
+/* ── films (rule 11): every film resolves against its diagram ────────── */
+
+let filmCount = 0;
+let filmActiveIdCount = 0;
+for (const file of yamlFiles(join(content, 'films'))) {
+  filmCount += 1;
+  const rel = relative(root, file);
+  const src = readFileSync(file, 'utf8');
+  const data = readYaml(file);
+
+  if (typeof data.id === 'string' && data.id !== stem(file)) {
+    errors.push(
+      `${rel}:${lineOf(src, 'id:')}  film id "${data.id}" must equal the filename stem "${stem(file)}"`,
+    );
+  }
+
+  const steps: FilmStepRef[] = Array.isArray(data.steps) ? (data.steps as FilmStepRef[]) : [];
+  filmActiveIdCount += steps.reduce((n, s) => n + (s.active?.length ?? 0), 0);
+
+  const svgRel = typeof data.svg === 'string' ? data.svg : undefined;
+  if (svgRel === undefined || !existsSync(join(root, svgRel))) {
+    errors.push(
+      `${rel}:${lineOf(src, 'svg:')}  diagram "${svgRel ?? '(missing)'}" does not exist (repo-relative path)`,
+    );
+  } else {
+    const ids = diagramIds(readFileSync(join(root, svgRel), 'utf8'));
+    for (const msg of filmStepErrors(steps, ids)) {
+      const anchor = /active id "([^"]*)"/.exec(msg)?.[1];
+      errors.push(`${rel}:${anchor !== undefined ? lineOf(src, anchor) : 1}  ${msg}`);
+    }
+  }
+
+  // code.ref must resolve (inline content bounds live in filmStepErrors).
+  steps.forEach((s, i) => {
+    if (s.code?.ref !== undefined && !existsSync(join(root, s.code.ref))) {
+      errors.push(
+        `${rel}:${lineOf(src, s.code.ref)}  step ${i + 1} code ref "${s.code.ref}" does not exist`,
+      );
+    }
+  });
 }
 
 const { pairs } = JSON.parse(readFileSync(join(root, 'scripts', 'dialect-pairs.json'), 'utf8')) as {
@@ -346,6 +396,7 @@ if (errors.length > 0) {
 console.log(
   `validate-content: OK — ${lessonFiles.length} lesson(s); ` +
     `${scenarioIds.size} scenario(s) (${calloutAnchorCount} callout anchor(s) resolved), ` +
+    `${filmCount} film(s) (${filmActiveIdCount} active id(s) resolved), ` +
     `${quizIds.size} quiz bank(s), ` +
     `${rosterLessons.size} roster row(s), ${milestoneCodes.size} milestone(s), ` +
     `${figureIds.size} figure(s) indexed.`,

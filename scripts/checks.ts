@@ -179,6 +179,63 @@ export function calloutAnchorErrors(steps: ScenarioStepRef[]): string[] {
   return errors;
 }
 
+/* ── film/v1 checks (schemas/film.ts; design/04 §System Player) ──────── */
+
+export interface FilmCodeRef {
+  content?: string;
+  ref?: string;
+  line: number;
+}
+
+export interface FilmStepRef {
+  active: string[];
+  code?: FilmCodeRef;
+}
+
+/**
+ * Every addressable id in a System Player diagram: the values of its
+ * `data-node="…"` / `data-edge="…"` attributes (the runtime highlight
+ * contract — SystemPlayer.tsx toggles classes on exactly these hooks).
+ */
+export function diagramIds(svg: string): Set<string> {
+  const ids = new Set<string>();
+  const re = /data-(?:node|edge)="([^"]+)"/g;
+  for (let m = re.exec(svg); m; m = re.exec(svg)) ids.add(m[1] as string);
+  return ids;
+}
+
+/**
+ * Build-time resolution of a film's steps against its diagram (the frozen
+ * ruling extended from scenario anchors: "a dangling id fails CI, not the
+ * user"):
+ *  - every `active` id must exist in the SVG as data-node/data-edge;
+ *  - inline `code.content` must contain the highlighted 1-based `line`
+ *    (a `ref`'s bounds can only be checked against the file by the caller).
+ */
+export function filmStepErrors(steps: FilmStepRef[], ids: Set<string>): string[] {
+  const errors: string[] = [];
+  steps.forEach((step, i) => {
+    const where = `step ${i + 1}`;
+    for (const id of step.active ?? []) {
+      if (!ids.has(id)) {
+        errors.push(
+          `${where} active id "${id}" dangles — no data-node/data-edge with that id in the diagram`,
+        );
+      }
+    }
+    const code = step.code;
+    if (code?.content !== undefined) {
+      const lines = code.content.replace(/\n$/, '').split('\n').length;
+      if (code.line < 1 || code.line > lines) {
+        errors.push(
+          `${where} code line ${code.line} is out of bounds — the snippet has ${lines} line(s)`,
+        );
+      }
+    }
+  });
+  return errors;
+}
+
 /**
  * Non-fatal: the hint ladder is nudge → answer shape → ghost-type, so only
  * the first 2 authored hints are ever shown; a schema-legal 3rd vanishes

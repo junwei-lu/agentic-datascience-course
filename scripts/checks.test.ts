@@ -6,9 +6,12 @@ import { describe, expect, it } from 'vitest';
 import {
   calloutAnchorErrors,
   checkSectionOrder,
+  diagramIds,
   dialectViolations,
+  filmStepErrors,
   hintLadderWarnings,
   type DialectPair,
+  type FilmStepRef,
   type ScenarioStepRef,
   type SectionRef,
 } from './checks';
@@ -174,6 +177,70 @@ describe('calloutAnchorErrors (authoring §4: anchors resolve at build time)', (
 
   it('ignores steps without callouts', () => {
     expect(calloutAnchorErrors([step({ callouts: undefined })])).toEqual([]);
+  });
+});
+
+describe('diagramIds (the data-node/data-edge highlight contract)', () => {
+  const SVG =
+    '<svg><g data-node="n-agent"><rect/></g><g data-node="n-tool"/>' +
+    '<g class="pc-edge" data-edge="e-agent-tool"><path/></g></svg>';
+
+  it('collects every data-node and data-edge id', () => {
+    expect([...diagramIds(SVG)].sort()).toEqual(['e-agent-tool', 'n-agent', 'n-tool']);
+  });
+
+  it('reads the real shipped diagrams (the contract films validate against)', () => {
+    const f2 = readFileSync(
+      fileURLToPath(new URL('../src/assets/diagrams/f2-hook-lifecycle.svg', import.meta.url)),
+      'utf8',
+    );
+    const ids = diagramIds(f2);
+    for (const id of ['n-agent', 'n-hook', 'n-blocked', 'e-hook-pass', 'e-blocked-agent']) {
+      expect(ids.has(id)).toBe(true);
+    }
+  });
+
+  it('returns the empty set for an SVG without addressable elements', () => {
+    expect(diagramIds('<svg><g id="layer"/></svg>').size).toBe(0);
+  });
+});
+
+describe('filmStepErrors (film/v1: a dangling id fails CI, not the learner)', () => {
+  const ids = new Set(['n-agent', 'n-tool', 'e-agent-tool']);
+  const step = (over: Partial<FilmStepRef> = {}): FilmStepRef => ({
+    active: ['n-agent'],
+    ...over,
+  });
+
+  it('accepts steps whose active ids all resolve', () => {
+    expect(
+      filmStepErrors([step(), step({ active: ['e-agent-tool', 'n-tool'] })], ids),
+    ).toEqual([]);
+  });
+
+  it('fails a dangling active id with its 1-based step and the id', () => {
+    const errs = filmStepErrors([step(), step({ active: ['n-ghost'] })], ids);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/step 2 active id "n-ghost" dangles — no data-node\/data-edge/);
+  });
+
+  it('reports every dangling id, not just the first', () => {
+    const errs = filmStepErrors([step({ active: ['n-ghost', 'e-ghost'] })], ids);
+    expect(errs).toHaveLength(2);
+  });
+
+  it('bounds-checks inline code line highlights (1-based, trailing \\n ignored)', () => {
+    const code = { content: 'a\nb\nc\n', line: 3 };
+    expect(filmStepErrors([step({ code })], ids)).toEqual([]);
+    const errs = filmStepErrors([step({ code: { ...code, line: 4 } })], ids);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/step 1 code line 4 is out of bounds — the snippet has 3 line\(s\)/);
+  });
+
+  it('leaves ref-based code to the caller (file bounds unknown here)', () => {
+    expect(
+      filmStepErrors([step({ code: { ref: 'src/x.json', line: 99 } })], ids),
+    ).toEqual([]);
   });
 });
 

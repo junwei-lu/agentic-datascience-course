@@ -2,8 +2,8 @@
  * Content collections — single source of truth for every collection schema
  * (design/03 §Repository layout). MDX collections (lessons, units) carry
  * narrative; YAML collections (scenarios, registry, quizzes, roster,
- * milestones, journal-prompts, parity) carry interactive *data* — authorable
- * and reviewable without touching components.
+ * milestones, journal-prompts, parity, films) carry interactive *data* —
+ * authorable and reviewable without touching components.
  */
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
@@ -11,6 +11,7 @@ import { z } from 'astro/zod';
 
 import { benchSchema } from './schemas/bench';
 import { diffSchema } from './schemas/diff';
+import { filmSchema } from './schemas/film';
 import { milestoneSchema } from './schemas/milestone';
 import { parityRowSchema } from './schemas/parity';
 import { quizSchema } from './schemas/quiz';
@@ -135,6 +136,17 @@ const benches = defineCollection({
   schema: benchSchema,
 });
 
+/**
+ * System Player films (film/v1, schemas/film.ts). Entry id = filename stem
+ * (= data.id, CI-enforced), so `<SystemPlayer id="f2-hook-lifecycle" />`
+ * resolves directly via getEntry(). validate-content additionally proves
+ * every step's active ids against the referenced diagram SVG at build.
+ */
+const films = defineCollection({
+  loader: glob({ pattern: '*.{yaml,yml}', base: './src/content/films' }),
+  schema: filmSchema,
+});
+
 export const collections = {
   lessons,
   units,
@@ -147,4 +159,5 @@ export const collections = {
   parity,
   diffs,
   benches,
+  films,
 };

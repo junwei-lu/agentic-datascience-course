@@ -1,0 +1,129 @@
+# film/v1 — F2 "Hook Lifecycle" (design/04 §film library: C2, P0).
+# The PostToolUse mechanics from c2.mdx §the-hook-model, embedded inside
+# that lesson's Mechanics section: tool call → result → hook → verdict,
+# with the exit-2 beat feeding stderr back into the agent's context.
+# Steps 1–4 stand on the C2 hook JSON (recipe ② of the lesson's
+# .claude/settings.json); steps 5–7 stand on the verdict tail of the
+# lesson's validate_contracts.py. Active ids are proven against the
+# diagram's data-node/data-edge contract by scripts/validate-content.ts.
+schema: film/v1
+id: f2-hook-lifecycle
+title: Hook Lifecycle
+lesson: c2
+svg: src/assets/diagrams/f2-hook-lifecycle.svg
+steps:
+  - caption_md: >-
+      The agent is mid-loop, working on the cleaning pipeline. The rules it
+      works under are not in its head — they are a `hooks` block committed
+      to `.claude/settings.json`, so they arrive with the clone.
+    active: [n-agent]
+    code:
+      lang: json
+      content: |
+        {
+          "hooks": {
+            "PostToolUse": [{
+              "matcher": "Write|Edit",
+              "hooks": [{ "type": "command",
+                "command": "python scripts/hooks/on_transform_change.py" }]
+            }]
+          }
+        }
+      line: 2
+
+  - caption_md: >-
+      It edits `src/transforms/standardize.py` — a Write tool call. The
+      `matcher` decides which calls this hook watches: file-editing tools
+      and nothing else, so `ls` never pays for the contract suite.
+    active: [e-agent-tool, n-tool]
+    code:
+      lang: json
+      content: |
+        {
+          "hooks": {
+            "PostToolUse": [{
+              "matcher": "Write|Edit",
+              "hooks": [{ "type": "command",
+                "command": "python scripts/hooks/on_transform_change.py" }]
+            }]
+          }
+        }
+      line: 4
+
+  - caption_md: >-
+      The write **happens** — this is *PostToolUse*, the event that fires
+      after the tool runs, not before. The tool reports success; nothing
+      has been checked yet.
+    active: [e-tool-result, n-result]
+    code:
+      lang: json
+      content: |
+        {
+          "hooks": {
+            "PostToolUse": [{
+              "matcher": "Write|Edit",
+              "hooks": [{ "type": "command",
+                "command": "python scripts/hooks/on_transform_change.py" }]
+            }]
+          }
+        }
+      line: 3
+
+  - caption_md: >-
+      Now the hook fires — every time, mechanically. Your command runs with
+      a JSON description of the tool call on stdin and answers with an exit
+      code. Enforced, not prompted: law, not advice.
+    active: [e-result-hook, n-hook]
+    code:
+      lang: json
+      content: |
+        {
+          "hooks": {
+            "PostToolUse": [{
+              "matcher": "Write|Edit",
+              "hooks": [{ "type": "command",
+                "command": "python scripts/hooks/on_transform_change.py" }]
+            }]
+          }
+        }
+      line: 6
+
+  - caption_md: >-
+      Exit codes are verdicts. **Exit 0** is a pass: silence, and the work
+      proceeds — the contract suite found nothing to object to, and most
+      edits end here, unnoticed.
+    active: [e-hook-pass, n-pass]
+    code:
+      lang: python
+      content: |
+        if failures:
+            print("FAILED trips_raw:\n  " + "\n  ".join(failures), file=sys.stderr)
+            sys.exit(2)  # the blocking verdict: reject the write, report to the agent
+      line: 1
+
+  - caption_md: >-
+      **Exit 2** is the blocking verdict. The write happened, but it cannot
+      be built on: the agent is halted on the spot. The February schema
+      drift is caught here, in seconds — not in week six.
+    active: [e-hook-blocked, n-blocked]
+    code:
+      lang: python
+      content: |
+        if failures:
+            print("FAILED trips_raw:\n  " + "\n  ".join(failures), file=sys.stderr)
+            sys.exit(2)  # the blocking verdict: reject the write, report to the agent
+      line: 3
+
+  - caption_md: >-
+      And everything the script printed to stderr is fed back into the
+      agent's context — the gate and the engineer talk to each other. The
+      agent reads the failure, proposes the rename fix, and the loop
+      resumes under the same law.
+    active: [e-blocked-agent, n-agent]
+    code:
+      lang: python
+      content: |
+        if failures:
+            print("FAILED trips_raw:\n  " + "\n  ".join(failures), file=sys.stderr)
+            sys.exit(2)  # the blocking verdict: reject the write, report to the agent
+      line: 2

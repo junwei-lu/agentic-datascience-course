@@ -217,6 +217,12 @@
   font-size: 15.5px;
   animation: stb-unfold 140ms ease-out;
 }
+/* The reveal takes programmatic focus (tabIndex=-1) after find-or-exhaust so
+   the explanation is announced; show the same rubric ring as other controls. */
+.stb-reveal:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
 .stb-reveal p {
   margin: 0 0 10px;
 }

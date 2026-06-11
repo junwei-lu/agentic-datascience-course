@@ -10,7 +10,7 @@
  * concepts ledger). Verdicts are announced (role="status"); stamps follow
  * the system-wide verdict language (quiz.css vocabulary, Tier-T motion).
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { recordBenchResult } from '../../lib/journal';
 
@@ -55,6 +55,15 @@ export default function SpotTheBug({
   const found = filings.some((f) => f.correct);
   const exhausted = filings.length >= maxGuesses;
   const over = found || exhausted;
+
+  // After find-or-exhaust the reveal unfolds, but focus was on the now-
+  // disabled "File suspicion" button — it drops to <body>, leaving SR users
+  // with only the role="status" stamp and no path into the explanation. Move
+  // focus to the labelled reveal region (tabindex=-1) so the reveal is read.
+  const revealRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (over) revealRef.current?.focus();
+  }, [over]);
 
   const toggle = (i: number): void => {
     if (over) return;
@@ -158,7 +167,13 @@ export default function SpotTheBug({
       </div>
 
       {over && (
-        <div className="stb-reveal">
+        <div
+          className="stb-reveal"
+          ref={revealRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={reveal.title}
+        >
           <p className="stb-reveal-title">{reveal.title}</p>
           {reveal.body.map((para, i) => (
             <p key={i}>{para}</p>

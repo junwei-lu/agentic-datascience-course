@@ -1,0 +1,466 @@
+/*
+ * Fleet board + token-cost calculator (design/02 §System Player diagrams:
+ * paper-card nodes, engraved glyphs, gilt active, mono transport; warm washes
+ * only — no dark surfaces / anti-similarity rules). Semantic tokens only;
+ * Tier-T motion (80–140ms, transform/opacity only).
+ */
+
+/* ════════════════════════════════════════════════════════════════════════
+   Fleet board
+   ════════════════════════════════════════════════════════════════════════ */
+.fb {
+  border: 3px double var(--ink-700);
+  background: var(--paper-2);
+}
+.fb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 10px 14px;
+  border-bottom: 3px double var(--ink-700);
+  background: var(--paper);
+}
+.fb-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rubric);
+}
+.fb-title {
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+.fb-source {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  color: var(--ink-500);
+}
+
+.fb-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+@media (min-width: 860px) {
+  .fb-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .fb-curve {
+    border-left: 1px solid var(--ink-hairline);
+  }
+}
+
+/* ── Timetable lanes (paper-card rows) ───────────────────────────────────── */
+.fb-lanes {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+.fb-lane {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--ink-hairline);
+  color: var(--ink-500); /* idle lanes are quiet */
+  transition: background 120ms ease-out, color 120ms ease-out;
+}
+.fb-lane:last-child {
+  border-bottom: none;
+}
+.fb-lane[data-status='returned'] {
+  color: var(--ink-900);
+  background: var(--parchment-50);
+}
+/* gilt active lane — the train that just left/returned (non-text gilt only) */
+.fb-lane[data-active] {
+  background: var(--syntax-highlight);
+  box-shadow: inset 3px 0 0 var(--gilt);
+}
+/* The gilt wash darkens the parchment, so marginalia-grade text (ink-500)
+   drops below AA on the active lane — lift it to ink-700 there. */
+.fb-lane[data-active] .fb-track,
+.fb-lane[data-active] .fb-spec-meta,
+.fb-lane[data-active] .fb-waiting {
+  color: var(--ink-700);
+}
+.fb-track {
+  flex: none;
+  width: 2.5ch;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-500);
+}
+.fb-train {
+  flex: none;
+  color: var(--ink-700);
+}
+.fb-lane[data-status='returned'] .fb-train {
+  color: var(--cc-ink-deep); /* dispatched-and-back: inked spark sienna */
+}
+.fb-spec {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.fb-spec-id {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fb-spec-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fb-lane-status {
+  flex: none;
+  text-align: right;
+}
+.fb-coef {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+  animation: fb-land 140ms ease-out;
+}
+.fb-coef[data-bait],
+.fb-lane[data-bait] .fb-spec-id {
+  color: var(--danger);
+  font-weight: 600;
+}
+.fb-waiting {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+@keyframes fb-land {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── The assembling specification curve ──────────────────────────────────── */
+.fb-curve {
+  margin: 0;
+  padding: 12px 14px;
+}
+.fb-curve svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.fb-zero {
+  stroke: var(--ink-hairline);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.fb-whisker {
+  stroke: var(--ink-700);
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.fb-dot {
+  fill: var(--ink-900);
+  animation: fb-dot-in 140ms ease-out;
+}
+.fb-pt[data-bait] .fb-dot {
+  fill: var(--danger);
+}
+.fb-pt[data-bait] .fb-whisker {
+  stroke: var(--danger);
+  opacity: 0.8;
+}
+.fb-axis {
+  fill: var(--ink-500);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+@keyframes fb-dot-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fb-curve-cap {
+  margin: 8px 0 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink-700);
+}
+.fb[data-done] .fb-curve-cap {
+  color: var(--ink-900);
+}
+
+/* ── Mono transport ──────────────────────────────────────────────────────── */
+.fb-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 3px double var(--ink-700);
+  background: var(--paper);
+}
+.fb-btn {
+  appearance: none;
+  background: var(--paper);
+  border: 1px solid var(--ink-hairline);
+  color: var(--ink-700);
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.fb-btn:hover:not(:disabled) {
+  color: var(--rubric);
+  border-color: var(--rubric);
+}
+.fb-btn:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+.fb-btn:disabled {
+  color: var(--ink-500);
+  opacity: 0.55;
+  cursor: default;
+}
+.fb-readout {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-700);
+}
+
+/* Visually-hidden live region (announced, not shown). */
+.fb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Token-cost calculator
+   ════════════════════════════════════════════════════════════════════════ */
+.cc-calc {
+  border: 3px double var(--ink-700);
+  background: var(--paper-2);
+}
+.cc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 10px 14px;
+  border-bottom: 3px double var(--ink-700);
+  background: var(--paper);
+}
+.cc-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rubric);
+}
+.cc-title {
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+.cc-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+@media (min-width: 720px) {
+  .cc-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cc-out {
+    border-left: 1px solid var(--ink-hairline);
+  }
+}
+
+.cc-form {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.cc-field label {
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.06em;
+  color: var(--ink-700);
+}
+.cc-form input[type='number'] {
+  appearance: textfield;
+  background: var(--paper);
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-input);
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  color: var(--ink-900);
+  width: 100%;
+  max-width: 14ch;
+}
+.cc-form input:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 1px;
+}
+.cc-tiers {
+  border: 1px solid var(--ink-hairline);
+  padding: 8px 10px 10px;
+  margin: 0;
+}
+.cc-tiers legend {
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.06em;
+  color: var(--ink-700);
+  padding: 0 4px;
+}
+.cc-tier {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.cc-tier label {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  color: var(--ink-900);
+}
+.cc-price {
+  max-width: 8ch !important;
+}
+.cc-preset {
+  appearance: none;
+  align-self: flex-start;
+  background: var(--paper);
+  border: 1px solid var(--rubric);
+  color: var(--rubric);
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.cc-preset:hover:not(:disabled) {
+  background: var(--wash-hazard);
+}
+.cc-preset:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: 2px;
+}
+.cc-preset:disabled {
+  border-color: var(--ink-hairline);
+  color: var(--success);
+  cursor: default;
+}
+
+.cc-out {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cc-stat-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+.cc-stat-val {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+.cc-stat-lead .cc-stat-val {
+  font-size: 34px;
+  color: var(--cc-ink-deep);
+}
+.cc-stat-sub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-500);
+}
+.cc-clocks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ink-hairline);
+}
+.cc-note {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ink-hairline);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink-700);
+}
+
+/* ── Reduced motion: lands/dots appear instantly ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .fb-coef,
+  .fb-dot {
+    animation: none;
+  }
+  .fb-lane {
+    transition: none;
+  }
+}

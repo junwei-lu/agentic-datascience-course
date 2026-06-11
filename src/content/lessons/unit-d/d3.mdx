@@ -10,9 +10,9 @@ tier: dual-spotlight
 spotlightOwner: null
 rCoverage: none
 features: [loops, goal-mode, background-runs, supervision]
-scenarioIds: []
-quizId: null
-draft: true
+scenarioIds: [d3-loop-goal-cc, d3-loop-goal-cx]
+quizId: d3
+draft: false
 math: false
 ---
 
@@ -66,6 +66,12 @@ nothing language-specific in it. The estimation scripts being
 supervised can be Python or R; the supervision patterns are identical,
 which is why this page declares no R variants.
 </Callout>
+
+This is the run you are leaving overnight — the event-study whose log
+scrolled past you in the Pain vignette. The supervision exists to bring
+back exactly this, intact, by morning:
+
+<FigureExhibit id="d3-event-study" />
 
 The two tools do not implement the same primitive here, and this page
 will not pretend they do. Claude Code composes small local pieces — a
@@ -169,7 +175,7 @@ senior RA than a checklist to a junior one.
   />
 </DualSpotlight>
 
-### Choosing and bounding
+### The decision rubric
 
 The decision rule is shorter than the agonizing: if you can write the
 check, write a loop — a bounded, checkable condition wants recurring
@@ -177,6 +183,18 @@ verification. If you can only write the objective, write a goal — an
 open-ended optimization with a measurable endpoint wants delegation.
 If you can write neither, you are not ready to run it overnight, and
 no tool fixes that.
+
+| You can write down… | The run is | Reach for | Because the burden is |
+| --- | --- | --- | --- |
+| what "fine" looks like, checkable from a log | one fixed job to babysit | a loop watching a background task | a recurring **check** you author once |
+| what "done" looks like, plus what must abort it | open-ended, multi-step | an objective-driven goal run | a **destination** with explicit stopping rules |
+| neither, honestly | not ready | nothing — write the check or the objective first | judgment you have not yet externalized |
+
+The two transcripts in the scenario below are the same night run under
+each philosophy. Read them side by side once before you run your own:
+watch where the loop chooses to speak and where the goal run chooses to
+decide alone, because those two moments are where each philosophy's
+signature failure lives.
 
 Both philosophies have a signature failure mode, and each is the
 other's mirror:
@@ -196,6 +214,10 @@ inside a D2 worktree, so that whatever happens at 3 a.m. happens in a
 sandbox your morning self can diff, merge, or delete.
 
 </Mechanics>
+
+<TerminalScenario id="d3-loop-goal-cc" />
+
+<TerminalScenario id="d3-loop-goal-cx" />
 
 <Exercise artifact="make check-d3 passes — both overnight transcripts filed and compared">
 

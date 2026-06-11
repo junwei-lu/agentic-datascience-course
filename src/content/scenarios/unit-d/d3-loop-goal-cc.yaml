@@ -1,0 +1,221 @@
+# D3 "The Night Shift" — Claude Code variant (the /loop side of the contrast).
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D3; modeled on
+# c2-hook-drift-cc. This twin shows the CC philosophy: you author a check,
+# a background task runs the estimation, /loop re-verifies on a cadence and
+# stays quiet until it has something. The CX twin (d3-loop-goal-cx) runs the
+# SAME night under Goal Mode — the comparison is the lesson. Event-study
+# numbers track figures-pipeline d3-event-study (7 storm onsets, k=-1
+# reference, no pre-trend). Step ids are frozen (engine tests share them
+# with the twin).
+schema: tsim/v1
+meta:
+  id: d3-loop-goal-cc
+  title: "The Night Shift: a loop you can write down"
+  lesson: "D3"
+  tool: cc
+  lang: py
+  variant_of: d3-loop-goal # CX twin: Goal Mode dialect, same night
+  est_minutes: 7
+  milestone: D3
+  role: overnight-RA
+  prereqs: [d2-worktrees-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/d3
+    - journal_stub: "Event-study estimated overnight as a background task under /loop; the loop spoke once (process death at 02:11), stayed quiet otherwise"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, make]
+fs_initial:
+  - { path: CLAUDE.md }
+  - { path: .claude/settings.json, note: "pipeline profile (B3): writes scoped to results/" }
+  - { path: scripts/estimate_event_study.py, note: "the long run" }
+  - { path: results/logs/, note: "empty — written tonight" }
+  - { path: warehouse.duckdb, note: "C3's panel; read-only tonight" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "claude" }, { regex: "^claude(\\s+-.*)?$" }]
+      hints: ["Start a session in the elasticity worktree.", "Just `claude`."]
+      placeholder: "claude"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility · worktree: w1-elasticity · profile: pipeline (writes → results/)", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded CLAUDE.md · sandbox: writes scoped to results/ and data/processed/ · timezone America/New_York",
+        }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Inside a D2 worktree under the B3 pipeline profile — whatever happens at 3 a.m. is a deletable directory, not a forensic morning.",
+          tone: note,
+        }
+
+  - id: start-background
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["background", "detach", "long-running"], ["estimate", "event-study", "event_study", "run"]] } }]
+      hints:
+        [
+          "Start the estimation as a background task so the session is free to supervise it.",
+          "e.g. 'Run scripts/estimate_event_study.py --all-episodes as a background task, logging to results/logs/event_study.log.'",
+        ]
+      placeholder: "Run scripts/estimate_event_study.py --all-episodes as a background task, logging to results/logs/event_study.log"
+    frames:
+      - { type: agent_text, text: "Launching the event-study as a background task; it will keep running while this session supervises.", typing: 45 }
+      - { type: tool_call, text: "Bash(python scripts/estimate_event_study.py --all-episodes > results/logs/event_study.log 2>&1 &)  [background]" }
+      - { type: tool_result, text: "Background task started (pid 48121). Logging to results/logs/event_study.log. 7 storm onsets queued; main spec + 3 robustness variants each.", delay_ms: 700 }
+      - { type: success, text: "Estimation detached. The session is yours to write the night nurse's checklist." }
+    fs_effects: [{ op: create, path: results/logs/event_study.log, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/background/",
+          text: "The run and the watcher are two pieces: a background task does the work; the loop reads its chart. Composable local primitives — the CC philosophy.",
+          tone: note,
+        }
+
+  - id: write-loop
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["loop", "/loop", "recurring", "every"], ["divergence", "plateau", "died", "diverge", "tail", "check"]] } }]
+      hints:
+        [
+          "Now the whole design burden: write the check. A loop that reads the log on a cadence, escalates on divergence / plateau / death, and is QUIET otherwise.",
+          "e.g. '/loop 15m Read the tail of results/logs/event_study.log. If SEs diverge, the likelihood plateaus >45m, or the process died, stop and report with the log lines. Otherwise reply OK and nothing else.'",
+        ]
+      placeholder: "/loop 15m Read the tail of results/logs/event_study.log; escalate on divergence, 45m plateau, or process death; otherwise reply OK and nothing else"
+    predict:
+      question: "The log updates roughly every 20 minutes. You set the loop to 15m. What is the most likely consequence of instead setting it to 2m?"
+      options:
+        - {
+            id: a,
+            text: "Faster detection of a dead process, at no real cost",
+            note: "Tempting, but a 2-minute cadence on a 20-minute log produces ~10 OKs between every genuine update. The cost is real: tokens, and a supervisor you stop reading.",
+          }
+        - {
+            id: b,
+            text: "Sixty token-burning OKs a night that train you to ignore the one report that matters",
+            correct: true,
+            note: "Correct. This is the loop's signature failure: cadence mismatched to how fast the watched thing changes. Match the interval to the log, not to your anxiety.",
+          }
+        - {
+            id: c,
+            text: "Nothing — extra checks are free because the log hasn't changed",
+            note: "Each check is a real agent turn: it reads, reasons, replies. Re-reading an unchanged log ten times still costs ten turns.",
+          }
+    frames:
+      - { type: agent_text, text: "Registering a 15-minute self-paced loop. The cadence matches the log's ~20-minute write interval, so most wake-ups will be silent.", typing: 45 }
+      - {
+          type: tool_call,
+          text: "/loop 15m  →  read tail(results/logs/event_study.log); IF se_diverge OR plateau>45m OR process_dead: STOP + report log lines; ELSE: reply 'OK'",
+        }
+      - { type: success, text: "Loop armed. Three properties hold: checkable thresholds, bounded (it reports, it does not repair), quiet by default." }
+    callouts:
+      - {
+          anchor: "line:/reply 'OK'/",
+          text: "'Reply OK and nothing else' is load-bearing. A supervisor that narrates every check re-creates the 2 a.m. warning you learned to scroll past in C2.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/does not repair/",
+          text: "Bounded: the loop may read and report; it does not get to fix the estimation at 3 a.m. without you. Repairs are a morning decision.",
+          tone: note,
+        }
+
+  - id: the-night
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["sleep", "bed", "leave", "overnight", "let it run", "morning"]] } }]
+      hints: ["Go to bed. The loop has the chart now — let the night run."]
+      placeholder: "Going to bed — let the loop watch it"
+    frames:
+      - { type: agent_text, text: "00:31 — OK", typing: false, delay_ms: 300 }
+      - { type: agent_text, text: "00:46 — OK", typing: false, delay_ms: 300 }
+      - { type: agent_text, text: "01:01 — OK (k=-1 reference fit; pre-onset coefficients flat on zero — no pre-trend so far)", typing: false, delay_ms: 400 }
+      - { type: agent_text, text: "01:16 … 01:31 … 01:46 … 02:01 — OK", typing: false, delay_ms: 400 }
+      - {
+          type: error,
+          text: "02:16 — LOOP ESCALATION. Process 48121 not found. Last log line (02:11): 'episode 5/7: storm onset 2024-06-19 — ValueError: empty design matrix (0 treated hours in window)'. The run died on a malformed episode. 4 of 7 episodes completed and written under results/event_study/.",
+          delay_ms: 900,
+        }
+      - {
+          type: agent_text,
+          text: "The loop woke for cause at 02:16: the background process exited on episode 5. It did NOT touch results — escalation only, as scoped. Four episodes are on disk; three are unrun. I am stopping and reporting rather than restarting blind.",
+          typing: 45,
+        }
+    fs_effects: [{ op: modify, path: results/logs/event_study.log, badge: "died 02:11" }]
+    callouts:
+      - {
+          anchor: "line:/ESCALATION/",
+          text: "The one time you left, the run died at 02:00 — exactly the Pain vignette. This time the loop caught it at 02:16, not at nine the next morning.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/empty design matrix/",
+          text: "A malformed episode (zero treated hours) — the failure the loop was written to notice. It reported the relevant lines, as instructed, and stopped.",
+          tone: note,
+        }
+
+  - id: morning-decision
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["skip", "filter", "fix", "guard", "drop"], ["episode", "rerun", "re-run", "remaining", "restart"]] } }]
+      hints:
+        [
+          "Morning decision — yours, not the loop's. Guard the empty-window episode, then re-run only the three that never finished.",
+          "e.g. 'Add a guard skipping episodes with zero treated hours, then re-run episodes 5-7 only.'",
+        ]
+      placeholder: "Add a guard for zero-treated-hour episodes; re-run episodes 5-7 only"
+    frames:
+      - {
+          type: file_diff,
+          text: "scripts/estimate_event_study.py\n+ if treated_hours_in_window(ep) == 0:\n+     log.warning(f'skipping {ep}: no treated hours in event window'); continue",
+        }
+      - type: approval
+        text: "Apply edit to scripts/estimate_event_study.py? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Leaving it — but the next run dies on the same empty episode, and the loop escalates again at the same point." }
+            rejoin: morning-decision
+      - { type: tool_call, text: "Bash(python scripts/estimate_event_study.py --episodes 5,6,7 >> results/logs/event_study.log 2>&1 &)  [background]" }
+      - { type: tool_result, text: "episode 5 skipped (guard); episodes 6,7 fit. 6/6 valid episodes complete; event_study/ holds 6 estimate sets + provenance.", delay_ms: 800 }
+      - { type: success, text: "Run complete. Pre-onset coefficients sit on zero across all valid episodes — the identification check the adviser will demand in D4." }
+    fs_effects: [{ op: modify, path: results/event_study/, badge: "6 episodes" }]
+    callouts:
+      - {
+          anchor: "line:/skipping/",
+          text: "Repair is a human decision applied in the morning — the loop surfaced the fact; you chose the fix. Bounded supervision, deliberately.",
+          tone: win,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "write up", "document", "transcript"]] } }]
+      hints: ["Log the night the way a lab would: when the loop spoke, and what was yours to decide."]
+      placeholder: "Write the night up in journal/d3-loop.md: every time the loop spoke and which interventions were mine"
+    frames:
+      - { type: tool_call, text: "Write(journal/d3-loop.md)" }
+      - {
+          type: tool_result,
+          text: "Created: 6h background run; loop fired once (02:16, process death on empty episode 5); ~24 silent OKs; human interventions = approved the zero-window guard + re-ran 5-7. Pre-trends flat.",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. The loop spoke exactly once, for cause. This transcript is half the D3 comparison — the other half is the same night run as a goal.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/d3-loop.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the overnight RA is absorbed — a check you wrote in ten minutes watched the night so you didn't. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "You defined the check; the agent repeated it — and woke you only for cause. That is the loop, and half of D3's contrast.", markComplete: true }

@@ -1,0 +1,12 @@
+# Milestone checklist mirroring `make check-d2`.
+code: "D2"
+command: "make check-d2"
+feeds: "D3 runs its overnight jobs inside worktrees; D4 fans its fleet across them"
+items:
+  - text: "Each workstream has its own worktree and branch — w1-elasticity and w2-duration"
+    hint: "Branch by workstream so the merge referee knows what they're combining."
+  - text: "Both workstreams ran concurrently, each rooted in its own working directory"
+  - text: "Both branches merged cleanly into main; history is linear per workstream"
+  - text: "Zero collisions: no file was overwritten across trees, and no merge happened that you did not author"
+  - text: "No results/ file was reconciled by a git merge — outputs are owned by the D4 contract, not by the merge"
+    hint: "Merge code and specs; let the contract own the outputs."

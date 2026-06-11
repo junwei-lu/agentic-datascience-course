@@ -1,0 +1,6 @@
+# Lab-roster row for D2 (one row per lesson).
+lesson: d2
+role: "the lab whose members don't overwrite each other"
+feature: "git worktrees — one isolated checkout per agent/session/thread, combined through a deliberate merge"
+humanTime: "the lost afternoon disentangling two agents' colliding edits — and the redo when you reconstruct it wrong the first time"
+agentTime: "two commands to create the worktrees; the parallelism runs free; one reviewed merge at the end"

@@ -1,0 +1,370 @@
+---
+title: "Research Assistants: Notebooks & Subagents"
+unit: d
+lesson: "D1"
+level: intermediate
+duration: 75
+absorbs: "the RA pool — and the adviser who critiques from outside"
+milestone: "D1"
+tier: mixed
+spotlightOwner: null
+rCoverage: none
+features: [subagents, isolation, notebooks, fleets]
+scenarioIds: [d1-eda-fleet-cc, d1-eda-fleet-cx, d1-adviser-cc, d1-adviser-cx]
+quizId: d1
+math: false
+draft: false
+---
+
+<Pain>
+The weather signal is real — you saw it in the first scatter, demand
+rising with the rain — but it is one line through a cloud of points,
+and a cloud is not a finding. Before any of it survives a referee you
+owe the data a proper look: each borough on its own, demand against
+precipitation hour by hour, the obvious confounds named and ruled out
+or in. Manhattan, then Brooklyn, then Queens, then the Bronx, then the
+near-empty panel of Staten Island; then the same five against
+temperature, against the hour of day, against the day of the week. It
+is the same disciplined look, twenty times over, and it is exactly the
+work a lab hands to a roomful of research assistants — breadth work,
+each slice shallow, the whole deep only in aggregate.
+
+You have no roomful. You have you, and you have already spent the
+morning on Manhattan alone, and the figure you produced is
+outlier-dominated and you know it, and the honest thing would be to
+redo it on a log scale and then redo the other four the same way. By
+borough three your eye has stopped being careful. By borough five you
+are pattern-matching against borough one instead of looking. And the
+worst part is the part no RA fixes: somewhere in this you will talk
+yourself into the result you want, because you are the one who wants it,
+and there is no one in the room whose job is to disagree with you from
+the outside. The breadth you can fake by staying up late. The cold
+second opinion you cannot give yourself.
+</Pain>
+
+<WhyWhen notFor="a single slice you will read with your own eyes in five minutes — dispatching an RA to do what you can see directly is overhead, not leverage">
+Two ideas arrive together because a lab uses them together.
+
+The first is **delegation through subagents**. A subagent is a research
+assistant the tool spawns into a *fresh, focused context* with a written
+brief and a required report format — it does one slice of breadth work,
+files its report, and disappears, never spending its context (or yours)
+on the other nineteen slices. Many of them run at once: a fleet. This is
+EDA and literature review the way a lab does it, the unglamorous breadth
+that the analysis stage stands on.
+
+The second, and the more important, is **isolation** — the pattern this
+whole course turns on. A critic that lives inside your working session
+inherits your reasoning, your hopes, and your blind spots; it will
+nod. A critic in a *separate context*, handed only the design memo and
+the findings and never the conversation that produced them, cannot
+inherit your rationalizations. Its critique is colder and better. The
+isolated adviser you meet here is the same mechanism that becomes the
+referee in D4 and the manuscript critic in F1. The pattern is the
+lesson; the fleet is just where it first earns its keep.
+</WhyWhen>
+
+<Mechanics>
+
+<Callout kind="field-note">
+The EDA scripts a fleet runs — borough demand against precipitation,
+within-hour-of-day correlations — are ordinary statistical code and can
+be Python or R; the orchestration around them (how RAs are spawned,
+briefed, and isolated) is identical either way, which is why this page
+declares no R variants. The dispatch is the subject; the regression
+inside each slice is C-unit work.
+</Callout>
+
+This is the breadth the fleet exists to produce — five boroughs, one RA
+each, rendered on identical axes so the slices are comparable at a
+glance:
+
+<FigureExhibit id="d1-eda-fleet" />
+
+Read it the way the isolated adviser will. Manhattan's raw correlation
+with precipitation is +0.10; Queens's raw +0.00 *flips to −0.11* once
+hour-of-day is partialled out. That sign flip is the timing confound —
+demand and rain both peak at commute hours — and it is exactly the kind
+of thing a tired analyst on borough three reads past and a cold critic
+on the outside does not. Hold that flip; the adviser will come back to
+it.
+
+### Agents in notebooks
+
+The first surface is the notebook, and here the tools genuinely differ —
+so this is a spotlight, not a tab.
+
+<Spotlight tool="cc" title="NotebookEdit + reading the chart it just drew">
+
+The distinctive capability is a closed loop: the agent edits a cell with
+NotebookEdit, executes it, **looks at the figure it produced**, and
+iterates on what it sees — not on what it predicted it would see.
+
+```text title="the EDA loop, in the agent's own words"
+> Open notebooks/eda_manhattan.ipynb. Plot hourly demand against
+  precipitation for Manhattan, then read your own figure and fix what is
+  wrong with it before moving on.
+
+… edits cell 4, runs it, inspects the PNG output …
+
+> The histogram is outlier-dominated — three storm hours compress
+  everything else against the axis. Switching to a log scale on the
+  count axis and binning precipitation; re-running.
+```
+
+The agent reading its own chart output is what closes the loop a blind
+script cannot: "outlier-dominated, switch to log scale" is a judgment
+made *from the rendered image*, the move you would make over the
+analyst's shoulder. Keep one rule on it, though — see the pitfalls — any
+*claim* drawn from a figure must be re-stated as the number behind it,
+or it is an impression, not a finding.
+
+</Spotlight>
+
+<NearestEquivalent
+  tool="cx"
+  banner="Codex has no in-notebook chart-reading loop — the nearest equivalent is below."
+  watchThisSpace="Notebook-native agentic editing is on both roadmaps; recheck quarterly."
+  date="2026-06"
+>
+
+The same discipline assembles from two pieces and is, for analysis work,
+the better default anyway: write the analysis as a *script* (the
+script-first lane both tools do well — `jupytext` round-trips it to a
+notebook for humans), have it save the figure to a file, then hand that
+image back to the agent as **image input** so it can read the chart and
+iterate. You lose the single fluid edit-run-look cell; you gain a figure
+that lives in version control and an analysis that reproduces from the
+command line. The loop is the same — draw, look, fix — with one more
+explicit hop.
+
+</NearestEquivalent>
+
+<Callout kind="field-note">
+Honest sidebar on notebooks and agents: hidden state and
+out-of-order execution are exactly the failure modes an agent amplifies
+— a cell that "works" only because cell 9 ran before cell 4 is a result
+that evaporates on a clean rerun. The moment an exploration matters it
+graduates to `src/` (B2's quarantine rule). The script-first lane both
+tools do well is not a Codex consolation prize; it is the lane a fleet
+should run in regardless of tool.
+</Callout>
+
+### The subagent model
+
+A subagent is the same delegation in both tools — a fresh context, a
+written brief, a required report format — and the same A2 lesson
+resolved: context isolation means the survey's noise never reaches your
+main session. What differs is only how you *define* one, so this is a
+tab.
+
+<SystemPlayer id="f6-subagent-isolation" />
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+A subagent is a markdown file under `.claude/agents/<name>.md` —
+frontmatter naming the agent and its tools, a body that *is* the brief
+and the report contract:
+
+```markdown title=".claude/agents/eda-borough.md"
+---
+name: eda-borough
+description: EDA on one borough's demand–weather relationship
+tools: [Read, Bash, NotebookEdit]
+---
+You analyze ONE borough, named in the prompt. Compute hourly demand
+against precipitation and against temperature, both raw and within
+hour-of-day. Report to reports/eda/<borough>.md in this structure:
+each claim on its own line, followed by the exact query and the row
+count it rests on. No claim without a number behind it.
+```
+
+Two built-ins do the generic work without a file: **Explore** for
+read-only breadth (schemas, file surveys) and **Plan** for assembling a
+reviewed plan. Dispatch the custom agent across all five boroughs at
+once and they run in **parallel**, each in its own context, each filing
+its own report — the fleet.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+A subagent is a TOML file under `.codex/agents/<name>.toml` — the same
+two parts, a brief and a report contract, in TOML:
+
+```toml title=".codex/agents/eda-borough.toml"
+name = "eda-borough"
+description = "EDA on one borough's demand–weather relationship"
+tools = ["read", "shell"]
+instructions = """
+You analyze ONE borough, named in the prompt. Compute hourly demand
+against precipitation and against temperature, both raw and within
+hour-of-day. Report to reports/eda/<borough>.md in this structure:
+each claim on its own line, followed by the exact query and the row
+count it rests on. No claim without a number behind it.
+"""
+```
+
+Three built-ins cover the generic work: **default** for general tasks,
+**worker** for scoped execution, **explorer** for read-only breadth.
+Inspect any running thread's context with the agent inspector, and note
+that a dispatched agent **inherits the sandbox profile** of its parent
+(the B3 callback) — a fleet launched under the pipeline profile writes
+only where the parent could. Dispatch the custom agent across all five
+boroughs and they run as parallel threads, each its own context, each
+filing its own report.
+
+  </ToolTab>
+</ToolTabs>
+
+The report contract is what makes a fleet usable rather than a pile of
+prose — and it is the same contract in either dialect: every claim
+carries its query and its row count, so a finding is auditable and two
+agents that *disagree* mark a fragile claim for you automatically.
+
+### Two fleets and one critic
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+**The EDA fleet.** One `eda-borough` agent per slice — five boroughs,
+plus a `weather` slice and an `events` slice — dispatched together. Each
+files `reports/eda/<slice>.md` in the mandated structure; where two
+agents' claims about the same relationship disagree, you have found a
+fragile claim before the referee does.
+
+**The scholarship fleet.** A custom `/paper-summary` skill run across
+the ten papers nearest your question, each summary in the same fixed
+structure, synthesized into a related-work draft that F1 will inherit.
+
+**The isolated adviser.** A custom `/demanding-adviser` skill, run as a
+*separate subagent* that reads only the design memo and the fleet's
+findings — never your working conversation. Ask it about the Queens sign
+flip and it does not know which answer you were hoping for. Its critique
+is the cold one.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+**The EDA fleet.** One `eda-borough` agent per slice — five boroughs,
+plus a `weather` slice and an `events` slice — dispatched as parallel
+threads. Each files `reports/eda/<slice>.md` in the mandated structure;
+where two agents' claims about the same relationship disagree, you have
+found a fragile claim before the referee does.
+
+**The scholarship fleet.** A custom `$paper-summary` skill run across
+the ten papers nearest your question, each summary in the same fixed
+structure, synthesized into a related-work draft that F1 will inherit.
+
+**The isolated adviser.** A custom `$demanding-adviser` skill, run as a
+*separate subagent* (a fresh thread that never sees the working one)
+reading only the design memo and the fleet's findings. Ask it about the
+Queens sign flip and it does not know which answer you were hoping for.
+Its critique is the cold one.
+
+  </ToolTab>
+</ToolTabs>
+
+The adviser is the load-bearing idea, not the fleet. A critic prompted
+*inside* your working session has read every rationalization you typed
+on the way to your preferred answer; it argues your side. The same
+critic in a separate context, fed only the memo and the findings, has
+nothing to inherit — and is the only one that asks why Queens flips
+sign. That isolation is the mechanism this course returns to: the
+referee in D4, the manuscript critic in F1, both this pattern at higher
+stakes.
+
+</Mechanics>
+
+<TerminalScenario id="d1-eda-fleet-cc" />
+
+<TerminalScenario id="d1-eda-fleet-cx" />
+
+<TerminalScenario id="d1-adviser-cc" />
+
+<TerminalScenario id="d1-adviser-cx" />
+
+<Exercise artifact="make check-d1 passes — both fleets filed in structure, syntheses written, the isolated adviser's critique logged">
+
+Run the lab the way a lab runs: dispatch the breadth, synthesize it,
+then submit it to a critic who was never in the room.
+
+1. Define the `eda-borough` subagent with its report contract, and
+   dispatch the **EDA fleet** across the five boroughs plus weather and
+   events — in parallel, each filing `reports/eda/<slice>.md` with every
+   claim backed by its query and row count.
+2. Run the **scholarship fleet** (the paper-summary skill) across the
+   ten nearest papers; synthesize the summaries into a related-work
+   draft for F1.
+3. Read the fleet's reports for **disagreement** — two slices that
+   describe the same relationship differently are your fragile claims;
+   list them.
+4. Run the **isolated adviser** as a separate subagent over the design
+   memo and the findings only — not your session — and log its critique,
+   especially anything it says about the Queens sign flip.
+5. File the syntheses and the critique in `journal/`. Then
+   `make check-d1`.
+
+`make check-d1` verifies the report structures (every claim has a query
+and a count), the two syntheses exist, and the isolated adviser's
+critique is logged separately from your own notes. This feeds D2 (the
+fleet needs worktrees the moment its agents write code, not just
+reports) and D4 (the adviser becomes the referee).
+
+<MilestoneGate code="D1" />
+
+</Exercise>
+
+<Pitfalls>
+  <Pitfall tool="both">
+    Subagents without a report contract return prose soup — five
+    differently-shaped essays you cannot compare or audit. Mandate the
+    structure in the agent definition itself: claim, query, row count,
+    one per line. The contract is what turns a fleet's output into
+    evidence instead of opinions.
+  </Pitfall>
+  <Pitfall tool="both" research>
+    A critic prompted inside your working session inherits its blind
+    spots. It has read every step of your reasoning toward the answer
+    you wanted and will defend it with you. Isolation is load-bearing,
+    not stylistic: the adviser must read the memo and the findings and
+    never the conversation, or it is not a second opinion — it is your
+    first opinion in a different font.
+  </Pitfall>
+  <Pitfall tool="cc">
+    Chart-reading is not magic. "The relationship looks weak" read off a
+    figure is an impression; the agent can hallucinate a slope as
+    easily as see one. Require the number behind every claim made from
+    an image — the correlation, the row count — and the figure becomes
+    evidence instead of a vibe.
+  </Pitfall>
+  <Pitfall tool="both" research>
+    Fan-out multiplies token cost: a seven-agent fleet spends roughly
+    seven times one agent, and a careless re-run doubles it. The breadth
+    is worth it for genuine breadth work; it is waste on a slice you
+    could read yourself. Cost budgeting arrives properly in D4 — until
+    then, count your slices before you dispatch them.
+  </Pitfall>
+</Pitfalls>
+
+<Quiz id="d1" />
+
+<JournalPrompt>
+Record one fragile claim the fleet's disagreement surfaced, and one
+thing the isolated adviser saw that you had read past — and whether you
+would have caught it yourself by borough five.
+</JournalPrompt>
+
+<ParityNote date="2026-06">
+The split here is honest. In-notebook chart-reading is genuinely
+Claude Code's: NotebookEdit plus reading the rendered figure is a
+first-class loop, where Codex assembles the same discipline from a
+script-first workflow and image input — a hop longer, and arguably the
+better default for analysis that must reproduce. The subagent model, by
+contrast, is real parity: a fresh context, a written brief, a report
+contract, and parallel dispatch, differing only in whether the
+definition is markdown frontmatter or TOML and in the built-in roster
+(Explore/Plan/general-purpose versus default/worker/explorer). Isolation
+— the adviser who never sees the working conversation — is identical in
+both, because it is a discipline, not a feature.
+</ParityNote>

@@ -1,0 +1,13 @@
+# Milestone checklist mirroring `make check-d1`.
+code: "D1"
+command: "make check-d1"
+feeds: "D2 gives the fleet a worktree each the moment its agents write code; D4 evolves the isolated adviser into the referee"
+items:
+  - text: "An eda-borough subagent is defined with a report contract (claim, query, row count, one per line)"
+    hint: "The contract lives in the agent definition — markdown frontmatter (CC) or TOML (CX)."
+  - text: "The EDA fleet ran in parallel across five boroughs plus weather and events, each filing reports/eda/<slice>.md in the mandated structure"
+  - text: "The scholarship fleet ran across the ten nearest papers and the summaries were synthesized into a related-work draft for F1"
+  - text: "Fleet disagreement was read for fragile claims — the Queens precipitation sign flip flagged"
+    hint: "Two slices describing the same relationship differently is a fragile claim."
+  - text: "The isolated adviser ran as a separate subagent over the memo and findings only, and its critique is logged separately from your own notes"
+    hint: "Isolation is the method: the critic must never read the working conversation."

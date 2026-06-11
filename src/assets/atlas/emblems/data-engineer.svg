@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 64px emblem oval | stroke 2.5 primary / 1.5 detail (60%) at 48px-grid weights | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke-linejoin="round" viewBox="0 0 64 64"><title>Role emblem — the data engineer: the pipe junction, plumbed in. Absorbed at C3.</title><ellipse cx="32" cy="32" fill="var(--parchment-50, #fbf6ea)" stroke="var(--ink-700, #52402c)" stroke-width="2.5" data-emblem-frame="oval" rx="27" ry="30"/><g stroke="var(--ink-700, #52402c)" data-emblem-glyph="instrument"><ellipse cx="32" cy="32" stroke-width="1.5" rx="23.5" ry="26.5"/><path stroke-width="2.5" d="M14 24h36M14 34h13m0 0v14m10-14h13m-13 0v14"/><path stroke-width="1.5" d="M19 21v16m26-16v16M23 48h4m10 0h4"/></g></svg>

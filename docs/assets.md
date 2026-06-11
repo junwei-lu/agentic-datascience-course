@@ -27,12 +27,14 @@ One derived map-local tone: `var(--map-park-fill, #C5C49A)` — parchment-300
 tinted ~18% toward verdigris for `#layer-parks` (define `--map-park-fill`
 site-side to retune).
 
-## Inventory (48 SVGs + 2 WebP)
+## Inventory (60 SVGs + 2 WebP)
 
 | Group | Files | Size | Notes |
 |---|---|---|---|
 | Map | `world-map.svg` | 1200×1400, ~8.7KB gz (budget 120KB) | layered, see contract below |
 | Landmarks | `landmarks/{harbor,library,waterworks,grand-central,lighthouse,printing-house}.svg` + `…-96.svg` | 48px icon · 96px opener crop | crop = same artwork at native stroke scale in a map-vignette ring |
+| Unit openers | `openers/{a,b,c}.svg` (d–f in wave 3) | 340×200 plates, ≤14KB raw each | the hub spot illustrations (Harbor arrival · Library · Waterworks); **stroke-drawable**: every line carries `pathLength="1"` + `data-draw="1\|2"`, fills/accent carry `data-fade` — the `.ink-draw` utility (global.css + `src/scripts/ink-draw.ts`) draws them once on first view; inert without JS |
+| Role emblems | `emblems/{data-manager,methodologist,data-engineer,ra-pool,overnight-ra,adviser,referee,lab-manager,reproducibility-checker}.svg` | 64px ovals, ≤4KB raw each | the Roster's engraved positions — oval frame (`[data-emblem-frame]`) around the instrument glyph (`[data-emblem-glyph]`); Roster CSS re-inks them per state (vacant = dotted POSITION VACANT oval + ghost glyph) |
 | Lesson stops | `stops/{a1,a2,b1,b2,b3,c1,c2,c3,d1,d2,d3,d4,e1,e2,e3,f1}.svg` | 24px | instrument/object glyphs |
 | Stamps & seals | `stamps/{correct,try-again,passed,blocked,caught-by-the-hook,caught-by-the-referee,absorbed,date-stamp,wax-seal,milestone-ticket}.svg` | native | worn-edge frames via controlled dash gaps; verdict colors are the asset's one accent; `date-stamp` exposes `#date-text` for the parity colophon |
 | Furniture | `furniture/{fleuron-1,fleuron-2,fleuron-3,asterism,compass-rose,cartouche,deckle-edge-bottom,deckle-edge-top}.svg` | 28px / 48-grid / 480×220 / 1200×32 | deckle files are black-on-transparent **alpha masks** for CSS `mask-image` (`preserveAspectRatio="none"`, stretch with `mask-size: 100% 100%`) |
@@ -93,8 +95,9 @@ the `.texture-parchment` / `.texture-paper` utilities in `global.css`.
 seamless; the gallery tiles them live as the standing seam check.
 
 Texture stays banned behind code, terminals, data tables, quiz inputs,
-diagrams, math. The unit-hub opener is still the A1 placeholder (no
-parchment band), so only the Pain band is wired up for now.
+diagrams, math. The Pain band and the unit-hub opener band (which now also
+carries the unit's `openers/*` spot illustration) are the wired-up
+parchment surfaces.
 
 ## How to add an asset
 

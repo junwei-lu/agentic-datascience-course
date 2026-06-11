@@ -240,11 +240,11 @@ export function buildMap(geoDir) {
     )
     .join('\n');
 
-  /* uncharted fog (units D, E, F unshipped at A3); the optional last entry
-     shifts the caption east so it clears the B3/C1 stop labels (d) and the
+  /* uncharted fog (units E, F still unshipped; D uncovered at A5 — Grand
+     Central + its four stops render as shipped and the route inks to D).
+     The optional last entry shifts the caption east so it clears the
      "UNIT F" landmark label (f). */
   const fog = [
-    ['d', 426, 678, 70, 34, 4],
     ['e', 530, 580, 66, 32],
     ['f', 302, 860, 64, 31, 4],
   ]

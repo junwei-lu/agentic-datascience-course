@@ -30,9 +30,9 @@ const openerFiles = import.meta.glob<string>('../assets/atlas/landmarks/*-96.svg
   import: 'default',
   eager: true,
 });
-// The unit-opener spot illustrations (Atlas kit, issue #37) — launch units
-// only; d/e/f have no file yet (uncharted), so their hubs simply skip the
-// figure until wave 3 ships the plates.
+// The unit-opener spot illustrations (Atlas kit, issue #37) — A–D shipped
+// (D = Grand Central, A5); e/f have no file yet (uncharted), so their hubs
+// simply skip the figure until wave 3 ships the remaining plates.
 const spotFiles = import.meta.glob<string>('../assets/atlas/openers/*.svg', {
   query: '?raw',
   import: 'default',

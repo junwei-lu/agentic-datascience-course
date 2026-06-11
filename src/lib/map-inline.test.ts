@@ -71,8 +71,10 @@ describe('enhanceWorldMap', () => {
   it('leaves unshipped groups as plain engravings', () => {
     expect(out).not.toMatch(/<a [^>]*data-id="a1"/);
     expect(out).not.toMatch(/<a [^>]*data-id="c"/);
-    // The uncharted fog hooks survive untouched.
-    expect(out).toContain('data-uncharted-for="d"');
+    // The uncharted fog hooks survive untouched (E/F still uncharted; D was
+    // uncovered at A5, so its fog group is gone from the asset).
+    expect(out).toContain('data-uncharted-for="e"');
+    expect(out).not.toContain('data-uncharted-for="d"');
   });
 
   it('gives every landmark its halo and wax-seal overlay', () => {

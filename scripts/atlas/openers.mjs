@@ -198,9 +198,88 @@ const waterworksC = {
 </g>`,
 };
 
-/** unit id → opener plate (launch wave: A, B, C; D–F are wave 3). */
+/* ════════════════════════════════════════════════════════════════════════
+ * D — GRAND CENTRAL. The dispatch motif: the terminal concourse — arched
+ * facade under the great departure clock, the timetable board chalked with
+ * the next departures, and twelve parallel tracks fanning from the throat
+ * with the overnight trains pulling out under lantern light. Echoes the D4
+ * fleet-board fan-out and the D-stop glyphs (magnifier/parallel-tracks/
+ * lantern/timetable). Accent: gilt (the concourse clock face).
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* The terminal concourse on the left: a square head-house, hipped pediment,
+ * the great departure clock on the gable, one arched portal. */
+const CONCOURSE = 'M20 150V64l30-26 30 26v86z';
+const PORTAL = 'M34 150V104q16-16 32 0v46z';
+
+/* The timetable board, centre: a chalked departures schedule on its post. */
+const BOARD = 'M120 56h70v52h-70z';
+
+/* Twelve parallel departure tracks fanning from the throat (212,150) out to
+ * the right neatline — the D4 fleet-board fan-out and the D2 parallel-tracks
+ * glyph in one figure. Splayed evenly across the lower-right quarter. */
+const trackFan = (() => {
+  const ox = 212;
+  let d = '';
+  for (let i = 0; i < 12; i++) {
+    const oy = Math.round((150 - i * 1.2) * 10) / 10; // throat splays 150..136.8
+    const y = Math.round((96 + i * 5.6) * 10) / 10; // 96..158 at x=336
+    d += `M${ox} ${oy}L336 ${y}`;
+  }
+  return d;
+})();
+
+/* A small departing locomotive (boiler + cab + stack), (x,y) lower-left. */
+const loco = (x, y) =>
+  `M${x} ${y}h34v-18h-13l-4-9h-17zM${x} ${y - 8}h34M${x + 21} ${y - 18}V${y - 27}h8v9M${x + 5} ${y - 18}v-5h6v5`;
+
+const grandCentralD = {
+  accent: 'gilt (the concourse departure clock)',
+  title:
+    'Unit D opener — Grand Central. The terminal concourse under the great departure clock, the timetable board chalked with the next departures, and the overnight trains pulling out on twelve parallel tracks.',
+  patterns: ['hatch'],
+  art: `
+<g data-fade="1" stroke="none">
+  <path d="${CONCOURSE}" fill="${T.p100}"/>
+  <path d="M50 38 80 64H20z" fill="url(#pat-hatch)"/>
+  <path d="${PORTAL}" fill="${T.p50}"/>
+  <path d="${BOARD}" fill="${T.p200}"/>
+  <path d="M120 56h70v11h-70z" fill="url(#pat-hatch)"/>
+</g>
+<g data-fade="1" stroke="none">
+  <circle cx="50" cy="54" r="10" fill="${T.gilt}"/>
+  <circle cx="50" cy="54" r="6.8" fill="${T.p50}"/>
+</g>
+<g ${P}>
+  ${dp(1, 'M6 178h328')}
+  ${dp(1, `${CONCOURSE}M50 38 20 64h60z`)}
+  ${dp(1, PORTAL)}
+  ${dc(1, 50, 54, 10)}
+  ${dp(1, `${BOARD}M120 67h70`)}
+  ${dp(1, 'M155 108v18M140 126h30')}
+  ${dp(1, trackFan)}
+  ${dp(1, loco(228, 166))}
+  ${dp(1, loco(294, 138))}
+</g>
+<g ${D}>
+  ${dp(2, 'M50 47v7l6 4')}
+  ${dp(2, 'M50 36V31M44 54h-4M60 54h-4')}
+  ${dp(2, 'M40 100q10-9 20 0M50 100v50')}
+  ${dp(2, 'M126 76h26M158 76h26M126 82h30M160 82h24M126 88h22M154 88h30M126 94h26M158 94h22M126 100h30')}
+  ${dp(2, 'M155 56v-10M148 46h14')}
+  ${dc(2, 238, 166, 3.4)}
+  ${dc(2, 252, 166, 3.4)}
+  ${dc(2, 304, 138, 3.4)}
+  ${dc(2, 318, 138, 3.4)}
+  ${dp(2, 'M212 150h124M212 150q-4 4 0 8M212 154h120')}
+  ${dp(2, 'M202 132h7v9h-7zM205.5 132v-5M202 129h7M202 141l1.5 4h4l1.5-4')}
+</g>`,
+};
+
+/** unit id → opener plate (launch wave: A, B, C; D ships at A5; E–F wave 3). */
 export const openers = {
   a: harborA,
   b: libraryB,
   c: waterworksC,
+  d: grandCentralD,
 };

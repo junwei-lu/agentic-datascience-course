@@ -33,7 +33,7 @@ site-side to retune).
 |---|---|---|---|
 | Map | `world-map.svg` | 1200×1400, ~8.7KB gz (budget 120KB) | layered, see contract below |
 | Landmarks | `landmarks/{harbor,library,waterworks,grand-central,lighthouse,printing-house}.svg` + `…-96.svg` | 48px icon · 96px opener crop | crop = same artwork at native stroke scale in a map-vignette ring |
-| Unit openers | `openers/{a,b,c}.svg` (d–f in wave 3) | 340×200 plates, ≤14KB raw each | the hub spot illustrations (Harbor arrival · Library · Waterworks); **stroke-drawable**: every line carries `pathLength="1"` + `data-draw="1\|2"`, fills/accent carry `data-fade` — the `.ink-draw` utility (global.css + `src/scripts/ink-draw.ts`) draws them once on first view; inert without JS |
+| Unit openers | `openers/{a,b,c,d}.svg` (e–f in wave 3) | 340×200 plates, ≤14KB raw each | the hub spot illustrations (Harbor arrival · Library · Waterworks · Grand Central concourse); **stroke-drawable**: every line carries `pathLength="1"` + `data-draw="1\|2"`, fills/accent carry `data-fade` — the `.ink-draw` utility (global.css + `src/scripts/ink-draw.ts`) draws them once on first view; inert without JS |
 | Role emblems | `emblems/{data-manager,methodologist,data-engineer,ra-pool,overnight-ra,adviser,referee,lab-manager,reproducibility-checker}.svg` | 64px ovals, ≤4KB raw each | the Roster's engraved positions — oval frame (`[data-emblem-frame]`) around the instrument glyph (`[data-emblem-glyph]`); Roster CSS re-inks them per state (vacant = dotted POSITION VACANT oval + ghost glyph) |
 | Lesson stops | `stops/{a1,a2,b1,b2,b3,c1,c2,c3,d1,d2,d3,d4,e1,e2,e3,f1}.svg` | 24px | instrument/object glyphs |
 | Stamps & seals | `stamps/{correct,try-again,passed,blocked,caught-by-the-hook,caught-by-the-referee,absorbed,date-stamp,wax-seal,milestone-ticket}.svg` | native | worn-edge frames via controlled dash gaps; verdict colors are the asset's one accent; `date-stamp` exposes `#date-text` for the parity colophon |
@@ -55,8 +55,9 @@ site-side to retune).
 #layer-landmarks   g#lm-*[data-unit="a".."f"] — 48px buildings, <title>
 #layer-labels      EB Garamond real text; g[data-unit-label] per unit
 #layer-marginalia  g[data-curiosity] ×6 — weather curiosities, <title> lore
-#layer-uncharted   g[data-uncharted-for="d|e|f"] — HIC SVNT DRACONES fog;
-                   hide per unit as it ships (display:none)
+#layer-uncharted   g[data-uncharted-for="e|f"] — HIC SVNT DRACONES fog;
+                   removed per unit as it ships (D uncovered at A5 — its
+                   landmark/stops/route render as shipped)
 #layer-plate       neatline, #cartouche, #map-compass, #scale-of-miles
 ```
 

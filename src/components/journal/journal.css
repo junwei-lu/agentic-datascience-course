@@ -280,6 +280,10 @@
 .fj-table {
   width: 100%;
   border-collapse: collapse;
+  /* the progress ledger has several columns — scroll it internally on
+     narrow phones rather than pushing the page wider than 360px */
+  display: block;
+  overflow-x: auto;
 }
 .fj-table th,
 .fj-table td {

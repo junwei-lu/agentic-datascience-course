@@ -283,6 +283,33 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     gap: 14px;
   }
 
+  /* Narrow phones: tighten the top strip so the compass + breadcrumb +
+     Ledger/Roster buttons + journal dots fit 360px without h-scroll. */
+  @media (max-width: 480px) {
+    .top-strip {
+      padding: 8px 12px;
+      gap: 8px;
+    }
+    .strip-left,
+    .strip-right {
+      gap: 10px;
+      min-width: 0;
+    }
+    .breadcrumb {
+      gap: 6px;
+    }
+  }
+
+  /* Inline code in prose (a long unbreakable path like
+     `src/transforms/standardize.py`) must wrap rather than push the page
+     past 360px. :global because the code is rendered by MDX/ToolTab
+     components and doesn't carry this layout's scope attribute. Fenced
+     blocks are expressive-code and scroll themselves. */
+  .lesson-body :global(:not(pre) > code) {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
   /* ── Body + marginalia rail ────────────────────────────────────────── */
   .lesson-grid {
     display: block;

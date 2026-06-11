@@ -207,6 +207,10 @@ import Base from '../layouts/Base.astro';
   }
   .mobile-map-note a {
     color: var(--rubric);
+    /* underline so the link is distinguished by more than colour
+       (WCAG 1.4.1 / axe link-in-text-block) */
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
   @media (max-width: 899px) {
     .atlas-hero {

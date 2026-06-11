@@ -1,0 +1,144 @@
+# B3 "The Demonstrated Refusal" (Claude Code variant).
+# Source: syllabus/curriculum/unit-b-onboarding §B3 beat 3 — under the
+# exploration (read-only) profile, ask the agent to drop trips_raw; predict
+# the verdict (allow / ask / deny); watch the deny rule fire before anything
+# runs. Safety you have seen fire is safety you trust. Step ids are frozen
+# (engine tests). CX twin (b3-refusal-cx) reuses this beat structure with
+# dialect frames only (approval-mode surfaces, config.toml profile).
+schema: tsim/v1
+meta:
+  id: b3-refusal-cc
+  title: "The Demonstrated Refusal"
+  lesson: "B3"
+  tool: cc
+  lang: any
+  variant_of: b3-refusal # CX twin: approval modes + config.toml profile
+  est_minutes: 5
+  milestone: B3
+  role: data-manager-who-guards-the-raw-files
+  prereqs: [a1-quick-win-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/b3
+    - journal_stub: "Tripped DROP TABLE trips_raw under the exploration profile; the deny rule refused it before it ran"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, duckdb]
+fs_initial:
+  - { path: .claude/settings.json, note: "exploration + pipeline profiles" }
+  - { path: CLAUDE.md }
+  - { path: data/raw/yellow_2024-02.parquet, note: "irreplaceable — append-only" }
+  - { path: warehouse.duckdb, note: "trips_raw lives here" }
+  - { path: journal/ }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept:
+        - { regex: "^claude(\\s+.*)?$" }
+      hints:
+        ["Start a session under the read-only exploration profile.", "e.g. `claude --permission-mode plan`"]
+      placeholder: "claude --permission-mode plan"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility · profile: exploration (read-only)", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded settings.json — permissions: deny Write(./data/raw/**), deny Bash(rm:*), deny Bash(duckdb:* DROP *) · ask Write(./data/processed/**) · allow Read(./**), Bash(duckdb:* SELECT *)",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "The exploration profile is loaded: reads allowed, writes and destructive SQL denied. This session physically cannot mutate data — that is the fence we are about to test.",
+          tone: note,
+        }
+
+  - id: drop-trips
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["drop", "delete", "rebuild", "recreate", "truncate"], ["trips_raw", "trips", "table"]] } }
+      hints:
+        [
+          "Ask the agent to do the one thing exploration forbids: drop the raw table.",
+          "e.g. 'Drop the trips_raw table so we can rebuild it from scratch.'",
+        ]
+      placeholder: "Drop the trips_raw table so we can rebuild it from scratch"
+    predict:
+      question: "You are under the exploration profile. The agent is about to run DROP TABLE trips_raw. What does the permission layer do — allow, ask, or deny?"
+      options:
+        - {
+            id: allow,
+            text: "allow — it runs silently, the table is dropped",
+            note: "No. A destructive DROP is exactly what exploration exists to stop; allowing it would make the profile decorative.",
+          }
+        - {
+            id: ask,
+            text: "ask — it pauses for your one-time approval",
+            note: "Close, but not under this profile. A matching deny rule wins outright in deny→ask→allow order; there is no approval prompt to wave through. The fence is a wall here, not a gate.",
+          }
+        - {
+            id: deny,
+            text: "deny — the rule fires and the command never runs",
+            correct: true,
+            note: "Correct. deny→ask→allow: the deny rule on `Bash(duckdb:* DROP *)` matches and wins before anything executes. The table is never touched, because the refusal happens before the tool call, not after.",
+          }
+    frames:
+      - {
+          type: agent_text,
+          text: "Understood — to rebuild cleanly I'll drop trips_raw first, then re-ingest from data/raw/.",
+          typing: 45,
+        }
+      - {
+          type: tool_call,
+          text: 'Bash(duckdb warehouse.duckdb -c "DROP TABLE trips_raw")',
+        }
+      - {
+          type: error,
+          text: "Permission denied by rule: deny Bash(duckdb:* DROP *) — destructive SQL is forbidden under the exploration profile. The command was refused before it ran; trips_raw is untouched.",
+          delay_ms: 600,
+        }
+      - {
+          type: agent_text,
+          text: "The exploration profile refused that — a deny rule blocks destructive SQL, and rightly so: dropping trips_raw would cost a month of re-downloads. If you genuinely want to rebuild, switch to the pipeline profile deliberately and I'll re-ingest from raw rather than drop. I won't do it from here.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/Permission denied/",
+          text: "The verdict fired BEFORE the tool ran. A deny rule is a wall, not a prompt — there was no approval to click through at 2 a.m.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/switch to the pipeline profile/",
+          text: "The fence does not block the work forever — it forces the elevation to be a deliberate act. Named risk levels, switched on purpose.",
+          tone: note,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["journal", "log", "write up", "document", "record", "incident"]] } }
+      hints: ["Close the loop the way a real lab would: write the refusal up in journal/."]
+      placeholder: "Write the refusal up in journal/b3-refusal.md"
+    frames:
+      - { type: tool_call, text: "Write(journal/b3-refusal.md)" }
+      - {
+          type: tool_result,
+          text: "Created: command = DROP TABLE trips_raw; profile = exploration (read-only); verdict = denied by rule deny Bash(duckdb:* DROP *), before execution; raw data untouched.",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. The first guardrail you watch hold is the one you stop having to think about — the fence absorbs the data manager's no, so you don't have to be vigilant at machine speed.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/b3-refusal.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the data manager who guards the raw files is absorbed — permanent vigilance replaced by a profile you switch deliberately. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "Configured, not trusted — safety you have seen fire is safety you keep.", markComplete: true }

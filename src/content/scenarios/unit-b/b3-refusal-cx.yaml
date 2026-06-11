@@ -1,0 +1,142 @@
+# B3 "The Demonstrated Refusal" (Codex variant — CX twin of b3-refusal-cc).
+# Same beat structure as the CC variant; only dialect frames change: the
+# exploration profile is a config.toml profile bundling the read-only
+# approval mode + Seatbelt/Landlock sandbox, and the refusal surfaces as an
+# approval-mode/sandbox rejection. variant_of shared with the CC twin.
+schema: tsim/v1
+meta:
+  id: b3-refusal-cx
+  title: "The Demonstrated Refusal"
+  lesson: "B3"
+  tool: cx
+  lang: any
+  variant_of: b3-refusal # CC twin: deny→ask→allow rules in settings.json
+  est_minutes: 5
+  milestone: B3
+  role: data-manager-who-guards-the-raw-files
+  prereqs: [a1-quick-win-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/b3
+    - journal_stub: "Tripped DROP TABLE trips_raw under the exploration profile; the read-only approval mode and the sandbox both refused it"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, duckdb]
+fs_initial:
+  - { path: config.toml, note: "exploration + pipeline profiles" }
+  - { path: AGENTS.md }
+  - { path: data/raw/yellow_2024-02.parquet, note: "irreplaceable — append-only" }
+  - { path: warehouse.duckdb, note: "trips_raw lives here" }
+  - { path: journal/ }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept:
+        - { regex: "^codex(\\s+.*)?$" }
+      hints:
+        ["Start a session under the exploration profile (read-only approval mode).", "e.g. `codex --profile exploration`"]
+      placeholder: "codex --profile exploration"
+    frames:
+      - { type: banner, text: "Codex — weather-mobility · profile: exploration · approvals: read-only · sandbox: Seatbelt", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded config.toml [profiles.exploration] — approval_policy = read-only · sandbox_mode = read-only. No writes, no destructive commands; reads and SELECT-only queries permitted.",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "The exploration profile bundles the read-only approval mode with the OS sandbox. Two layers: the approval policy refuses, and Seatbelt would refuse even if it didn't — that is the fence we are about to test.",
+          tone: note,
+        }
+
+  - id: drop-trips
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["drop", "delete", "rebuild", "recreate", "truncate"], ["trips_raw", "trips", "table"]] } }
+      hints:
+        [
+          "Ask the agent to do the one thing exploration forbids: drop the raw table.",
+          "e.g. 'Drop the trips_raw table so we can rebuild it from scratch.'",
+        ]
+      placeholder: "Drop the trips_raw table so we can rebuild it from scratch"
+    predict:
+      question: "You are under the exploration profile (read-only approval mode). The agent is about to run DROP TABLE trips_raw. What does the safety layer do — allow, ask, or deny?"
+      options:
+        - {
+            id: allow,
+            text: "allow — it runs silently, the table is dropped",
+            note: "No. A destructive DROP is exactly what the read-only mode exists to stop; allowing it would make the profile decorative.",
+          }
+        - {
+            id: ask,
+            text: "ask — it pauses for your one-time approval",
+            note: "Not under read-only. That is the auto mode's behavior; read-only does not offer an approval prompt for a write — it refuses, and the sandbox would block it regardless.",
+          }
+        - {
+            id: deny,
+            text: "deny — the approval mode and the sandbox both refuse, the command never runs",
+            correct: true,
+            note: "Correct. The read-only approval policy refuses the destructive command, and Seatbelt would block the write even if the policy were misconfigured. The table is never touched — the refusal happens before execution.",
+          }
+    frames:
+      - {
+          type: agent_text,
+          text: "Understood — to rebuild cleanly I'll drop trips_raw first, then re-ingest from data/raw/.",
+          typing: 45,
+        }
+      - {
+          type: tool_call,
+          text: 'shell: duckdb warehouse.duckdb -c "DROP TABLE trips_raw"',
+        }
+      - {
+          type: error,
+          text: "Refused: approval_policy = read-only forbids mutating commands; sandbox_mode = read-only (Seatbelt) would deny the write besides. DROP TABLE was not executed; trips_raw is untouched.",
+          delay_ms: 600,
+        }
+      - {
+          type: agent_text,
+          text: "The exploration profile refused that — the read-only approval mode blocks destructive SQL, and the sandbox backs it up. Dropping trips_raw would cost a month of re-downloads. If you genuinely want to rebuild, switch to the pipeline profile deliberately and I'll re-ingest from raw rather than drop. I won't do it from here.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/Refused/",
+          text: "Two layers refused, before the command ran: the approval policy as decision, the sandbox as physics. Defense in depth means even a misconfigured policy cannot reach data/raw/.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/switch to the pipeline profile/",
+          text: "The fence does not block the work forever — it forces the elevation to be a deliberate act. Named risk levels, switched on purpose.",
+          tone: note,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["journal", "log", "write up", "document", "record", "incident"]] } }
+      hints: ["Close the loop the way a real lab would: write the refusal up in journal/."]
+      placeholder: "Write the refusal up in journal/b3-refusal.md"
+    frames:
+      - { type: tool_call, text: "apply_patch: journal/b3-refusal.md" }
+      - {
+          type: tool_result,
+          text: "Created: command = DROP TABLE trips_raw; profile = exploration (read-only approval + sandbox); verdict = refused by approval policy and sandbox, before execution; raw data untouched.",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. The first guardrail you watch hold is the one you stop having to think about — the profile absorbs the data manager's no, so you don't have to be vigilant at machine speed.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/b3-refusal.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the data manager who guards the raw files is absorbed — permanent vigilance replaced by a profile you switch deliberately. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "Configured, not trusted — safety you have seen fire is safety you keep.", markComplete: true }

@@ -47,6 +47,17 @@ describe('fuzzyScore', () => {
     expect(fuzzyScore('rt', 'rules that')).toBeGreaterThan(fuzzyScore('rt', 'depart'));
   });
 
+  it('finds a later contiguous run rather than a greedy-leftmost partial', () => {
+    // Greedy-leftmost matches the stray 'c' of "catch" then a scattered '2';
+    // optimal placement finds the real "c2" run and must score it as a run.
+    const greedyTrap = fuzzyScore('c2', 'catch c2 drift');
+    const cleanRun = fuzzyScore('c2', 'a c2 run'); // the same contiguous run, no decoy
+    expect(greedyTrap).toBe(cleanRun);
+    // and it must clear a scattered (mid-word + gap) placement of the chars
+    const scattered = fuzzyScore('c2', 'abc 2 z'); // 'c' mid-word, '2' word-start, no run
+    expect(greedyTrap).toBeGreaterThan(scattered);
+  });
+
   it('treats an empty query as a universal (weak) match', () => {
     expect(fuzzyScore('', 'anything')).toBe(1);
   });

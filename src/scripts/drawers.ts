@@ -10,6 +10,18 @@
  */
 import { readJournal, subscribeJournal } from '../lib/journal';
 
+// No-JS contract: the drawer trigger buttons (Ledger ToC + Roster) are dead
+// without this script — they ship `hidden` (same pattern as the map's curio
+// buttons) and are revealed here, so JS-off users never see a broken control.
+// The real navigation lives elsewhere: the in-dialog ToC mirrors the lesson
+// headings (reachable by scrolling), and the roster's content is itself a
+// static spread once a published lesson links it.
+for (const el of document.querySelectorAll<HTMLElement>(
+  '[data-roster-trigger], [data-ledger-trigger], [data-roster-trigger-line]',
+)) {
+  el.hidden = false;
+}
+
 const dialogFor = (trigger: Element): HTMLDialogElement | null => {
   const id = trigger.hasAttribute('data-roster-trigger') ? 'lab-roster' : 'ledger-toc';
   return document.getElementById(id) as HTMLDialogElement | null;

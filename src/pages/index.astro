@@ -75,7 +75,10 @@ import Base from '../layouts/Base.astro';
         </p>
       </div>
 
-      <p class="preface-roster-line">
+      {/* The whole line is JS-only: the trigger is dead without JS, so the
+          line (button + its dangling hint) ships hidden and drawers.ts
+          reveals it. The roster's content still ships in the page below. */}
+      <p class="preface-roster-line" data-roster-trigger-line hidden>
         <button class="roster-trigger" type="button" data-roster-trigger>
           Open the Lab Roster
         </button>
@@ -163,10 +166,34 @@ import Base from '../layouts/Base.astro';
   }
   .cartouche-sub {
     margin: 0;
+    max-width: 100%;
     font-family: var(--font-display);
     font-style: italic;
     font-size: 14.5px;
+    line-height: 1.2;
     color: var(--ink-700);
+  }
+
+  /* Narrow viewports (the :target mobile hero): at ~360px the title wraps to
+     two lines and the kicker + title + subtitle stack overflowed the cartouche
+     frame top and bottom (issue #40). Tighten the type and gap so the whole
+     legend stays inside the engraved inner border. */
+  @media (max-width: 420px) {
+    .cartouche-text {
+      inset: 9% 7%;
+      gap: 3px;
+    }
+    .cartouche-kicker {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+    .cartouche-title {
+      font-size: 21px;
+      line-height: 1.05;
+    }
+    .cartouche-sub {
+      font-size: 12px;
+    }
   }
 
   .begin-survey {

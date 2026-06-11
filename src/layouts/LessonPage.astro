@@ -126,8 +126,10 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
         </nav>
       </div>
       <div class="strip-right">
-        <button class="ledger-button" type="button" data-ledger-trigger>Ledger</button>
-        <button class="ledger-button" type="button" data-roster-trigger>Roster</button>
+        <!-- hidden until drawers.ts wires them — dead without JS (no-JS users
+             have the in-page headings + static roster spread instead). -->
+        <button class="ledger-button" type="button" data-ledger-trigger hidden>Ledger</button>
+        <button class="ledger-button" type="button" data-roster-trigger hidden>Roster</button>
         <!-- Per-lesson journal dots (read · simulation · check · prompt),
              live off ads:journal:v1; this island also carries the page's
              scroll tracking and the JournalPrompt-checkbox wiring. -->

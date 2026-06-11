@@ -1,0 +1,8 @@
+# Lab-roster row for D4 (one row per lesson). Absorbs two roles at once:
+# the RA bench that grinds the specification curve, and the PI who keeps
+# everyone's results comparable and reads the robustness table with suspicion.
+lesson: d4
+role: "an RA bench and the PI who keeps their results comparable"
+feature: "contracted fleet fan-out (results contract + provenance) and an isolated adversarial referee"
+humanTime: "the curve is ~2 days of serialized edit-and-fit; the suspicious read of the robustness table is the rarer, senior hour nobody has time for"
+agentTime: "13 lanes fanned out under the cap finish in an afternoon; the referee files its evidenced finding in one isolated pass"

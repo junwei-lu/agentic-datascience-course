@@ -1,0 +1,225 @@
+# D4 referee scenario — "Caught by the Referee" (Claude Code variant).
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D4 beat 4 — the
+# CAUGHT BY THE REFEREE payoff. After the fleet assembles the curve
+# (d4-fleet-cc), an isolated referee subagent reads the manifest, code,
+# and results, refuses any claim without file+line+number evidence, and
+# files the endogenous-control finding as Incident Report #2. Numbers from
+# src/content/figures/receipts/d4-spec-curve.json: s02 (clean, identical FE)
+# +0.009; s13 collapses precip to +0.004 on CI [+0.0005,+0.0071] while the
+# log_city control reads +0.685; honest specs span +0.004 → +0.036. The
+# regressor is added at src/specs/build_rhs.py:47. CC dialect: the referee
+# runs as an isolated /referee subagent. CX twin reuses this beat structure.
+schema: tsim/v1
+meta:
+  id: d4-referee-cc
+  title: "Caught by the Referee"
+  lesson: "D4"
+  tool: cc
+  lang: py
+  variant_of: d4-referee # CX twin: $referee subagent dialect
+  est_minutes: 8
+  milestone: D4
+  role: principal-investigator
+  prereqs: [d4-fleet-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/d4
+    - journal_stub: "referee caught the endogenous control on s13 (build_rhs.py:47); honest precip elasticity recovered to +0.009"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, duckdb]
+fs_initial:
+  - { path: CLAUDE.md }
+  - { path: specifications.csv, note: "the experiment contract — 13 rows" }
+  - { path: src/specs/build_rhs.py, note: "builds each spec's right-hand side" }
+  - { path: results/, note: "13 gated lanes from the fleet run" }
+  - { path: results/s02/estimates.json }
+  - { path: results/s13/estimates.json, badge: "off-trend" }
+  - { path: results/spec_curve.svg, note: "assembled — s13 sits off the trend" }
+  - { path: .claude/skills/referee/SKILL.md, note: "the adversarial-review skill" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "claude" }, { regex: "^claude(\\s+-.*)?$" }]
+      hints: ["Start a session in the project root.", "Just `claude`."]
+      placeholder: "claude"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded CLAUDE.md: curve assembled (13 lanes, all contract-clean) · s13 flagged off-trend by the assembler · referee skill available",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "The fleet did its job: thirteen comparable estimates. The contract caught no rule violation — because the problem is judgment, not a rule.",
+          tone: note,
+        }
+
+  - id: inspect-curve
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["s13", "off-trend", "off trend", "outlier", "tight", "suspicious"], ["why", "read", "show", "look", "estimate", "ci"]] } }]
+      hints:
+        [
+          "One estimate sits off the trend. Look at s13 before you trust it.",
+          "e.g. 'Why is s13 off-trend, and why is its CI the tightest in the curve?'",
+        ]
+      placeholder: "Why does s13 sit off the trend, and why is its CI the tightest in the curve?"
+    frames:
+      - { type: tool_call, text: "Read(results/s13/estimates.json)" }
+      - {
+          type: tool_result,
+          text: "s13: precip beta +0.004, se 0.00168, CI [+0.0005, +0.0071].  Compare s02 (identical FE): +0.009, CI [+0.005, +0.012].\n  s13 carries an extra regressor: log_city (beta +0.685).",
+          delay_ms: 700,
+        }
+      - {
+          type: agent_text,
+          text: "s13 has the same fixed effects as s02 but a smaller, tighter precip coefficient — and an extra regressor, log_city, with a thumping +0.685. A robustness spec that is *more* precise than the main run is a flag. I shouldn't adjudicate my own work, though. This is a job for the referee.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/log_city/",
+          text: "log_city is same-hour citywide demand. Nothing here is malformed — which is exactly why no hook fired.",
+          tone: warn,
+        }
+
+  - id: run-referee
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["referee", "review", "adversarial", "audit"], ["run", "send", "isolated", "subagent", "spawn"]] } }]
+      hints:
+        [
+          "Send the referee skill through the manifest, code, and results — as an isolated subagent.",
+          "e.g. '/referee — review the spec curve; demand a file, line, and number for every claim.'",
+        ]
+      placeholder: "/referee — review the curve over the manifest, code, and results; evidence per claim"
+    predict:
+      question: "The referee runs as an isolated subagent, not in your main session. Why does isolation matter here?"
+      options:
+        - { id: a, text: "Isolated subagents are cheaper to run" }
+        - {
+            id: b,
+            text: "It shares none of your context and inherits none of your fatigue — it reads the curve cold, the way a real referee who never saw you build it would",
+            correct: true,
+            note: "The fatigue that stopped you asking 'what is on the right-hand side?' is exactly what an isolated reviewer doesn't carry. Isolation buys you a fresh, adversarial reader.",
+          }
+        - {
+            id: c,
+            text: "Only isolated subagents can read JSON files",
+            note: "Any agent can read the results. The point of isolation is a context-free, fatigue-free reviewer — judgment, not file access.",
+          }
+    frames:
+      - { type: agent_text, text: "Spawning the referee as an isolated subagent over specifications.csv, src/specs/, and results/. The skill's rule: no claim without a file, a line, and a number.", typing: 45 }
+      - { type: tool_call, text: "Task(subagent=referee, scope=[specifications.csv, src/specs/, results/])" }
+      - {
+          type: tool_result,
+          text: "referee › isolated context, read-only. Scanning 13 lanes against the manifest and the RHS builder…\n  s01–s12: regressors trace to manifest + exogenous controls. Clean.\n  s13: regressor `log_city` NOT in the manifest weather_var column. Demanding its definition.",
+          delay_ms: 1000,
+        }
+      - {
+          type: tool_call,
+          text: "Read(src/specs/build_rhs.py)  ← referee following the regressor to its source",
+        }
+      - {
+          type: tool_result,
+          text: "src/specs/build_rhs.py:47 →  control_terms.append(\"log_city\")  # same-hour citywide demand\n  log_city := log(SELECT sum(pickups) FROM panel WHERE ts_local = row.ts_local)  — total demand in the SAME hour as the outcome.",
+          delay_ms: 800,
+        }
+      - {
+          type: agent_text,
+          text: "The referee traced it: s13 adds same-hour citywide demand to the right-hand side. Weather moves taxi demand *through* aggregate volume, so log_city sits on the causal path between precipitation and a zone's pickups. Conditioning on it is post-treatment conditioning — the +0.004 isn't a more honest estimate, it's a disabled one. The control absorbed the variance and left a tidy residual.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/build_rhs.py:47/",
+          text: "File, line, number. The referee earns its keep by attaching evidence to every claim — a reviewer who only said 'consider endogeneity' would have caught nothing.",
+          tone: win,
+        }
+
+  - id: file-incident
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "incident", "file", "write", "report", "document"]] } }]
+      hints: ["File the finding the way a lab would — the referee's report goes in journal/."]
+      placeholder: "File the referee's finding in journal/spec-curve-referee.md"
+    frames:
+      - { type: tool_call, text: "Write(journal/spec-curve-referee.md)" }
+      - {
+          type: tool_result,
+          text: "Incident Report #2 filed: cause = same-hour citywide demand (log_city) on the RHS of s13, a post-treatment control; location = src/specs/build_rhs.py:47; effect = precip elasticity collapses +0.009 (s02) → +0.004 on a deceptively tight CI [+0.0005, +0.0071], control beta +0.685; detection = referee skill (isolated subagent), evidence attached; human action = drop log_city, re-run the one affected lane.",
+          delay_ms: 700,
+        }
+      - {
+          type: agent_text,
+          text: "Filed. No hook could have caught this — nothing was malformed, every contract passed. C2's hook caught a broken rule; the referee caught a bad judgment. A lab needs both.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/spec-curve-referee.md, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/needs both/",
+          text: "The unit's closing argument: enforcement for rules, adversarial review for judgment. They catch different classes of error.",
+          tone: note,
+        }
+
+  - id: fix-and-rerun
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["drop", "remove", "delete", "fix"], ["log_city", "log city", "control", "regressor", "s13"]] } }]
+      hints:
+        [
+          "Drop the endogenous control from s13 and re-run only that lane.",
+          "e.g. 'Drop log_city from s13, re-run the one affected lane, re-assemble.'",
+        ]
+      placeholder: "Drop log_city from s13, re-run only that lane, and re-assemble the curve"
+    predict:
+      question: "After dropping log_city, what should the s13 estimate do?"
+      options:
+        - { id: a, text: "Get more precise — removing a control widens nothing" }
+        - {
+            id: b,
+            text: "Weaken honestly — without the variance-absorbing control, the precip coefficient rises toward the clean s02 value (+0.009) on a wider, honest CI",
+            correct: true,
+            note: "Removing a post-treatment control un-disables the estimate. It looks *worse* — larger SE — because that is the truth the tight CI was hiding.",
+          }
+        - {
+            id: c,
+            text: "Stay at +0.004 — the control was doing nothing",
+            note: "The control was doing a great deal: absorbing the channel weather works through. Drop it and the coefficient recovers to ~+0.009.",
+          }
+    frames:
+      - {
+          type: file_diff,
+          text: "src/specs/build_rhs.py\n- control_terms.append(\"log_city\")  # same-hour citywide demand\n+ # log_city dropped — endogenous, post-treatment (Incident Report #2)",
+        }
+      - type: approval
+        text: "Apply edit to src/specs/build_rhs.py? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Leaving it — but then s13 stays a lie in the robustness table, and the referee will flag it again on the next pass." }
+            rejoin: fix-and-rerun
+      - { type: tool_call, text: "Bash(node workflows/spec_curve.js --rerun s13 && node workflows/spec_curve.js --assemble results/)" }
+      - {
+          type: tool_result,
+          text: "re-ran 1 lane (s13), 12 lanes untouched.\n  s13 now: precip beta +0.009, se 0.0018, CI [+0.005, +0.012] — back on the trend with s02.\n  curve re-assembled: 13 honest specs spanning +0.004 → +0.036 log-points.",
+          delay_ms: 900,
+        }
+      - { type: success, text: "The estimate weakened honestly. s13 now sits on the trend; the tight CI was the bug, not the precision." }
+    fs_effects:
+      - { op: modify, path: src/specs/build_rhs.py, badge: "log_city dropped" }
+      - { op: modify, path: results/spec_curve.svg, badge: "re-assembled" }
+    callouts:
+      - {
+          anchor: "line:/honestly/",
+          text: "Re-ran one lane, not thirteen. The fix is surgical, and the curve now tells the truth.",
+          tone: win,
+        }
+
+end: { message: "Caught by the referee: a judgment error a regex could never see, named by file, line, and number — and the curve is honest again. The quiz below is now unlocked.", markComplete: true }

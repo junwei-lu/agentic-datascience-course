@@ -1,0 +1,187 @@
+# D4 fan-out scenario — "The Fleet, Under Contract" (Claude Code variant).
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D4 beat 2. The fleet
+# runs 12+ specs over specifications.csv under the results contract; each
+# lane writes results/{spec_id}/estimates.json + provenance.yaml; the
+# specification curve assembles from the gated estimates; the baited spec
+# s13 lands off-trend. CC dialect: a Dynamic Workflow (JS) orchestrates.
+# Numbers from src/content/specs/weather-mobility.yaml + the d4-spec-curve
+# figure receipt (s02 +0.009; s13 +0.004 on a tight CI). CX twin reuses this
+# beat structure with spawn_agents_on_csv frames.
+schema: tsim/v1
+meta:
+  id: d4-fleet-cc
+  title: "The Fleet, Under Contract"
+  lesson: "D4"
+  tool: cc
+  lang: py
+  variant_of: d4-fleet # CX twin: spawn_agents_on_csv dialect
+  est_minutes: 8
+  milestone: D4
+  role: research-assistant-bench
+  prereqs: [c2-hook-drift-cc]
+  on_complete:
+    - emit: scenario.completed
+    - journal_stub: "specification-curve fleet ran under the results contract; s13 landed off-trend"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, duckdb]
+fs_initial:
+  - { path: CLAUDE.md }
+  - { path: specifications.csv, badge: new }
+  - { path: workflows/spec_curve.js, note: "the fan-out workflow" }
+  - { path: scripts/assert_contract.py, note: "the results-contract gate" }
+  - { path: src/specs/build_rhs.py, note: "builds each spec's right-hand side" }
+  - { path: panel_zone_hour.parquet }
+  - { path: results/, note: "empty — the fleet will fill it" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "claude" }, { regex: "^claude(\\s+-.*)?$" }]
+      hints: ["Start a session in the project root.", "Just `claude`."]
+      placeholder: "claude"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded CLAUDE.md: results contract = results/{spec_id}/estimates.json + provenance.yaml · pass paths, never dataframes · cap fleets at 16",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "The contract is in the lab manual before any agent runs. Twelve workers will agree on this and nothing else.",
+          tone: note,
+        }
+
+  - id: read-manifest
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["manifest", "specifications", "specs", "curve"], ["read", "show", "how many", "count", "list"]] } }]
+      hints:
+        [
+          "Before you fan out, see what the manifest holds.",
+          "e.g. 'How many specifications are in specifications.csv?'",
+        ]
+      placeholder: "How many specifications are in specifications.csv, and over which outcomes?"
+    frames:
+      - { type: tool_call, text: "Read(specifications.csv)" }
+      - {
+          type: tool_result,
+          text: "13 rows. Outcomes: log_pickups (×10), trip_duration (×2), plus s13 (log_pickups). Fixed effects vary (zone+hod, +date, +dow, zone-only); forms linear/poisson/quadratic; filters all/weekday/manhattan/outer/feb-mar.",
+          delay_ms: 700,
+        }
+      - {
+          type: agent_text,
+          text: "Thirteen specifications — twelve clean variants plus one I'll only trust once it's fit. All read the same panel; each is independent. This is embarrassingly parallel work.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/13 rows/",
+          text: "One row, one specification, one fleet lane. The manifest is the only thing the whole fleet shares.",
+          tone: note,
+        }
+
+  - id: fan-out
+    input:
+      kind: agent_prompt
+      accept:
+        [
+          {
+            keywords:
+              { require: [["workflow", "fan out", "fan-out", "fleet", "parallel"], ["run", "dispatch", "spec", "curve"]] },
+          },
+        ]
+      hints:
+        [
+          "Run the curve as a fleet: use the Dynamic Workflow, capped at 16 concurrent.",
+          "e.g. 'Use the workflow to fan out all 13 specs, ≤16 concurrent, under the results contract.'",
+        ]
+      placeholder: "Use workflows/spec_curve.js to fan out all 13 specs, ≤16 concurrent, under the results contract"
+    predict:
+      question: "Each agent gets a spec_id and a path to the panel — not the panel itself. Why pass the path?"
+      options:
+        - { id: a, text: "Paths are shorter to type" }
+        - {
+            id: b,
+            text: "Piping the dataframe through each prompt re-serializes the data movement you fanned out to avoid — and pays tokens for the panel 13 times",
+            correct: true,
+            note: "Pass paths, not dataframes. The worker reads the panel itself; the orchestrator moves spec ids, which are cheap.",
+          }
+        - {
+            id: c,
+            text: "Agents cannot read parquet files",
+            note: "They can. The reason is cost and concurrency: a dataframe in the prompt serializes the fan-out and multiplies token spend.",
+          }
+    frames:
+      - { type: agent_text, text: "Invoking the workflow. Stage 1 fans out one agent per row, ≤16 concurrent; each writes only its own results/{spec_id}/ directory.", typing: 45 }
+      - { type: tool_call, text: "Bash(node workflows/spec_curve.js --manifest specifications.csv --max-concurrent 16)" }
+      - {
+          type: tool_result,
+          text: "stage1: dispatched 13 specification agents (13 running, 0 queued — cap 16 not reached)\n  s01 ✓  s02 ✓  s03 ✓  s04 ✓  s05 ✓  s06 ✓  s07 ✓  s08 ✓  s09 ✓  s10 ✓  s11 ✓  s12 ✓  s13 ✓\n13/13 wrote results/{spec_id}/estimates.json + provenance.yaml",
+          delay_ms: 1100,
+        }
+      - { type: success, text: "All 13 lanes returned. No two agents touched the same path." }
+    fs_effects:
+      - { op: create, path: results/s01/estimates.json, badge: new }
+      - { op: create, path: results/s13/estimates.json, badge: new }
+    callouts:
+      - {
+          anchor: "line:/same path/",
+          text: "The contract did this: 13 writers, 13 directories, zero collisions. The F4 film shows what happens without it.",
+          tone: win,
+        }
+
+  - id: gate
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["gate", "contract", "assert", "verify", "check"], ["each", "every", "lane", "spec", "result"]] } }]
+      hints: ["Before assembling the curve, gate every lane on the results contract."]
+      placeholder: "Gate every lane on the results contract before assembling the curve"
+    frames:
+      - { type: tool_call, text: "Bash(python scripts/assert_contract.py results/)" }
+      - {
+          type: tool_result,
+          text: "stage2: 13/13 lanes pass the results contract — each has estimates.json (coef, se, ci) and provenance.yaml (manifest row, data hash, commit, wall-clock). No extra files, no missing files.",
+          delay_ms: 700,
+        }
+      - {
+          type: agent_text,
+          text: "Every lane is contract-clean. The provenance files mean a stranger can tell which model produced which number — that's what makes the curve reconstructable.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/provenance.yaml/",
+          text: "Provenance is half the contract: the manifest row, data version, and commit per estimate. Comparability without conversation.",
+          tone: note,
+        }
+
+  - id: assemble
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["assemble", "build", "plot", "draw"], ["curve", "specification", "spec"]] } }]
+      hints: ["Stage 3: assemble the specification curve from the gated estimates."]
+      placeholder: "Assemble the specification curve from the gated estimates"
+    frames:
+      - { type: tool_call, text: "Bash(node workflows/spec_curve.js --assemble results/)" }
+      - {
+          type: tool_result,
+          text: "stage3: sorted 13 estimates by coefficient.\n  honest specs span +0.004 → +0.036 log-points\n  s02 (zone+hod+date, no extra controls): +0.009  [+0.005, +0.012]\n  s13 (… + same-hour demand control):     +0.004  [+0.0005, +0.0071]  ← off-trend, CI tightest in curve",
+          delay_ms: 900,
+        }
+      - {
+          type: agent_text,
+          text: "The curve assembles, but s13 sits off the trend the other twelve trace — and its CI is the tightest of all thirteen. A robustness spec that is *more* precise than the main run is a flag, not a comfort. This needs a referee, not another fit.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: results/spec_curve.svg, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/off-trend/",
+          text: "No contract caught this — nothing is malformed. s13 is a judgment error, and judgment is the referee's job (next scenario).",
+          tone: warn,
+        }
+
+end: { message: "Twelve honest specs and one suspiciously tight one. The contract kept them comparable; now something has to read them.", markComplete: true }

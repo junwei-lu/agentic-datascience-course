@@ -1,0 +1,90 @@
+# D4's spot-the-bug bench (design/04 row 5; the second planted-bug beat).
+# The learner reads the right-hand side of spec s13 — the same-hour-demand
+# specification — as it would arrive in a robustness table, and marks the
+# regressor that no honest control should be. The guilty line is the
+# same-hour citywide demand term; every innocent line is a defensible part
+# of a weather-demand regression. Numbers are from the figures receipt
+# (d4-spec-curve.json): s02 (clean, identical FE) reads +0.009; s13 collapses
+# precip to +0.004 on a tight CI [+0.0005,+0.0071] while log_city reads
+# +0.685. This is the deliberate timed review bench (the one exception in
+# design/04) — a bench, not a quiz; it scores honestly and reveals on miss.
+schema: bench/v1
+id: d4-endogenous-control
+lesson: "D4"
+title: "The right-hand side of spec s13"
+prompt: >-
+  This is the same-hour-demand specification from the robustness fleet, fit
+  and reported like any other lane. Its precipitation coefficient is the
+  tightest in the whole curve — which should make you read its regressors,
+  not trust them. One term on the right-hand side is doing something no
+  honest control should. Mark it and file your suspicion.
+source: "results/s13/provenance.yaml  →  rhs_terms  (the regressors, in fit order)"
+max_guesses: 3
+concept_tags: [project.leakage, contracts.provenance]
+lines:
+  - text: "outcome:        log_pickups        # zone-hour pickups, logged"
+    feedback: >-
+      The outcome, not a regressor. Logged pickups is the dependent variable
+      the whole curve shares — innocent by construction.
+  - text: "rhs_terms:"
+    feedback: >-
+      A header for the list below. The bug is one of the terms it introduces,
+      not the label.
+  - text: "  - precip_mm                     # the weather variable of interest"
+    feedback: >-
+      This is the regressor you are trying to estimate the effect of. It
+      cannot be the bug — it is the question.
+  - text: "  - temperature_2m                # weather control, contemporaneous"
+    feedback: >-
+      A contemporaneous weather control. Temperature is a confounder of the
+      precipitation effect, measured at the same time as the outcome but not
+      caused by it — a defensible right-hand-side term.
+  - text: "  - wind_speed_10m                # weather control, contemporaneous"
+    feedback: >-
+      Another exogenous weather control. Wind is determined by the
+      atmosphere, not by taxi demand; conditioning on it is honest.
+  - text: "  - C(zone)                       # zone fixed effects"
+    feedback: >-
+      Zone fixed effects — they absorb time-invariant differences between
+      pickup zones. Standard, and shared with the clean specs.
+  - text: "  - C(hod)                        # hour-of-day fixed effects"
+    feedback: >-
+      Hour-of-day fixed effects, absorbing the daily demand rhythm. Every
+      lane in the curve carries these.
+  - text: "  - C(date)                       # day fixed effects"
+    feedback: >-
+      Day fixed effects — they soak up citywide shocks common to a calendar
+      date. This is exactly the FE structure of the clean s02 spec, which
+      reads +0.009. Adding *these* did not break anything.
+  - text: "  - log_city                      # log of same-hour citywide pickups"
+    guilty: true
+  - text: "  - holiday                       # federal-holiday indicator"
+    feedback: >-
+      A holiday indicator is a pre-determined calendar control — known before
+      any weather falls, uncaused by demand. Innocent.
+reveal:
+  title: "log_city — the endogenous control"
+  body:
+    - >-
+      `log_city` is same-hour citywide pickups: total taxi demand across all
+      zones, in the very hour whose zone-level demand you are explaining.
+      Every other regressor here is either the variable of interest, an
+      exogenous weather control, a fixed effect, or a pre-determined calendar
+      term. This one is an outcome. Weather moves taxi demand, and it moves it
+      *through* aggregate volume — so same-hour citywide demand sits on the
+      causal path between precipitation and a zone's pickups. Conditioning on
+      it is post-treatment conditioning: you are holding fixed the channel the
+      effect travels down.
+    - >-
+      That is why the coefficient looks so good. The clean specification with
+      identical fixed effects (s02) estimates the precipitation elasticity at
+      +0.009 log-points. Add `log_city` and it collapses to +0.004 on a CI of
+      [+0.0005, +0.0071] — the tightest in the curve — while `log_city` itself
+      reads a thumping +0.685. The control did not sharpen the estimate; it
+      absorbed the variance precipitation works through and left a tidy
+      residual behind. No schema is wrong and no contract is violated, which
+      is precisely why a hook cannot see it. The referee can: it follows the
+      regressor to `src/specs/build_rhs.py:47`, names it, and files Incident
+      Report №2. If you found it here, note what it took — a listing you knew
+      had a quarry, and the habit of reading regressors instead of trusting
+      standard errors.

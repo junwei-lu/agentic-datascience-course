@@ -1,0 +1,17 @@
+# Milestone checklist mirroring `make check-d4` (from the D4 exercise).
+code: "D4"
+command: "make check-d4"
+feeds: "F1's results section is built on the clean curve — robustness you ran in parallel and a referee you could not talk past"
+items:
+  - text: "specifications.csv has at least twelve rows covering both outcomes (pickups and trip duration) across fixed effects, functional forms, and sample filters"
+    hint: "One row per lane; the manifest is the only thing the whole fleet shares."
+  - text: "Every spec wrote exactly its two contract files — results/{spec_id}/estimates.json and provenance.yaml, its own directory, nothing else"
+    hint: "Read-only fan-out can share one tree; code-touching variants get their own worktree."
+  - text: "At least two rows were run in the other tool, so you have felt both fan-out philosophies"
+    hint: "Scripted Dynamic Workflow on one side, declarative spawn_agents_on_csv on the other."
+  - text: "The specification curve assembled from all the gated estimates"
+    hint: "Honest specs span +0.004 to +0.036 log-points."
+  - text: "The referee ran as an isolated subagent and named the endogenous control by file, line, and number — not a vague gesture"
+    hint: "src/specs/build_rhs.py:47 — control_terms.append(\"log_city\"); filed as Incident Report #2."
+  - text: "The same-hour demand control is gone from the right-hand side, the affected lane re-ran, and the estimate weakened honestly (+0.004 → ~+0.009)"
+    hint: "The curve telling the truth: the tight CI was the bug, not the precision."

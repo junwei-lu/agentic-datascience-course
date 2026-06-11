@@ -106,6 +106,7 @@ function apply(): void {
 
   const stops = collectStops();
   const unitDone = new Map<string, boolean>();
+  const doneById = new Map<string, boolean>();
   let currentUnit = '';
   let sawCurrent = false;
   for (const stop of stops) {
@@ -115,6 +116,7 @@ function apply(): void {
         scenarioIds: stop.sc,
         quizId: stop.qz,
       }).complete;
+    doneById.set(stop.id, done);
     // Unshipped stops fold into unit progress (a unit must not seal while
     // lessons are unreleased) but are never painted or chosen as current.
     if (stop.shipped) {
@@ -126,6 +128,18 @@ function apply(): void {
       for (const el of stop.els) paint(el, state);
     }
     unitDone.set(stop.unit, (unitDone.get(stop.unit) ?? true) && done);
+  }
+
+  // Seat union (roster): a position card may be claimed by more than one
+  // lesson (B3 + C2 both seat the data manager). The card's own [data-stop]
+  // painted it from the primary lesson above; promote it to 'complete' when
+  // ANY claiming lesson is done, so the seat fills without double-seating —
+  // and never demote a primary-complete seat.
+  for (const card of $$('[data-stop-union]')) {
+    const ids = (card.getAttribute('data-stop-union') ?? '').split(' ').filter(Boolean);
+    if (card.getAttribute('data-state') !== 'complete' && ids.some((id) => doneById.get(id))) {
+      paint(card, 'complete');
+    }
   }
 
   // Units: map landmarks (seal + halo + trailing segment) and hub markers.
@@ -154,13 +168,28 @@ function rove(frame: Element): void {
   ) as (SVGAElement | HTMLElement)[];
   if (anchors.length === 0) return;
   let cur = 0;
+  // Once the user moves the roving seat (keyboard/focus), stop auto-seating it
+  // from journal changes — never yank their tab stop out from under them.
+  let userSeated = false;
   const setCur = (i: number, focus = false): void => {
     cur = (i + anchors.length) % anchors.length;
     anchors.forEach((a, k) => a.setAttribute('tabindex', k === cur ? '0' : '-1'));
     if (focus) anchors[cur]?.focus();
   };
+  const currentIndex = (): number =>
+    anchors.findIndex((a) => a.getAttribute('data-state') === 'current');
   // Start the route at "you are here" when the journal says so.
-  setCur(Math.max(0, anchors.findIndex((a) => a.getAttribute('data-state') === 'current')));
+  setCur(Math.max(0, currentIndex()));
+
+  // Re-seat on live journal change (e.g. a lesson completed in another tab):
+  // apply() has already moved the 'current' state, so the roving tab stop must
+  // follow it to the new landmark — but only while the user hasn't taken the
+  // seat themselves, and never stealing focus.
+  subscribeJournal(() => {
+    if (userSeated) return;
+    const i = currentIndex();
+    if (i >= 0 && i !== cur) setCur(i);
+  });
 
   frame.addEventListener('keydown', (e) => {
     const key = (e as KeyboardEvent).key;
@@ -170,11 +199,15 @@ function rove(frame: Element): void {
     else if (key === 'Home') setCur(0, true);
     else if (key === 'End') setCur(anchors.length - 1, true);
     else return;
+    userSeated = true;
     e.preventDefault();
   });
   frame.addEventListener('focusin', (e) => {
     const i = anchors.indexOf((e.target as Element).closest('.map-anchor') as SVGAElement);
-    if (i >= 0) setCur(i);
+    if (i >= 0) {
+      userSeated = true;
+      setCur(i);
+    }
   });
 }
 

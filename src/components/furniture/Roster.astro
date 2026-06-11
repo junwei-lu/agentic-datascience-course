@@ -22,18 +22,44 @@ import { getCollection } from 'astro:content';
 import { loadRoute } from '../../lib/route-data';
 import { withBase } from '../../lib/paths';
 
-/** The canonical positions (design/02) → the lesson that absorbs each. */
-const POSITIONS: { role: string; lesson: string }[] = [
-  { role: 'the data manager', lesson: 'c2' },
-  { role: 'the methodologist', lesson: 'c1' },
-  { role: 'the data engineer', lesson: 'c3' },
-  { role: 'the RA pool', lesson: 'd1' },
-  { role: 'the overnight RA', lesson: 'd3' },
-  { role: 'the adviser', lesson: 'd1' },
-  { role: 'the referee', lesson: 'd4' },
-  { role: 'the lab manager', lesson: 'e2' },
-  { role: 'the reproducibility checker', lesson: 'e1' },
+/**
+ * The canonical positions (design/02) → the lesson that absorbs each.
+ * `seat` is the seat's identity: when two lessons claim the same seat (e.g.
+ * B3's guardrails and C2's contract hooks both seat "the data manager"), the
+ * union below folds them into ONE card that fills when EITHER completes —
+ * never a second, duplicate data-manager card (issue #40).
+ */
+const POSITIONS: { role: string; lesson: string; seat: string }[] = [
+  { role: 'the data manager', lesson: 'c2', seat: 'data-manager' },
+  { role: 'the methodologist', lesson: 'c1', seat: 'methodologist' },
+  { role: 'the data engineer', lesson: 'c3', seat: 'data-engineer' },
+  { role: 'the RA pool', lesson: 'd1', seat: 'ra-pool' },
+  { role: 'the overnight RA', lesson: 'd3', seat: 'overnight-ra' },
+  { role: 'the adviser', lesson: 'd1', seat: 'adviser' },
+  { role: 'the referee', lesson: 'd4', seat: 'referee' },
+  { role: 'the lab manager', lesson: 'e2', seat: 'lab-manager' },
+  { role: 'the reproducibility checker', lesson: 'e1', seat: 'reproducibility-checker' },
 ];
+
+/**
+ * Which canonical seat (if any) a roster row claims — so a row whose lesson
+ * isn't the seat's canonical lesson unions INTO that seat rather than
+ * spawning a duplicate card. Keyed on the seat tokens that appear in an
+ * `absorbs`/role phrase (e.g. "the data manager who guards…" → data-manager).
+ */
+const SEAT_CLAIMS: { seat: string; test: RegExp }[] = [
+  { seat: 'data-manager', test: /\bdata manager\b/i },
+  { seat: 'methodologist', test: /\bmethodologist\b/i },
+  { seat: 'data-engineer', test: /\bdata engineer\b/i },
+  { seat: 'ra-pool', test: /\bRA pool\b/i },
+  { seat: 'overnight-ra', test: /\bovernight RA\b/i },
+  { seat: 'adviser', test: /\badviser\b/i },
+  { seat: 'referee', test: /\breferee\b/i },
+  { seat: 'lab-manager', test: /\blab manager\b/i },
+  { seat: 'reproducibility-checker', test: /\breproducibility checker\b/i },
+];
+const seatFor = (role: string): string | null =>
+  SEAT_CLAIMS.find((c) => c.test.test(role))?.seat ?? null;
 
 /** Role emblems by slug (scripts/atlas/emblems.mjs · `pnpm build:atlas`). */
 const emblemFiles = import.meta.glob<string>('../../assets/atlas/emblems/*.svg', {
@@ -48,7 +74,15 @@ const roleSlug = (role: string) =>
     .replace(/^the\s+/, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-const emblemFor = (role: string) => emblemFiles[`../../assets/atlas/emblems/${roleSlug(role)}.svg`];
+/**
+ * The emblem's own `<title>` is inert here — the whole emblem span is
+ * `aria-hidden="true"` (the card's accessible name is the role text), so the
+ * SVG title reaches no AT. Strip it on inline to save the bytes (issue #43).
+ */
+const emblemFor = (role: string): string | undefined => {
+  const raw = emblemFiles[`../../assets/atlas/emblems/${roleSlug(role)}.svg`];
+  return raw?.replace(/<title>[\s\S]*?<\/title>/, '');
+};
 
 const route = await loadRoute();
 const stops = new Map(route.flatMap((u) => u.stops.map((s) => [s.id, { ...s, unit: u.unit }])));
@@ -59,14 +93,35 @@ const rosterRows = (await getCollection('roster'))
   .sort((a, b) => a.lesson.localeCompare(b.lesson));
 const rowFor = new Map(rosterRows.map((r) => [r.lesson, r]));
 
-/** Cards: the canonical nine + any shipped roster row not among them. */
+/**
+ * Cards: the canonical nine (each seat unioning every lesson that claims it)
+ * plus any shipped roster row whose role claims NO canonical seat. The seat
+ * union is keyed so B3 + C2 (both data-manager) share one card rather than
+ * double-seating; the card lists all claiming lessons in `lessons` and the
+ * painter (scripts/map.ts) fills the seat when ANY of them completes.
+ */
+const seatClaims = new Map<string, string[]>(POSITIONS.map((p) => [p.seat, [p.lesson]]));
+for (const r of rosterRows) {
+  const seat = seatFor(r.role);
+  if (seat && seatClaims.has(seat) && !seatClaims.get(seat)!.includes(r.lesson)) {
+    seatClaims.get(seat)!.push(r.lesson);
+  }
+}
+
 const cards = [
-  ...POSITIONS,
+  ...POSITIONS.map((p) => ({
+    role: p.role,
+    lesson: p.lesson,
+    lessons: seatClaims.get(p.seat) ?? [p.lesson],
+  })),
   ...rosterRows
-    .filter((r) => !POSITIONS.some((p) => p.lesson === r.lesson))
-    .map((r) => ({ role: `the ${r.role}`, lesson: r.lesson })),
+    .filter((r) => !POSITIONS.some((p) => p.lesson === r.lesson) && seatFor(r.role) === null)
+    .map((r) => ({ role: `the ${r.role}`, lesson: r.lesson, lessons: [r.lesson] })),
 ].map((p) => {
+  // The card's own [data-stop] is the canonical/primary lesson; the union of
+  // all claiming PUBLISHED lessons drives completion (data-stop-union).
   const stop = stops.get(p.lesson);
+  const union = p.lessons.filter((id) => stops.get(id)?.published);
   return {
     ...p,
     code: p.lesson.toUpperCase(),
@@ -76,6 +131,7 @@ const cards = [
     unit: stop?.unit ?? p.lesson.slice(0, 1),
     sc: stop?.scenarioIds ?? [],
     qz: stop?.quizId ?? null,
+    union,
   };
 });
 ---
@@ -107,6 +163,12 @@ const cards = [
                       'data-unit': card.unit,
                       'data-sc': card.sc.join(' '),
                       'data-qz': card.qz ?? '',
+                      // Seat union: when more than one published lesson claims
+                      // this seat (B3 + C2 → data manager), list them all; the
+                      // seat fills when ANY completes (scripts/map.ts).
+                      ...(card.union.length > 1
+                        ? { 'data-stop-union': card.union.join(' ') }
+                        : {}),
                     }
                   : {})}
               >

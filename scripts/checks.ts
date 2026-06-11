@@ -440,3 +440,27 @@ export function incidentReportErrors(
   }
   return [];
 }
+
+/**
+ * A lesson's quizId and its <Quiz> tag must agree: a quizId with no <Quiz>
+ * (the D3 escape — the checkpoint silently never renders) or a <Quiz> with no
+ * quizId is a contract break. Same class as a dangling source_anchor.
+ */
+export function quizPresenceErrors(
+  lesson: string,
+  quizId: string | null,
+  quizTagCount: number,
+): string[] {
+  if (quizId && quizTagCount === 0) {
+    return [
+      `lesson "${lesson.toUpperCase()}" declares quizId "${quizId}" but its body ` +
+        `has no <Quiz> tag — the checkpoint would never render`,
+    ];
+  }
+  if (!quizId && quizTagCount > 0) {
+    return [
+      `lesson "${lesson.toUpperCase()}" renders a <Quiz> but declares no quizId in frontmatter`,
+    ];
+  }
+  return [];
+}

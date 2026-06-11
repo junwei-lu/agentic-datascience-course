@@ -113,6 +113,11 @@
   flex: none;
   align-self: center;
 }
+/* The label text wraps within the row instead of pushing it wider. */
+.mgate-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .mgate-hint {
   margin: 4px 0 0 27px;
   font-family: var(--font-display);

@@ -18,6 +18,12 @@
     gap: 16px;
     margin-block: 28px;
   }
+  /* Grid items default to min-width:auto, so a wide code block / spec table
+     inside a Spotlight pushes the column (and the page) past 360px. Let the
+     items shrink and scroll internally instead. */
+  .dual-spotlight > :global(*) {
+    min-width: 0;
+  }
   @media (min-width: 1280px) {
     .dual-spotlight {
       grid-template-columns: 1fr 1fr;

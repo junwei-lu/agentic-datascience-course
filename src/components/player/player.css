@@ -89,6 +89,17 @@ html[data-tool='cx'] .player-slot {
   }
 }
 
+/* The island (transport + caption + optional code panel) hydrates
+   client:visible; reserve its height so the diagram above doesn't shift when
+   it appears (CLS target <0.02). Transport ~44px + caption 76px + gaps; the
+   code-bearing films need room for the code panel too. */
+.sp-island {
+  min-height: 132px;
+}
+.sp-island.sp-has-code {
+  min-height: 300px;
+}
+
 /* ── Transport (mono: « ‹ · play · › », "step 3/7") ─────────────────── */
 .sp-transport {
   display: flex;

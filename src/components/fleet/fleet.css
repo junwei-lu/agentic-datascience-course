@@ -46,7 +46,9 @@
 
 .fb-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0,1fr) not 1fr: a bare 1fr is minmax(auto,1fr), whose auto floor =
+     the lanes'/curve's min-content, which overflows 360px. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
 @media (min-width: 860px) {
@@ -305,7 +307,7 @@
 }
 .cc-body {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
 @media (min-width: 720px) {

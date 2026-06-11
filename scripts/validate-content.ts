@@ -72,6 +72,7 @@ import {
   filmStepErrors,
   hintLadderWarnings,
   incidentReportErrors,
+  quizPresenceErrors,
   lessonHeadingSlugs,
   quizAnchorErrors,
   type DialectPair,
@@ -455,11 +456,15 @@ for (const file of lessonFiles) {
   let rLangBlocks = 0;
   let incidentReports = 0;
   let firstIncidentReportLine = 1;
+  let quizTags = 0;
   visit(tree, ['mdxJsxFlowElement', 'mdxJsxTextElement'], (node) => {
     const el = node as JsxElement;
     switch (el.name) {
       case 'Pitfall':
         if (attrValue(el, 'research') === true) researchPitfalls += 1;
+        break;
+      case 'Quiz':
+        quizTags += 1;
         break;
       case 'IncidentReport':
         if (incidentReports === 0) firstIncidentReportLine = el.position?.start.line ?? 1;
@@ -518,6 +523,11 @@ for (const file of lessonFiles) {
   }
   if (fm.quizId != null && !quizIds.has(fm.quizId)) {
     fail(1, `quizId "${fm.quizId}" does not resolve to any file in the quizzes collection`);
+  }
+  // (3b) quizId ⟺ <Quiz> tag must agree (the D3 escape: a quizId whose <Quiz>
+  // tag is missing renders no checkpoint at all).
+  for (const msg of quizPresenceErrors(fm.lesson ?? '?', fm.quizId ?? null, quizTags)) {
+    fail(1, msg);
   }
 
   // (4) roster row + milestone file matching the lesson code.

@@ -49,6 +49,9 @@ const { rows } = Astro.props;
     border-collapse: collapse;
     border-top: 3px double var(--ink-700);
     font-size: 15px;
+    /* scroll internally on narrow phones rather than widening the page */
+    display: block;
+    overflow-x: auto;
   }
   caption {
     caption-side: top;

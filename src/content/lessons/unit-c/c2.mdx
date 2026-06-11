@@ -336,20 +336,44 @@ nulls) but "the airport fee cannot vanish." Contracts are research
 judgments with teeth — the rationale lines from C1's skills, promoted
 to law.
 
+### The review bench
+
+Before the machinery does it for you, sit at the data manager's desk
+once. Below are the two parquet footers from the Pain vignette — the
+January file that ran green and the February file that just arrived.
+Somewhere in that listing is the drift. You get three filings; the
+bench keeps score honestly, and missing is instructive — you will know
+exactly what you are asking a hook to never miss.
+
+<SpotTheBug id="c2-schema-diff" />
+
 Now watch the law fire. The guided run below replays the February
 incident with the gate installed: the ingest reports success, the hook
 reads the warehouse, and the rename that cost you eleven days in the
-Pain vignette is caught in roughly twenty seconds. The drift is real —
-TLC shipped `airport_fee` through 2023-01 and `Airport_fee` from
-2023-02 on, dtype unchanged (`DOUBLE` on both sides), so nothing but
-the name moved and a name-based merge was enough to null all 2,913,955
-February rows.
+Pain vignette is caught in roughly twenty seconds.
 
 <FigureExhibit id="c2-drift" />
 
 </Mechanics>
 
 <TerminalScenario id="c2-hook-drift-cc" />
+
+<IncidentReport
+  caught="hook"
+  number={1}
+  date="2023-02"
+  subject="schema drift — airport_fee → Airport_fee (casing flip, dtype unchanged)"
+  fields={[
+    ['Cause', 'TLC renamed the column between the 2023-01 and 2023-02 files; a name-based merge nulled all 2,913,955 February rows'],
+    ['Detection', 'PostToolUse contract hook — exit 2, stderr returned to the agent'],
+    ['Time to detection', '1 run (~20 s); eleven days when nothing was watching'],
+    ['Human action', 'approved the rename-map edit in src/transforms/standardize.py'],
+  ]}
+>
+  Filed to `journal/2023-02-drift.md` by the run above. Before the hook,
+  this class of bug surfaced at the adviser meeting; now it cannot reach
+  the warehouse.
+</IncidentReport>
 
 <Exercise artifact="make check-c2 passes">
 

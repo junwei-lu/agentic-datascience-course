@@ -1,0 +1,64 @@
+---
+/**
+ * Build-time wrapper for the spot-the-bug island. Authors write
+ * `<SpotTheBug id="c2-schema-diff" />` (injected via LessonPage's
+ * components map — no imports); the listing, guilty line set, per-line
+ * feedback, filing budget, and reveal all come from
+ * src/content/benches/<id>.yaml (bench/v1, src/schemas/bench.ts).
+ *
+ * The island hydrates client:visible; min-height is reserved so hydration
+ * costs zero CLS. With JS off the bench shows a noscript note — the lesson
+ * text stands alone, the bench is rehearsal.
+ */
+import { getEntry } from 'astro:content';
+
+import SpotTheBugIsland from './SpotTheBug';
+import './bench.css';
+
+interface Props {
+  /** Bench id, e.g. "c2-schema-diff" — must resolve in src/content/benches/. */
+  id: string;
+}
+
+const { id } = Astro.props;
+
+const entry = await getEntry('benches', id);
+if (!entry) {
+  throw new Error(`<SpotTheBug id="${id}" />: no bench "${id}" in src/content/benches/.`);
+}
+const bench = entry.data;
+/* Listing height is knowable at build: reserve it (CLS <0.02 budget). */
+const reserve = 220 + bench.lines.length * 25;
+---
+
+<section class="bench-slot" data-bench={id} style={`min-height: ${reserve}px`}>
+  <SpotTheBugIsland
+    client:visible
+    id={bench.id}
+    title={bench.title}
+    prompt={bench.prompt}
+    source={bench.source}
+    maxGuesses={bench.max_guesses}
+    conceptTags={bench.concept_tags}
+    lines={bench.lines}
+    reveal={bench.reveal}
+  />
+  <noscript>
+    <p class="bench-noscript">
+      The review bench needs JavaScript — it withholds an answer until you commit to a guess,
+      which static HTML cannot do. The lesson text covers everything the bench rehearses.
+    </p>
+  </noscript>
+</section>
+
+<style>
+  .bench-slot {
+    max-width: 1000px;
+    margin: 28px auto;
+  }
+  .bench-noscript {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--ink-500);
+  }
+</style>

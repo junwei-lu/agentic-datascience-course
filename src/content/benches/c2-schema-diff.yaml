@@ -1,0 +1,122 @@
+# C2's spot-the-bug bench (design/04 row 5 / per-lesson map: "eyeball the
+# March schema diff" — corrected per issue #21 to the REAL drift boundary:
+# airport_fee → Airport_fee between 2023-01 and 2023-02). Every number is
+# from figures-pipeline/out/schema_probe.json (parquet footers, ~64 KB
+# range reads): rows 3,066,766 → 2,913,955; 19 columns both sides; the
+# January footer carries airport_fee stats (71,743 nulls, 2.3%); the
+# February footer carries NO statistics for its fee column. The listing is
+# names-only because that is what the probe recorded; the dtype fact
+# (DOUBLE on both sides) is the reveal's, per c2-drift.json. Column order
+# is the files' physical order — airport_fee is genuinely column 19.
+schema: bench/v1
+id: c2-schema-diff
+lesson: "C2"
+title: "The February footers, side by side"
+prompt: >-
+  Two parquet footers: January 2023 (loaded last month, ran green) and the
+  February file that just arrived. One of these lines is eleven days of
+  silent drift. Mark the suspect line and file your suspicion.
+source: "$ python scripts/probe_schemas.py --months 2023-01 2023-02   (footer range reads, ~64 KB each — no downloads)"
+max_guesses: 3
+concept_tags: [project.schema-drift]
+lines:
+  - text: "                          2023-01 (in warehouse)     2023-02 (new download)"
+    feedback: >-
+      A header is never guilty. Keep reading.
+  - text: "rows                      3,066,766                  2,913,955"
+    feedback: >-
+      Fewer rows, but February is three days shorter — a ~5% dip is seasonal,
+      not structural. The contract's row bounds already cover it.
+  - text: "columns                   19                         19"
+    feedback: >-
+      The count that lulls you. Nineteen on both sides — nothing added,
+      nothing dropped. Counting columns is not the same as reading them.
+  - text: " 1   VendorID                 VendorID"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: " 2   tpep_pickup_datetime     tpep_pickup_datetime"
+    feedback: >-
+      The timestamps behave this month. (C3 will have words about timezones,
+      but not here.)
+  - text: " 3   tpep_dropoff_datetime    tpep_dropoff_datetime"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: " 4   passenger_count          passenger_count"
+    feedback: >-
+      Nullable for years — A2 counted 426,190 missing in a single month.
+      Known, ugly, and already priced into the contracts. Not the drift.
+  - text: " 5   trip_distance            trip_distance"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: " 6   RatecodeID               RatecodeID"
+    feedback: >-
+      Carries the undocumented code 99 (37,930 of them in one month) — a
+      values problem, not a schema problem, and unchanged here.
+  - text: " 7   store_and_fwd_flag       store_and_fwd_flag"
+    feedback: >-
+      Permanently cryptic, never the problem.
+  - text: " 8   PULocationID             PULocationID"
+    feedback: >-
+      The zone join's key, unchanged. If this one drifted you would know by
+      lunchtime — every map would go blank.
+  - text: " 9   DOLocationID             DOLocationID"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "10   payment_type             payment_type"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "11   fare_amount              fare_amount"
+    feedback: >-
+      The values include 58,464 negatives a month (refunds, voided meters) —
+      the cleaning cascade's business, not the schema's.
+  - text: "12   extra                    extra"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "13   mta_tax                  mta_tax"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "14   tip_amount               tip_amount"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "15   tolls_amount             tolls_amount"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "16   improvement_surcharge    improvement_surcharge"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "17   total_amount             total_amount"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "18   congestion_surcharge     congestion_surcharge"
+    feedback: >-
+      Identical on both sides. Innocent.
+  - text: "19   airport_fee              Airport_fee"
+    guilty: true
+  - text: "fee column statistics     71,743 null (2.3%)         (no statistics written)"
+    feedback: >-
+      Close — this is the smoke, not the fire. February's footer carries no
+      statistics for its fee column, which is strange; but statistics belong
+      to a column. Which line owns them?
+  - text: "footer bytes fetched      65,536                     65,536"
+    feedback: >-
+      The probe's own bookkeeping. Innocent.
+reveal:
+  title: "Line 22 — the casing flip"
+  body:
+    - >-
+      TLC shipped airport_fee through 2023-01 and Airport_fee from 2023-02
+      on. One capital letter; the dtype never moved — DOUBLE on both sides
+      — so no type check fires, the column count stays 19, and the ingest
+      exits 0. A name-based merge asks for the lowercase spelling, matches
+      nothing, and fills the column with NULL for all 2,913,955 February
+      rows. That is the JFK and LaGuardia signal leaving the panel without
+      a sound.
+    - >-
+      The rename was documented — it sat in a release note the whole time —
+      and in the Pain vignette it still cost eleven days, because the data
+      manager who reads release notes every morning is a role this lab
+      cannot staff. If you found it here, note what it took: a side-by-side
+      listing, a hunt that you knew had a quarry, and three filings. The
+      February you ingest at 2 a.m. has none of those. The guided run below
+      gives the job to a PostToolUse hook, which finds it in one run,
+      every run, in about twenty seconds.

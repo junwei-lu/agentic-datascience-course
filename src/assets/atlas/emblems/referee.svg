@@ -1,0 +1,6 @@
+<!--!
+  ENGRAVER'S RULES - Expedition Atlas asset kit (design/02 SS Asset production)
+  grid 64px emblem oval | stroke 2.5 primary / 1.5 detail (60%) at 48px-grid weights | butt caps, round joins
+  shading: shared patterns pat-hatch / pat-stipple / pat-contour only
+  fills: parchment tones | accent (max 1): none | color via var(token, literal fallback)
+  generated: edit scripts/atlas/* and run `pnpm build:atlas` - do not hand-edit--><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="none" stroke-linejoin="round" viewBox="0 0 64 64"><title>Role emblem — the referee: the balance, read without mercy. Absorbed at D4.</title><ellipse cx="32" cy="32" fill="var(--parchment-50, #fbf6ea)" stroke="var(--ink-700, #52402c)" stroke-width="2.5" data-emblem-frame="oval" rx="27" ry="30"/><g stroke="var(--ink-700, #52402c)" data-emblem-glyph="instrument"><ellipse cx="32" cy="32" stroke-width="1.5" rx="23.5" ry="26.5"/><path stroke-width="2.5" d="M32 16v28M18 18h28M10 30a8.5 6 0 0 0 17 0m10 0a8.5 6 0 0 0 17 0M26 44h12l2 4H24z"/><g stroke-width="1.5"><path d="m18 18-7.5 12M18 18l8.5 12M46 18l-8.5 12M46 18l8.5 12"/><circle cx="32" cy="14" r="2.4"/></g></g></svg>

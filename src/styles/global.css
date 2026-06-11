@@ -132,6 +132,71 @@
   background-blend-mode: multiply;
 }
 
+/*
+ * Ink-draw — Tier-M "the quill" (design/02 §Motion language): a spot
+ * illustration stroke-draws ONCE on first view. The Atlas openers bake the
+ * contract in (`pathLength="1"` + `data-draw="1|2"` on every stroked path,
+ * `data-fade` on fills/patterns/the accent); src/scripts/ink-draw.ts adds
+ * `.is-inked` via IntersectionObserver.
+ *
+ * Progressive enhancement: the hidden start state only applies under
+ * `html[data-ink-draw]`, set pre-paint by a tiny is:inline script on pages
+ * that opt in — with JS off the artwork is simply a static engraving.
+ * Reduced motion (the media query OR the journal's persisted
+ * reduce-flourish toggle, painted as html[data-reduce-flourish] by
+ * scripts/map.ts) collapses the draw to a 150ms fade.
+ */
+html[data-ink-draw] .ink-draw [data-draw] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+html[data-ink-draw] .ink-draw [data-fade] {
+  opacity: 0;
+}
+html[data-ink-draw] .ink-draw.is-inked [data-draw] {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-ink-draw] .ink-draw.is-inked [data-draw='2'] {
+  transition-delay: 280ms;
+}
+html[data-ink-draw] .ink-draw.is-inked [data-fade] {
+  opacity: 1;
+  transition: opacity 360ms ease-out 460ms;
+}
+/* Draws become 150ms fades (design/02 §Motion: prefers-reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  html[data-ink-draw] .ink-draw {
+    opacity: 0;
+  }
+  html[data-ink-draw] .ink-draw :is([data-draw], [data-fade]),
+  html[data-ink-draw] .ink-draw.is-inked :is([data-draw], [data-fade]) {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition: none;
+  }
+  html[data-ink-draw] .ink-draw.is-inked {
+    opacity: 1;
+    transition: opacity 150ms ease-out;
+  }
+}
+/* The manual "reduce flourish" toggle mirrors the media query. */
+html[data-ink-draw][data-reduce-flourish] .ink-draw {
+  opacity: 0;
+}
+html[data-ink-draw][data-reduce-flourish] .ink-draw :is([data-draw], [data-fade]),
+html[data-ink-draw][data-reduce-flourish] .ink-draw.is-inked :is([data-draw], [data-fade]) {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: none;
+}
+html[data-ink-draw][data-reduce-flourish] .ink-draw.is-inked {
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+
 /* Skip-to-content link: visually hidden until focused. */
 .skip-link {
   position: absolute;

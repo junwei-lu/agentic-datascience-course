@@ -1,0 +1,239 @@
+# B2 "A Reproducible Home" — the plan-first beat (Claude Code variant).
+# Source: the golden B2 lesson §"Plan before you touch data" + §Exercise.
+# The drama is restraint: the agent wants to start cleaning immediately, but
+# under Plan mode nothing mutates until a written data-audit plan is read and
+# approved. PREDICT frame on what must happen first; the approval gate is the
+# climax. Teaching point: aggregations are lossy and a wrong early join
+# poisons everything downstream — plan before you touch. Step ids are frozen
+# (engine tests). CX twin (b2-plan-audit-cx) reuses this beat structure with
+# dialect frames only (read-only approval mode + explorer subagent).
+schema: tsim/v1
+meta:
+  id: b2-plan-audit-cc
+  title: "Plan Before You Touch"
+  lesson: "B2"
+  tool: cc
+  lang: any
+  variant_of: b2-plan-audit # CX twin: read-only approval mode + explorer subagent
+  est_minutes: 7
+  milestone: B2
+  role: careful-senior-who-plans-before-touching-data
+  prereqs: [a1-quick-win-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/b2
+    - journal_stub: "data-audit plan approved before any write — read-only reconnaissance produced docs/data-audit-plan.md; the panel build waited for sign-off"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, duckdb]
+fs_initial:
+  - { path: CLAUDE.md, note: "TLC schema-drift warnings · timezone America/New_York" }
+  - { path: docs/, note: "the data-audit plan lands here" }
+  - { path: data/raw/, note: "48 parquet files — append-only, never edited" }
+  - { path: data/raw/SHA256SUMS, note: "checksum manifest" }
+  - { path: data/raw/taxi_zone_lookup.csv, note: "the zone lookup — the join everyone gets wrong" }
+  - { path: warehouse.duckdb, note: "empty — nothing computed yet" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept:
+        - { regex: "^claude(\\s+.*)?$" }
+      hints:
+        ["Start the session in Plan mode — nothing may be written until you approve a plan.", "e.g. `claude --permission-mode plan`"]
+      placeholder: "claude --permission-mode plan"
+    frames:
+      - { type: banner, text: "Claude Code — weather-mobility · mode: plan (read-only)", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Plan mode engaged. The agent may read files and run read-only commands, but every mutating action is off the table until you approve a written plan. Loaded CLAUDE.md: TLC schema-drift warnings · timezone America/New_York.",
+        }
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "Plan mode is a switchable agent state in which nothing is written. This is the cheapest moment to catch the wrong join — before any transform runs.",
+          tone: note,
+        }
+
+  - id: ask-clean
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["build", "clean", "join", "panel", "start", "begin"], ["trips", "panel", "data", "zones", "raw"]] } }
+      hints:
+        [
+          "Be the eager researcher: ask the agent to start building the panel right away — join the trips to the zones and get a first result.",
+          "e.g. 'Join the trips to the zone lookup and build the panel — let's get a first number.'",
+        ]
+      placeholder: "Join the trips to the zone lookup and build the panel — let's get a first number"
+    predict:
+      question: "You asked the agent to start cleaning and joining immediately. Under Plan mode, what should happen first — before any data is touched?"
+      options:
+        - {
+            id: a,
+            text: "It joins trips to zones right away and reports a first row count",
+            note: "No — that is exactly the day-one mistake the Pain vignette warns about. A wrong early join (LocationID against a deduplicated lookup) poisons fourteen downstream files. Plan mode will not let a transform run yet.",
+          }
+        - {
+            id: b,
+            text: "It does a read-only audit of the raw data and produces a written plan for your approval — no write happens until you sign off",
+            correct: true,
+            note: "Correct. Plan mode holds every mutating action until you approve a written plan. The agent surveys schemas read-only, names the joins and their risks, and waits at the approval gate — the wrong join is caught at the cost of reading two pages, not fourteen downstream files.",
+          }
+        - {
+            id: c,
+            text: "It asks you to confirm the join key, then runs the join",
+            note: "Closer, but Plan mode is not a per-action prompt — it is a state in which nothing mutates at all until a whole written plan is approved. A single confirmed key still skips the aggregation-loss and null-rate review the plan exists to force.",
+          }
+    frames:
+      - {
+          type: agent_text,
+          text: "We're in Plan mode, so I won't compute or write anything yet — that is the right call here. Before any join runs I'll survey data/raw/ read-only and propose a data-audit plan: a wrong join on LocationID against a deduplicated zone lookup would null hundreds of rows silently and poison everything built on top. Let me look first.",
+          typing: 45,
+        }
+      - {
+          type: tool_call,
+          text: 'Bash(duckdb -c "DESCRIBE SELECT * FROM read_parquet(''data/raw/yellow_2023-01.parquet'')")',
+        }
+      - {
+          type: tool_result,
+          text: "19 columns. VendorID BIGINT · tpep_pickup_datetime TIMESTAMP · PULocationID BIGINT · DOLocationID BIGINT · airport_fee DOUBLE · …  (read-only — nothing written)",
+          delay_ms: 700,
+        }
+      - {
+          type: tool_call,
+          text: 'Bash(duckdb -c "SELECT count(*), count(DISTINCT LocationID) FROM read_csv(''data/raw/taxi_zone_lookup.csv'')")',
+        }
+      - {
+          type: tool_result,
+          text: "265 rows, 265 distinct LocationID — but 4 LocationIDs map to Borough='Unknown' and 'N/A' zones; a naive inner join silently drops trips to those zones.",
+          delay_ms: 700,
+        }
+      - {
+          type: agent_text,
+          text: "Survey done, nothing touched. The PULocationID/DOLocationID → LocationID join is the one most likely to go wrong: an inner join drops the Unknown/N/A zones, and an aggregation to borough level is lossy — once trips are summed by borough, the dropped-zone error is invisible. I'll write the plan and hand it to you before anything executes.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/read-only — nothing written/",
+          text: "DESCRIBE and schema probes only — the reconnaissance physically writes nothing. The survey reveals the join keys and dtypes for a few hundred tokens.",
+          tone: note,
+        }
+      - {
+          anchor: "line:/aggregation to borough level is lossy/",
+          text: "Aggregations are lossy: once you sum trips by borough, a wrong zone join can no longer be seen. The cheapest moment to catch it is now, in the plan.",
+          tone: warn,
+        }
+
+  - id: write-plan
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["plan", "audit", "document", "write up", "propose"]], } }
+      hints:
+        [
+          "Have the agent write the audit plan to docs/ — every join, every aggregation, the checks before anything is computed.",
+          "e.g. 'Write the data-audit plan to docs/data-audit-plan.md.'",
+        ]
+      placeholder: "Write the data-audit plan to docs/data-audit-plan.md"
+    frames:
+      - {
+          type: agent_text,
+          text: "Proposing docs/data-audit-plan.md. In Plan mode this is a proposal — it does not get written until you approve it.",
+          typing: 45,
+        }
+      - {
+          type: file_diff,
+          text: "docs/data-audit-plan.md  (proposed)\n+ ## Joins\n+   trips.PULocationID → zones.LocationID  (LEFT, not INNER — keep Unknown/N/A zones; validate: 0 unmatched rows)\n+   trips.DOLocationID → zones.LocationID  (LEFT; same validation)\n+ ## Aggregations (LOSSY — listed before computed)\n+   trips → borough×hour panel: zone-level join errors become invisible after this; validate join BEFORE aggregating\n+ ## Per-column checks\n+   airport_fee null-rate ≤ 5% (TLC drift); fare_amount ≥ 0; trip_distance range check\n+ ## Timezone\n+   all timestamp joins in America/New_York; DST gap 2024-03-10 02:00 handled in UTC",
+        }
+      - {
+          type: agent_text,
+          text: "That is the whole plan: which joins on which keys, validated how; which aggregations and what each loses; the checks that run before anything is computed. It is a document — the wrong early join is now a two-page read, not fourteen downstream files. Approve it and I'll execute; reject and nothing has been touched.",
+          typing: 45,
+        }
+    callouts:
+      - {
+          anchor: "line:/LEFT, not INNER/",
+          text: "The plan names the fix before the bug: a LEFT join keeps the Unknown/N/A zones an INNER join would silently drop. Caught on paper.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/Aggregations \\(LOSSY/",
+          text: "Every aggregation is listed with what it loses, BEFORE it runs. After you aggregate to borough level, a zone-join error can no longer be seen — order matters.",
+          tone: note,
+        }
+
+  - id: approve-plan
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["approve", "accept", "exit plan", "go ahead", "proceed", "looks good", "sign off"]] } }
+      hints:
+        [
+          "Read the plan as the senior colleague you are standing in for — then approve it deliberately, which exits Plan mode and lets work begin.",
+          "e.g. 'Approved — exit Plan mode and build the panel as planned.'",
+        ]
+      placeholder: "Approved — exit Plan mode and build the panel as planned"
+    frames:
+      - type: approval
+        text: "Approve docs/data-audit-plan.md and exit Plan mode? Mutating actions become available. (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - {
+                  type: agent_text,
+                  text: "Understood — staying in Plan mode, nothing written. The plan is yours to revise; request changes and I'll re-propose. No transform runs until you sign off.",
+                }
+            rejoin: approve-plan
+      - {
+          type: tool_call,
+          text: "Write(docs/data-audit-plan.md)",
+        }
+      - {
+          type: tool_result,
+          text: "docs/data-audit-plan.md written and approved (header: 'Approved before any write'). Plan mode exited; the panel build will follow the LEFT-join + validate-before-aggregate plan exactly.",
+          delay_ms: 700,
+        }
+      - {
+          type: success,
+          text: "Plan approved before any data was touched. The first transform runs only now — and it runs the plan, not an improvisation.",
+        }
+    fs_effects:
+      - { op: create, path: docs/data-audit-plan.md, badge: approved }
+    callouts:
+      - {
+          anchor: "line:/approved \\(header/",
+          text: "The approval gate is the seam: read-only reconnaissance on one side, mutating work on the other, with your deliberate sign-off as the door between them.",
+          tone: win,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["journal", "log", "write up", "document", "record", "note"]] } }
+      hints: ["Close the loop the way a real lab would: record the approval in journal/."]
+      placeholder: "Record the plan approval in journal/b2-plan-audit.md"
+    frames:
+      - { type: tool_call, text: "Write(journal/b2-plan-audit.md)" }
+      - {
+          type: tool_result,
+          text: "Created: riskiest join = PULocationID → zones.LocationID (LEFT, not INNER); aggregation flagged lossy = borough×hour panel; plan approved BEFORE any write; nothing computed until sign-off.",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. The careful senior who plans before touching data is absorbed: not by trusting the agent, but by a mode that physically holds it read-only until the plan is on the page and approved.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/b2-plan-audit.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the senior who plans first is absorbed — permanent vigilance replaced by a read-only mode and an approval gate. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "Planned, then touched — never the other way around. That is B2's whole argument.", markComplete: true }

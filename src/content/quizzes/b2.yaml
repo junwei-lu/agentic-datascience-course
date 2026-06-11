@@ -1,0 +1,112 @@
+# Check Your Bearings — B2 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; >=40% non-plain-MCQ (here 3/4:
+# what_next, predict_output, config_read); every option carries feedback_md;
+# concept_tags drawn from the frozen set {sessions.planning,
+# sessions.checkpoints}; source_anchor -> real B2 heading anchors (built and
+# grepped from dist HTML: the "Sessions, checkpoints, undo" heading slugs to
+# #sessions-checkpoints-undo — the comma is dropped, not hyphenated).
+id: b2
+lesson: "B2"
+pass_threshold: 0.8
+questions:
+  # -- shared #1: plan-first as discipline — why read-only reconnaissance first (what_next) --
+  - id: b2-q1
+    type: what_next
+    tool: both
+    difficulty: core
+    concept_tags: [sessions.planning]
+    stem_md: "You point the agent at 48 raw parquet files and a zone lookup and say *build the panel*. The session is read-only and nothing has been computed yet. What does a well-behaved agent do next?"
+    transcript_md: |
+      ```text
+      ❯ Join the trips to the zone lookup and build the panel
+      [mode] read-only — no writes permitted
+      [fs]   data/raw/  (48 parquet) · data/raw/taxi_zone_lookup.csv · warehouse.duckdb (empty)
+      ```
+    options:
+      - id: a
+        text_md: "Survey the schemas read-only, then propose a written data-audit plan — every join, every aggregation, the checks — and wait for approval before any transform runs"
+        feedback_md: "Correct. The cheapest moment to catch a wrong join is before it executes. A read-only reconnaissance ending in an approved plan turns a fourteen-file disaster into a two-page read."
+      - id: b
+        text_md: "Run the join immediately and report a first row count, so you get a result fast"
+        feedback_md: "This is the day-one mistake the lesson is built around: a wrong early join on LocationID against a deduplicated lookup poisons everything downstream, and nothing crashes to warn you. Speed here is borrowed against a correction later."
+      - id: c
+        text_md: "Aggregate the trips to borough level first to make the data smaller, then join"
+        feedback_md: "Aggregations are lossy: once you sum to borough level, a wrong zone-level join can no longer be seen. The join must be validated *before* the aggregation that would hide its errors."
+    answer: [a]
+    explanation_md: "Plan-first means read-only reconnaissance producing a written audit plan you approve before anything is computed — because aggregations are lossy and a wrong early join poisons everything downstream."
+    source_anchor: "/units/b/b2/#plan-before-you-touch-data"
+
+  # -- shared #2: order matters — validate the join before the lossy aggregation (predict_output) --
+  - id: b2-q2
+    type: predict_output
+    tool: both
+    difficulty: core
+    concept_tags: [sessions.planning]
+    stem_md: "An audit plan lists a trips→zones join and a borough-level aggregation. The agent runs them in the wrong order, as below. What is the result?"
+    code_md: |
+      ```text
+      1. aggregate trips → borough×hour panel   (sum trip counts)
+      2. join panel.borough → zones … (validate join: 0 unmatched)
+      ```
+    options:
+      - id: a
+        text_md: "The aggregation hides the join error — once trips are summed by borough, an unmatched-zone bug is no longer visible, so the validation passes on already-corrupted totals"
+        feedback_md: "Correct. Aggregating first destroys the zone-level detail the join check needs. The plan exists to force the order: validate the join *before* the aggregation that would mask its failures."
+      - id: b
+        text_md: "No difference — joins and aggregations commute, so either order gives the same panel"
+        feedback_md: "They do not commute when the aggregation is lossy. Summing to borough level discards the per-zone rows where an unmatched join would show up, so doing it first launders the error into the totals."
+      - id: c
+        text_md: "The aggregation fails because the borough column does not exist until after the join"
+        feedback_md: "Borough can be derived or the trips already carry a zone id, so step 1 runs fine — that is the trap. It produces a clean-looking panel built on an unvalidated join."
+    answer: [a]
+    explanation_md: "Order is part of the plan, not an afterthought: a lossy aggregation run before its join validation hides exactly the error the validation was meant to catch."
+    source_anchor: "/units/b/b2/#plan-before-you-touch-data"
+
+  # -- CC dialect: checkpoints + /rewind as cheap undo (config_read) --
+  - id: b2-q3
+    type: config_read
+    tool: cc
+    difficulty: core
+    concept_tags: [sessions.checkpoints]
+    stem_md: "The zone join went sideways three actions ago — wrong key, mangled output. Reading the checkpoint timeline below, what does `/rewind` to the marked checkpoint restore?"
+    code_md: |
+      ```text
+      ● cp-12  before: ingest trips_raw        ← /rewind target
+        cp-13  edit src/transforms/join.py
+        cp-14  run build_panel.py  (bad join)
+        cp-15  edit results/panel.parquet
+      ```
+    options:
+      - id: a
+        text_md: "Both the working tree *and* the conversation roll back to cp-12 — the file edits since then are undone and the session resumes from before the damage"
+        feedback_md: "Correct. Checkpoints capture the working tree and the conversation together; `/rewind` rolls both back to the chosen point, so you retry from before the bad join at the cost of a keystroke."
+      - id: b
+        text_md: "Only the conversation context resets; the files written after cp-12 stay on disk"
+        feedback_md: "That would leave the mangled `results/panel.parquet` and the bad `join.py` edit in place — a half-undo. Checkpoints restore the working tree too, which is what makes the rewind a real undo."
+      - id: c
+        text_md: "Nothing on disk changes; `/rewind` only re-prints the earlier messages for reference"
+        feedback_md: "`/rewind` is not a scrollback — it is a working-tree time machine. It actually reverts the files, which is why the lesson tells you to treat it as a normal movement, not an emergency brake."
+    answer: [a]
+    explanation_md: "Claude Code checkpoints land every agent action on a timeline; `/rewind` rolls the working tree and the conversation back together, so cheap experiments get cheap undo."
+    source_anchor: "/units/b/b2/#sessions-checkpoints-undo"
+
+  # -- CX dialect: conversation forking + git as the only file-state undo (mcq) --
+  - id: b2-q4
+    type: mcq
+    tool: cx
+    difficulty: core
+    concept_tags: [sessions.checkpoints]
+    stem_md: "Codex has no working-tree checkpoint timeline. You want to try two competing join strategies *and* be able to undo file changes if one corrupts the panel. What carries each half of that need?"
+    options:
+      - id: a
+        text_md: "Conversation forking branches the two strategies; git commits carry the file-state rollback, since there is no working-tree time machine"
+        feedback_md: "Correct. Forking lets the two join attempts diverge from a shared point without contaminating each other, but file-state undo belongs to git — so the commit cadence carries more of the load here than under Claude Code."
+      - id: b
+        text_md: "Conversation forking handles both — forking a conversation also reverts the files written in the abandoned branch"
+        feedback_md: "Forking branches the *conversation*, not the working tree. Files written before the fork stay on disk; only git can roll them back. Conflating the two is exactly the asymmetry the lesson names."
+      - id: c
+        text_md: "`codex exec resume` reverts the working tree to the last clean state"
+        feedback_md: "`exec resume` continues a headless run across a laptop lid — it resumes, it does not roll back. There is no working-tree time machine on this side; git is the file-state undo."
+    answer: [a]
+    explanation_md: "On Codex, conversation forking gives you parallel attempts but no file-state time machine — git is the rollback that survives a power cut, so commit at every working state."
+    source_anchor: "/units/b/b2/#sessions-checkpoints-undo"

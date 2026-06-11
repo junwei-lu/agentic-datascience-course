@@ -30,7 +30,22 @@
  *     diagram SVG exists, every step's `active` id matches a data-node/
  *     data-edge in it, inline code highlights stay in bounds, code `ref`s
  *     exist, and the film id equals its filename stem — a dangling id
- *     fails CI, not the learner.
+ *     fails CI, not the learner;
+ * 12. every quiz `source_anchor` (`/units/<u>/<lesson>/#<frag>`) resolves
+ *     against the target lesson's real anchor ids — the github-slugger ids
+ *     of its headings (same slugger Astro mints heading ids with) plus the
+ *     fixed component section ids (#pain … #parity-note). A dead fragment
+ *     (#13/#47, the escaped em-dash bug class) fails CI naming the quiz,
+ *     the question id, and the anchor;
+ * 13. the dialect lint (rule 7) also scans diff side-a/side-b lines and
+ *     tool-tagged scenario frames for cross-dialect leakage — a cc asset
+ *     naming AGENTS.md / config.toml, a cx asset naming CLAUDE.md /
+ *     settings.json (neutral `tool: both` diffs / untagged frames exempt);
+ * 14. <IncidentReport> appears only in the reserved planted-bug lessons
+ *     (C2 hook, D4 referee) — any other lesson using it fails CI (#34).
+ *
+ * (Rule 7's CC skill-invocation match exempts built-in/shared slash commands
+ * — see scripts/checks.ts BUILTIN_SLASH_COMMANDS, #47.)
  *
  * Output: `file:line  message` per violation; exit 1 on any.
  * Run via `pnpm validate:content` (tsx); wired into ci.yml and deploy.yml.
@@ -51,15 +66,21 @@ import { parse as parseYaml } from 'yaml';
 import {
   calloutAnchorErrors,
   checkSectionOrder,
+  COMPONENT_ANCHOR_IDS,
   diagramIds,
   dialectViolations,
   filmStepErrors,
   hintLadderWarnings,
+  incidentReportErrors,
+  lessonHeadingSlugs,
+  quizAnchorErrors,
   type DialectPair,
   type FilmStepRef,
+  type QuizAnchorRef,
   type ScenarioStepRef,
   type SectionRef,
 } from './checks';
+import { toString as mdastToString } from 'mdast-util-to-string';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const content = join(root, 'src', 'content');
@@ -157,6 +178,75 @@ for (const file of yamlFiles(join(content, 'milestones'))) {
   if (typeof data.code === 'string') milestoneCodes.add(data.code);
 }
 
+/* ── lesson MDX parse + heading-anchor index (for quiz source_anchors) ── */
+
+const parser = remark().use(remarkFrontmatter).use(remarkMdx);
+
+const lessonFiles = walk(join(content, 'lessons')).filter((f) => f.endsWith('.mdx'));
+if (lessonFiles.length === 0) {
+  console.error('validate-content: no lesson MDX files found under src/content/lessons/.');
+  process.exit(1);
+}
+
+/** Parse trees memoised so the per-lesson loop below reuses this pass. */
+const lessonTrees = new Map<string, Root | null>();
+/** lesson code (lowercase, e.g. "a1") → resolvable anchor ids on its page. */
+const lessonAnchorIndex = new Map<string, Set<string>>();
+
+for (const file of lessonFiles) {
+  let tree: Root | null = null;
+  try {
+    tree = parser.parse(readFileSync(file, 'utf8'));
+  } catch {
+    /* parse error is reported (with line) in the per-lesson loop below */
+  }
+  lessonTrees.set(file, tree);
+  if (!tree) continue;
+
+  // Lesson code from frontmatter `lesson` (matches the /units/<u>/<lesson>/
+  // route, which lowercases the code).
+  const fmNode = tree.children.find((c): c is RootContent & { value: string } => c.type === 'yaml');
+  const code =
+    typeof (fmNode ? (parseYaml(fmNode.value) as { lesson?: unknown })?.lesson : undefined) ===
+    'string'
+      ? String((parseYaml(fmNode!.value) as { lesson?: string }).lesson).toLowerCase()
+      : undefined;
+  if (!code) continue;
+
+  // Heading text in document order → github-slugger ids (Astro's anchors).
+  const headingTexts: string[] = [];
+  visit(tree, 'heading', (node) => {
+    headingTexts.push(mdastToString(node));
+  });
+  const ids = new Set<string>(lessonHeadingSlugs(headingTexts));
+  for (const id of COMPONENT_ANCHOR_IDS) ids.add(id);
+  lessonAnchorIndex.set(code, ids);
+}
+
+/* ── quiz source_anchor resolution (#13/#47) ─────────────────────────── */
+
+const quizAnchorRefs: QuizAnchorRef[] = [];
+const quizAnchorLine = new Map<string, number>(); // `${quiz} ${qid}` → line
+for (const file of yamlFiles(join(content, 'quizzes'))) {
+  const quiz = stem(file);
+  const src = readFileSync(file, 'utf8');
+  const data = readYaml(file);
+  const questions = Array.isArray(data.questions) ? data.questions : [];
+  for (const q of questions as { id?: unknown; source_anchor?: unknown }[]) {
+    if (typeof q.source_anchor !== 'string') continue;
+    const questionId = typeof q.id === 'string' ? q.id : '(unknown)';
+    quizAnchorRefs.push({ quiz, questionId, sourceAnchor: q.source_anchor });
+    quizAnchorLine.set(`${quiz} ${questionId}`, lineOf(src, q.source_anchor));
+  }
+}
+const quizAnchorCount = quizAnchorRefs.length;
+for (const res of quizAnchorErrors(quizAnchorRefs, (lesson) => lessonAnchorIndex.get(lesson))) {
+  const qid = /question "([^"]*)"/.exec(res.message)?.[1] ?? '';
+  const quiz = /quiz "([^"]*)"/.exec(res.message)?.[1] ?? '';
+  const rel = join('src', 'content', 'quizzes', `${quiz}.yaml`);
+  errors.push(`${rel}:${quizAnchorLine.get(`${quiz} ${qid}`) ?? 1}  ${res.message}`);
+}
+
 /* ── films (rule 11): every film resolves against its diagram ────────── */
 
 let filmCount = 0;
@@ -244,6 +334,88 @@ if (existsSync(figureManifestPath)) {
   }
 }
 
+/* ── dialect lint over diff / scenario YAML (cross-dialect leakage) ──── */
+/*
+ * The MDX ToolTab lint (rule 7) catches leakage in prose, but the same
+ * dialect contract binds the *interactive* assets: a diff side or a scenario
+ * frame tagged cc must not name AGENTS.md / config.toml, and a cx one must
+ * not name CLAUDE.md / settings.json. We reuse the same pair table, scoped to
+ * the asset's declared tool; neutral assets (a diff with tool: both, or any
+ * untagged frame) are exempt — only an explicit cc/cx tag is enforced.
+ */
+
+interface TextChunk {
+  text: string;
+  line: number;
+}
+
+const flagDialect = (chunks: TextChunk[], tool: 'cc' | 'cx', rel: string, where: string) => {
+  for (const chunk of chunks) {
+    if (!chunk.text) continue;
+    for (const v of dialectViolations(chunk.text, tool, pairs)) {
+      errors.push(
+        `${rel}:${chunk.line}  dialect violation: ${v.belongsTo.toUpperCase()} term "${v.term}" ` +
+          `(${v.concept}) in ${where} tagged tool="${tool}" — ` +
+          `see syllabus/02-parallel-coverage-policy.md`,
+      );
+    }
+  }
+};
+
+// Diffs: each side's lines carry the diff's single tool tag (skip `both`).
+let diffScanCount = 0;
+for (const file of yamlFiles(join(content, 'diffs'))) {
+  const rel = relative(root, file);
+  const src = readFileSync(file, 'utf8');
+  const data = readYaml(file);
+  const tool = data.tool;
+  if (tool !== 'cc' && tool !== 'cx') continue; // `both` / neutral is exempt
+  diffScanCount += 1;
+  for (const sideKey of ['a', 'b'] as const) {
+    const side = data[sideKey] as { lines?: { text?: unknown }[] } | undefined;
+    for (const ln of side?.lines ?? []) {
+      if (typeof ln.text !== 'string') continue;
+      flagDialect([{ text: ln.text, line: lineOf(src, ln.text) }], tool, rel, `diff side "${sideKey}"`);
+    }
+  }
+}
+
+// Scenarios: every frame inherits the file's meta.tool (cc/cx). Walk steps'
+// main frames, predict frames, and approval-branch detour frames.
+let scenarioScanCount = 0;
+for (const file of yamlFiles(join(content, 'scenarios'))) {
+  if (file.includes(`${join('scenarios', 'registry')}/`)) continue;
+  const rel = relative(root, file);
+  const src = readFileSync(file, 'utf8');
+  const data = readYaml(file);
+  const tool = (data.meta as { tool?: unknown } | undefined)?.tool;
+  if (tool !== 'cc' && tool !== 'cx') continue; // untagged is exempt
+  scenarioScanCount += 1;
+
+  const chunks: TextChunk[] = [];
+  const pushFrame = (f: { text?: unknown; text_r?: unknown }) => {
+    for (const t of [f.text, f.text_r]) {
+      if (typeof t === 'string') chunks.push({ text: t, line: lineOf(src, t) });
+    }
+  };
+  const walkFrames = (frames: unknown): void => {
+    if (!Array.isArray(frames)) return;
+    for (const f of frames as Record<string, unknown>[]) {
+      pushFrame(f);
+      const branch = f.branch as Record<string, { frames?: unknown }> | undefined;
+      if (branch) for (const arm of Object.values(branch)) walkFrames(arm?.frames);
+    }
+  };
+  for (const step of (Array.isArray(data.steps) ? data.steps : []) as Record<string, unknown>[]) {
+    walkFrames(step.frames);
+    const predict = step.predict as { options?: { text?: unknown }[] } | undefined;
+    for (const o of predict?.options ?? []) {
+      if (typeof o.text === 'string') chunks.push({ text: o.text, line: lineOf(src, o.text) });
+    }
+  }
+  flagDialect(chunks, tool, rel, 'scenario frame');
+}
+
 /* ── per-lesson checks ───────────────────────────────────────────────── */
 
 interface Frontmatter {
@@ -254,23 +426,13 @@ interface Frontmatter {
   quizId?: string | null;
 }
 
-const parser = remark().use(remarkFrontmatter).use(remarkMdx);
-
-const lessonFiles = walk(join(content, 'lessons')).filter((f) => f.endsWith('.mdx'));
-if (lessonFiles.length === 0) {
-  console.error('validate-content: no lesson MDX files found under src/content/lessons/.');
-  process.exit(1);
-}
-
 for (const file of lessonFiles) {
   const rel = relative(root, file);
   const fail = (line: number | string, msg: string) => errors.push(`${rel}:${line}  ${msg}`);
 
-  let tree: Root;
-  try {
-    tree = parser.parse(readFileSync(file, 'utf8'));
-  } catch (e) {
-    fail(1, `MDX parse error: ${(e as Error).message}`);
+  const tree = lessonTrees.get(file) ?? null;
+  if (!tree) {
+    fail(1, 'MDX parse error: could not parse lesson body');
     continue;
   }
 
@@ -287,15 +449,21 @@ for (const file of lessonFiles) {
     fail(line, msg.join(': '));
   }
 
-  // Element scans (rules 2, 5, 6, 7).
+  // Element scans (rules 2, 5, 6, 7, 12).
   let researchPitfalls = 0;
   let nearestEquivalents = 0;
   let rLangBlocks = 0;
+  let incidentReports = 0;
+  let firstIncidentReportLine = 1;
   visit(tree, ['mdxJsxFlowElement', 'mdxJsxTextElement'], (node) => {
     const el = node as JsxElement;
     switch (el.name) {
       case 'Pitfall':
         if (attrValue(el, 'research') === true) researchPitfalls += 1;
+        break;
+      case 'IncidentReport':
+        if (incidentReports === 0) firstIncidentReportLine = el.position?.start.line ?? 1;
+        incidentReports += 1;
         break;
       case 'NearestEquivalent':
         nearestEquivalents += 1;
@@ -374,6 +542,13 @@ for (const file of lessonFiles) {
   if (fm.rCoverage === 'full' && rLangBlocks === 0) {
     fail(1, 'rCoverage "full" but the body contains no <Lang lang="r"> block');
   }
+
+  // (12) IncidentReport allowlist (#34): reserved for the planted-bug beats.
+  if (fm.lesson) {
+    for (const msg of incidentReportErrors(fm.lesson, incidentReports)) {
+      fail(firstIncidentReportLine, msg);
+    }
+  }
 }
 
 /* ── report ──────────────────────────────────────────────────────────── */
@@ -395,9 +570,11 @@ if (errors.length > 0) {
 
 console.log(
   `validate-content: OK — ${lessonFiles.length} lesson(s); ` +
-    `${scenarioIds.size} scenario(s) (${calloutAnchorCount} callout anchor(s) resolved), ` +
+    `${scenarioIds.size} scenario(s) (${calloutAnchorCount} callout anchor(s) resolved, ` +
+    `${scenarioScanCount} dialect-scanned), ` +
     `${filmCount} film(s) (${filmActiveIdCount} active id(s) resolved), ` +
-    `${quizIds.size} quiz bank(s), ` +
+    `${quizIds.size} quiz bank(s) (${quizAnchorCount} source_anchor(s) resolved), ` +
+    `${diffScanCount} diff(s) dialect-scanned, ` +
     `${rosterLessons.size} roster row(s), ${milestoneCodes.size} milestone(s), ` +
     `${figureIds.size} figure(s) indexed.`,
 );

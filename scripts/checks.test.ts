@@ -6,12 +6,17 @@ import { describe, expect, it } from 'vitest';
 import {
   calloutAnchorErrors,
   checkSectionOrder,
+  COMPONENT_ANCHOR_IDS,
   diagramIds,
   dialectViolations,
   filmStepErrors,
   hintLadderWarnings,
+  incidentReportErrors,
+  lessonHeadingSlugs,
+  quizAnchorErrors,
   type DialectPair,
   type FilmStepRef,
+  type QuizAnchorRef,
   type ScenarioStepRef,
   type SectionRef,
 } from './checks';
@@ -108,6 +113,153 @@ describe('dialectViolations (02-policy dialect table)', () => {
     // infix $ accessors (R) and uppercase shell vars are not $skill calls
     expect(dialectViolations('cols$column_type in R', 'cc', pairs)).toEqual([]);
     expect(dialectViolations('echo $HOME', 'cc', pairs)).toEqual([]);
+  });
+
+  // #47: built-in / shared slash commands are exempt from the skill rule.
+  it('exempts built-in slash commands in a cx tab (#47 carve-out)', () => {
+    for (const cmd of ['/approvals', '/model', '/compact', '/new', '/clear', '/skills', '/status']) {
+      expect(dialectViolations(`run ${cmd} now`, 'cx', pairs)).toEqual([]);
+    }
+    // delimiter-prefixed forms (parenthesised, quoted) are normalised too
+    expect(dialectViolations('(/new would have reset)', 'cx', pairs)).toEqual([]);
+    expect(dialectViolations('the daily set: /help /model /approvals /new', 'cx', pairs)).toEqual([]);
+  });
+
+  it('still flags a genuinely-custom /name in a cx tab', () => {
+    expect(dialectViolations('invoke /clean-trips first', 'cx', pairs)).toMatchObject([
+      { concept: 'skill invocation', term: '/clean-trips', belongsTo: 'cc' },
+    ]);
+    // a built-in next to a custom skill: only the custom one flags
+    expect(dialectViolations('run /model then /paper-summary', 'cx', pairs)).toMatchObject([
+      { term: '/paper-summary' },
+    ]);
+  });
+});
+
+describe('dialect lint over diff/scenario YAML text (rule 3)', () => {
+  const pairs = (
+    JSON.parse(
+      readFileSync(fileURLToPath(new URL('./dialect-pairs.json', import.meta.url)), 'utf8'),
+    ) as { pairs: DialectPair[] }
+  ).pairs;
+
+  it('flags a cx-tagged frame naming CLAUDE.md / settings.json', () => {
+    expect(dialectViolations('Loaded CLAUDE.md: TLC schema-drift warnings', 'cx', pairs)).toMatchObject([
+      { belongsTo: 'cc', term: 'CLAUDE.md' },
+    ]);
+    expect(dialectViolations('Adding a hook to .claude/settings.json.', 'cx', pairs)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ belongsTo: 'cc' })]),
+    );
+  });
+
+  it('flags a cc-tagged frame naming AGENTS.md / config.toml', () => {
+    expect(dialectViolations('Loaded AGENTS.md: warnings', 'cc', pairs)).toMatchObject([
+      { belongsTo: 'cx', term: 'AGENTS.md' },
+    ]);
+    expect(dialectViolations('edit the [hooks] table of config.toml', 'cc', pairs)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ belongsTo: 'cx' })]),
+    );
+  });
+
+  it('leaves a correctly-tagged frame alone (the shipped golden scenarios)', () => {
+    expect(dialectViolations('Loaded AGENTS.md · config.toml · $name', 'cx', pairs)).toEqual([]);
+    expect(dialectViolations('Loaded CLAUDE.md · .claude/settings.json · /model', 'cc', pairs)).toEqual([]);
+  });
+});
+
+describe('lessonHeadingSlugs (github-slugger parity with Astro anchors)', () => {
+  it('drops commas and keeps the em-dash as a double hyphen', () => {
+    expect(
+      lessonHeadingSlugs([
+        'The MCP model, and the honest sidebar',
+        'Sources without an API — the in-app browser',
+      ]),
+    ).toEqual([
+      'the-mcp-model-and-the-honest-sidebar',
+      'sources-without-an-api--the-in-app-browser', // the escaped-bug shape
+    ]);
+  });
+
+  it('dedups repeated headings with a -1 suffix (slugger statefulness)', () => {
+    expect(lessonHeadingSlugs(['Registering a server', 'Registering a server'])).toEqual([
+      'registering-a-server',
+      'registering-a-server-1',
+    ]);
+  });
+
+  it('slugs inline-code / punctuation headings the way rehype does', () => {
+    expect(lessonHeadingSlugs(['/clean-trips — a procedure with rationales'])).toEqual([
+      'clean-trips--a-procedure-with-rationales',
+    ]);
+  });
+});
+
+describe('quizAnchorErrors (#13/#47: source_anchor must resolve)', () => {
+  const ids = (...h: string[]) => {
+    const set = new Set([...lessonHeadingSlugs(h), ...COMPONENT_ANCHOR_IDS]);
+    return set;
+  };
+  const c3 = ids('The MCP model, and the honest sidebar', 'Sources without an API — the in-app browser');
+  const resolve = (lesson: string) => (lesson === 'c3' ? c3 : undefined);
+
+  const ref = (sourceAnchor: string): QuizAnchorRef => ({
+    quiz: 'c3',
+    questionId: 'c3-q1',
+    sourceAnchor,
+  });
+
+  it('accepts an anchor matching a real heading slug', () => {
+    expect(
+      quizAnchorErrors([ref('/units/c/c3/#the-mcp-model-and-the-honest-sidebar')], resolve),
+    ).toEqual([]);
+  });
+
+  it('accepts an anchor matching a component-emitted id (#why-when)', () => {
+    expect(quizAnchorErrors([ref('/units/c/c3/#why-when')], resolve)).toEqual([]);
+  });
+
+  it('fails the em-dash dead anchor naming quiz, question, and anchor', () => {
+    // single hyphen where the slug yields a double hyphen — the escaped bug
+    const errs = quizAnchorErrors(
+      [ref('/units/c/c3/#sources-without-an-api-the-in-app-browser')],
+      resolve,
+    );
+    expect(errs).toHaveLength(1);
+    expect(errs[0].message).toMatch(/quiz "c3" question "c3-q1"/);
+    expect(errs[0].message).toMatch(/#sources-without-an-api-the-in-app-browser/);
+    expect(errs[0].message).toMatch(/resolves to no heading id/);
+  });
+
+  it('fails when the target lesson has no MDX', () => {
+    const errs = quizAnchorErrors([ref('/units/z/z9/#anything')], (l) => (l === 'z9' ? undefined : c3));
+    expect(errs).toHaveLength(1);
+    expect(errs[0].message).toMatch(/has no MDX file/);
+  });
+
+  it('fails a malformed source_anchor', () => {
+    const errs = quizAnchorErrors([ref('c3#the-mcp-model')], resolve);
+    expect(errs).toHaveLength(1);
+    expect(errs[0].message).toMatch(/is malformed/);
+  });
+});
+
+describe('incidentReportErrors (#34: reserved for C2 / D4)', () => {
+  it('allows IncidentReport in c2 and the not-yet-built d4', () => {
+    expect(incidentReportErrors('C2', 1)).toEqual([]);
+    expect(incidentReportErrors('D4', 2)).toEqual([]);
+    expect(incidentReportErrors('d4', 1)).toEqual([]); // case-insensitive
+  });
+
+  it('rejects IncidentReport in any other lesson', () => {
+    const errs = incidentReportErrors('C3', 1);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/reserved for the planted-bug beats \(C2, D4\)/);
+    expect(errs[0]).toMatch(/lesson "C3" must not use it/);
+  });
+
+  it('is a no-op when the lesson does not use IncidentReport', () => {
+    expect(incidentReportErrors('A1', 0)).toEqual([]);
+    expect(incidentReportErrors('C2', 0)).toEqual([]);
   });
 });
 

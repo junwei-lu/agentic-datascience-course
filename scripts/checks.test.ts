@@ -14,6 +14,7 @@ import {
   incidentReportErrors,
   lessonHeadingSlugs,
   quizAnchorErrors,
+  quizPresenceErrors,
   type DialectPair,
   type FilmStepRef,
   type QuizAnchorRef,
@@ -260,6 +261,28 @@ describe('incidentReportErrors (#34: reserved for C2 / D4)', () => {
   it('is a no-op when the lesson does not use IncidentReport', () => {
     expect(incidentReportErrors('A1', 0)).toEqual([]);
     expect(incidentReportErrors('C2', 0)).toEqual([]);
+  });
+});
+
+describe('quizPresenceErrors (the D3 escape: quizId without a <Quiz> tag)', () => {
+  it('passes when quizId and a <Quiz> tag agree', () => {
+    expect(quizPresenceErrors('C2', 'c2', 1)).toEqual([]);
+  });
+
+  it('passes when there is no quizId and no <Quiz>', () => {
+    expect(quizPresenceErrors('B2', null, 0)).toEqual([]);
+  });
+
+  it('rejects a quizId with no <Quiz> tag (the D3 bug)', () => {
+    const errs = quizPresenceErrors('D3', 'd3', 0);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/declares quizId "d3" but its body has no <Quiz> tag/);
+  });
+
+  it('rejects a <Quiz> with no quizId', () => {
+    const errs = quizPresenceErrors('D3', null, 1);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]).toMatch(/renders a <Quiz> but declares no quizId/);
   });
 });
 

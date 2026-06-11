@@ -117,6 +117,21 @@ const stampText = caught === 'hook' ? 'Caught by the hook' : 'Caught by the refe
     padding-bottom: 10px;
     border-bottom: 1px solid var(--ink-hairline);
   }
+  /* Narrow phones: the long uppercase letter-spaced stamp (e.g. "CAUGHT BY
+     THE REFEREE") can't fit one line — let the header wrap and the stamp
+     tighten + break rather than push the page past 360px. */
+  @media (max-width: 480px) {
+    .incident-head {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .incident-stamp {
+      letter-spacing: 0.08em;
+      font-size: 12.5px;
+      white-space: normal;
+      max-width: 100%;
+    }
+  }
   .incident-id {
     display: flex;
     flex-direction: column;

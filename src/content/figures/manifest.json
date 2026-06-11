@@ -169,6 +169,51 @@
       },
       "sidecar": "d-weather-scatter.json",
       "query_summary": "city_hourly; stats; within_hour_wet_dry_ratio"
+    },
+    {
+      "id": "d4-spec-curve",
+      "title": "The specification curve, and the spec that lies",
+      "caption": "Thirteen specifications of the precipitation elasticity (outcome \u00d7 fixed-effects \u00d7 functional form \u00d7 sample filter \u00d7 weather variable), sorted by coefficient: legitimate specs span \u03b2 = +0.004 to +0.036 log-points. The flagged spec s13 conditions on same-hour citywide demand \u2014 an endogenous, post-treatment control \u2014 and collapses the effect to +0.004 on a deceptively tight CI. Illustrative run on the course's data slice.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "Illustrative run on the course's 2024-02/03/06 slice: outcome is log(pickups) over nonzero zone-hours so all thirteen coefficients are comparable (log-points); whiskers are 95% classical CIs after FE absorption (iterative within-demeaning, dof-corrected for the absorbed dummies). ENDOGENOUS-CONTROL NOTE: spec s13 adds same-hour citywide demand (log_city) as a regressor. Weather moves demand THROUGH aggregate volume, so conditioning on it is a post-treatment / endogenous control: the precipitation coefficient falls from +0.009 (s02, identical FE) to +0.004, and the control absorbs the variance so the CI looks reassuringly tight. This is D4's planted bug \u2014 the finding the isolated referee files in Incident Report #2.",
+      "files": {
+        "svg_720": "d4-spec-curve-720.svg",
+        "svg_1000": "d4-spec-curve-1000.svg",
+        "png": "d4-spec-curve.png"
+      },
+      "sidecar": "d4-spec-curve.json",
+      "query_summary": "analysis_panel; spec_curve; endogenous_spec_s13"
+    },
+    {
+      "id": "d3-event-study",
+      "title": "Storm onset, hour by hour",
+      "caption": "Event-study of citywide log demand around 7 heavy-rain onsets, \u22126 to +12 hours (k = \u22121 the reference). Pre-onset coefficients sit on zero \u2014 no pre-trend, the identification check the adviser/referee demands \u2014 before a modest dip through the storm hours. Illustrative run on the course's data slice.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "Illustrative run on the course's data slice. Onset = precipitation \u2265 1 mm/h after three dry hours (<0.2 mm), with a full \u22126..+12 window inside the sample: 7 events. Event-time dummies on stacked windows, absorbing event and hour-of-day fixed effects; k = \u22121 is the omitted reference. CIs are wide \u2014 honest at seven events; the point of the figure is the FLAT pre-trend, not the precision of the post estimates.",
+      "files": {
+        "svg_720": "d3-event-study-720.svg",
+        "svg_1000": "d3-event-study-1000.svg",
+        "png": "d3-event-study.png"
+      },
+      "sidecar": "d3-event-study.json",
+      "query_summary": "citywide_hourly; event_window; onsets"
+    },
+    {
+      "id": "d1-eda-fleet",
+      "title": "The EDA fleet: one borough per RA",
+      "caption": "Five boroughs' hourly demand against precipitation, rendered on identical axes \u2014 the parallel-RA EDA output. Manhattan's raw correlation is +0.10; Queens's raw +0.00 flips to -0.11 once hour-of-day is partialled out \u2014 the timing confound the isolated adviser catches. Real query results.",
+      "script": "src/figures.py",
+      "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+      "honesty_notes": "Real correlations from panel_zone_hour (clean trips, zero cells kept). r is the raw Pearson correlation of hourly borough demand with precipitation; r|hod is the within-hour-of-day correlation (hour-of-day means removed from both series). Staten Island averages under one pickup per hour \u2014 yellow cabs barely serve it, so its panel is near-empty by construction, not by filtering.",
+      "files": {
+        "svg_720": "d1-eda-fleet-720.svg",
+        "svg_1000": "d1-eda-fleet-1000.svg",
+        "png": "d1-eda-fleet.png"
+      },
+      "sidecar": "d1-eda-fleet.json",
+      "query_summary": "borough_hourly; correlations"
     }
   ]
 }

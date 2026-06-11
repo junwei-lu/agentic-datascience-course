@@ -1,0 +1,170 @@
+{
+  "id": "d3-event-study",
+  "title": "Storm onset, hour by hour",
+  "caption": "Event-study of citywide log demand around 7 heavy-rain onsets, \u22126 to +12 hours (k = \u22121 the reference). Pre-onset coefficients sit on zero \u2014 no pre-trend, the identification check the adviser/referee demands \u2014 before a modest dip through the storm hours. Illustrative run on the course's data slice.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "citywide_hourly",
+      "sql": "SELECT ts_local, sum(pickups) AS p, any_value(precipitation) AS pr FROM panel_zone_hour GROUP BY 1 ORDER BY 1",
+      "rows": 2159
+    },
+    {
+      "label": "event_window",
+      "result": [
+        {
+          "k": -6,
+          "beta": -0.17350815614620874,
+          "se": 0.31361100050630863,
+          "ci_lo": -0.7881744222941464,
+          "ci_hi": 0.4411581100017289
+        },
+        {
+          "k": -5,
+          "beta": 0.012189831764757679,
+          "se": 0.29459912860896903,
+          "ci_lo": -0.5652138501857051,
+          "ci_hi": 0.5895935137152204
+        },
+        {
+          "k": -4,
+          "beta": -0.0031778212602916875,
+          "se": 0.3344753344153209,
+          "ci_lo": -0.658737430431311,
+          "ci_hi": 0.6523817879107278
+        },
+        {
+          "k": -3,
+          "beta": -0.0142978423940417,
+          "se": 0.30434849649671625,
+          "ci_lo": -0.6108099342765204,
+          "ci_hi": 0.5822142494884369
+        },
+        {
+          "k": -2,
+          "beta": -0.02070936291559804,
+          "se": 0.33399884405296026,
+          "ci_lo": -0.6753350681374102,
+          "ci_hi": 0.6339163423062142
+        },
+        {
+          "k": -1,
+          "beta": 0.0,
+          "se": 0.0,
+          "ci_lo": 0.0,
+          "ci_hi": 0.0
+        },
+        {
+          "k": 0,
+          "beta": -0.07054734845828046,
+          "se": 0.3304270891606742,
+          "ci_lo": -0.7181725427296072,
+          "ci_hi": 0.5770778458130462
+        },
+        {
+          "k": 1,
+          "beta": -0.06839815396051074,
+          "se": 0.30020128596822004,
+          "ci_lo": -0.6567818625708315,
+          "ci_hi": 0.51998555464981
+        },
+        {
+          "k": 2,
+          "beta": -0.02438076546871358,
+          "se": 0.32160456829735756,
+          "ci_lo": -0.6547141365950865,
+          "ci_hi": 0.6059526056576593
+        },
+        {
+          "k": 3,
+          "beta": -0.05590762787293213,
+          "se": 0.29478676144083554,
+          "ci_lo": -0.6336790634161705,
+          "ci_hi": 0.5218638076703063
+        },
+        {
+          "k": 4,
+          "beta": -0.03429909627350002,
+          "se": 0.30870890665791917,
+          "ci_lo": -0.639357435029759,
+          "ci_hi": 0.5707592424827589
+        },
+        {
+          "k": 5,
+          "beta": -0.11412387398286364,
+          "se": 0.31311602977945824,
+          "ci_lo": -0.7278200153327729,
+          "ci_hi": 0.49957226736704563
+        },
+        {
+          "k": 6,
+          "beta": -0.07760058602738397,
+          "se": 0.2996972281020644,
+          "ci_lo": -0.6649963593739155,
+          "ci_hi": 0.5097951873191476
+        },
+        {
+          "k": 7,
+          "beta": -0.1365347869701258,
+          "se": 0.32546482432860985,
+          "ci_lo": -0.7744341208888567,
+          "ci_hi": 0.5013645469486051
+        },
+        {
+          "k": 8,
+          "beta": -0.15299111351387187,
+          "se": 0.30061216961773746,
+          "ci_lo": -0.7421801392790831,
+          "ci_hi": 0.4361979122513394
+        },
+        {
+          "k": 9,
+          "beta": -0.1702334425854976,
+          "se": 0.33421821743335506,
+          "ci_lo": -0.8252891117320504,
+          "ci_hi": 0.48482222656105517
+        },
+        {
+          "k": 10,
+          "beta": -0.03960112824369967,
+          "se": 0.29329604127404446,
+          "ci_lo": -0.614450805949,
+          "ci_hi": 0.5352485494616007
+        },
+        {
+          "k": 11,
+          "beta": 0.2083534638068788,
+          "se": 0.33001534012263295,
+          "ci_lo": -0.4384647171792181,
+          "ci_hi": 0.8551716447929757
+        },
+        {
+          "k": 12,
+          "beta": 0.296116542192041,
+          "se": 0.28818366857007477,
+          "ci_lo": -0.26871306913793314,
+          "ci_hi": 0.8609461535220151
+        }
+      ]
+    },
+    {
+      "label": "onsets",
+      "result": {
+        "onset_1": "2024-02-13 01:00:00",
+        "onset_2": "2024-02-26 10:00:00",
+        "onset_3": "2024-02-27 19:00:00",
+        "onset_4": "2024-06-05 21:00:00",
+        "onset_5": "2024-06-14 14:00:00",
+        "onset_6": "2024-06-22 14:00:00",
+        "onset_7": "2024-06-22 21:00:00"
+      }
+    }
+  ],
+  "honesty_notes": "Illustrative run on the course's data slice. Onset = precipitation \u2265 1 mm/h after three dry hours (<0.2 mm), with a full \u22126..+12 window inside the sample: 7 events. Event-time dummies on stacked windows, absorbing event and hour-of-day fixed effects; k = \u22121 is the omitted reference. CIs are wide \u2014 honest at seven events; the point of the figure is the FLAT pre-trend, not the precision of the post estimates.",
+  "files": {
+    "svg_720": "d3-event-study-720.svg",
+    "svg_1000": "d3-event-study-1000.svg",
+    "png": "d3-event-study.png"
+  }
+}

@@ -202,3 +202,13 @@ The +1.5 KB widget growth flagged in issue #38 is consistent with the total-app 
 - Lighthouse JSON: `/tmp/gate/lh/*.json` (transient); scores tabulated above.
 - axe JSON: `/tmp/gate/axe-summary.json` (transient); results tabulated above.
 - Screenshots (committed): `docs/gate-screenshots/{home,lesson-c2,cheatsheet}-{360,900,1440}.png`.
+
+---
+
+## Resolution (post-gate)
+
+Both blockers cleared in PR #57 (merged):
+- **#54** home a11y 95 → underline on the in-prose link; axe home **0 violations**, link-in-text-block gone.
+- **#55** 360px overflow → inline-code `:global()` wrap (the original scoped rule never reached MDX content), receipts/journal tables scroll internally, top-strip tightened at ≤480px. **All 13 pages: 0 horizontal overflow at 360px.**
+
+**Revised recommendation: LAUNCH.** All gate criteria pass. Sole open item: CSS gz budget +5.66 KB over the 30 KB target — owner decision (purge vs amend), not a launch blocker.

@@ -1,0 +1,54 @@
+# film/v1 — F6 "Subagent Isolation" (design/04 §film library: D1).
+# The D1 isolation lesson's core claim, made visible: the adviser you
+# spawn is colder than you because it never sat through the conversation
+# that talked you into the design. Embedded in D1's Mechanics section.
+# Active ids are proven against the diagram's data-node/data-edge contract
+# by scripts/validate-content.ts at build.
+schema: film/v1
+id: f6-subagent-isolation
+title: Subagent Isolation
+lesson: d1
+svg: src/assets/diagrams/f6-subagent-isolation.svg
+steps:
+  - caption_md: >-
+      You have been in this conversation for an hour. The working agent
+      has read your files, run your transforms, and — turn by turn —
+      built up a **context**: every choice, every excuse, every *"good
+      enough for now"* you both agreed to along the way.
+    active: [n-agent, n-context, e-context-agent]
+
+  - caption_md: >-
+      That pile is the problem. By now the agent shares your sunk costs.
+      Ask it *"is this design sound?"* and it answers from inside the same
+      history that produced the design — the rationalizations are load-
+      bearing. You don't want a witness; you want a stranger.
+    active: [n-context, n-agent]
+
+  - caption_md: >-
+      So you spawn a **subagent** across an isolation boundary. The only
+      thing you hand it is a clean *review brief* — the artifact and the
+      question, written fresh. Not the transcript. Not the hour of
+      *"let's just ship it."*
+    active: [e-agent-brief, n-brief, n-boundary]
+
+  - caption_md: >-
+      And here is the mechanism that makes it work: the conversation
+      history **does not cross**. The adviser gets a context window that
+      starts empty except for the brief. It literally cannot inherit what
+      it was never told.
+    active: [e-history-blocked, n-boundary]
+
+  - caption_md: >-
+      The brief reaches the **isolated adviser** — a full agent, same
+      model, but with no stake in the answer. It reads the design the way
+      a referee reads a paper it didn't write: looking for what's wrong,
+      not for reasons it's fine.
+    active: [e-brief-adviser, n-adviser]
+
+  - caption_md: >-
+      What comes back is a **cold read**. No sunk cost to defend, so the
+      critique is sharper — it names the corner you cut at 11 p.m. because
+      it never agreed to cut it. That verdict returns to your working
+      agent, and *now* you decide. Isolation is what made the second
+      opinion worth asking for.
+    active: [e-adviser-critique, n-critique, e-critique-agent, n-agent]

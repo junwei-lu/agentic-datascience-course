@@ -1,0 +1,106 @@
+# Check Your Bearings — D4 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4:
+# order, predict_output, config_read). Every option carries feedback_md;
+# source_anchor → real D4 heading anchors (github-slugger ids). Concept tags
+# from the frozen taxonomy: agents.fleets, contracts.results,
+# contracts.provenance, project.leakage. Numbers from the d4-spec-curve
+# figure receipt (s02 +0.009; s13 +0.004 on a tight CI; log_city control
+# +0.685; build_rhs.py:47).
+id: d4
+lesson: "D4"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: the contract is what keeps a fleet comparable ──────────
+  - id: d4-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [contracts.results, agents.fleets]
+    stem_md: "Twelve specification agents run in parallel over the same panel. They never talk to each other, yet their results stay comparable and reconstructable. What makes that possible?"
+    options:
+      - id: a
+        text_md: "An experiment contract — each agent writes exactly `results/{spec_id}/estimates.json` and `provenance.yaml`, its own directory, nothing else"
+        feedback_md: "Correct. Parallel agents that agree on a contract need not coordinate: the per-spec directory guarantees no two writers touch the same path, and provenance lets a stranger tell which model produced which number."
+      - id: b
+        text_md: "A coordinator agent that collects each result and merges it into a shared file"
+        feedback_md: "That re-introduces the single shared file the Pain vignette spent an afternoon untangling. The contract makes coordination unnecessary, not centralized — each lane owns its own directory."
+      - id: c
+        text_md: "Running them in series so their writes never overlap"
+        feedback_md: "Serializing is exactly what the fleet exists to avoid — it turns embarrassingly parallel work back into a queue with a person standing in it. The contract, not serialization, prevents collisions."
+    answer: [a]
+    explanation_md: "A contract — a fixed manifest in and a fixed output path out — is what lets parallel workers stay comparable without talking. Coordination replaced by agreement."
+    source_anchor: "/units/d/d4/#the-experiment-contract"
+
+  # ── shared #2: why a hook could not catch the endogenous control ──────
+  - id: d4-q2
+    type: order
+    tool: both
+    difficulty: core
+    concept_tags: [project.leakage, agents.subagents]
+    stem_md: "Put the referee's actions in the order it performs them when it catches the endogenous control on s13."
+    items:
+      - { id: spawn, text_md: "Runs as an isolated subagent over the manifest, code, and results — no shared context, no fatigue" }
+      - { id: flag, text_md: "Notices s13's regressor `log_city` is not in the manifest's weather_var column" }
+      - { id: trace, text_md: "Follows the regressor to its definition at src/specs/build_rhs.py:47" }
+      - { id: judge, text_md: "Judges it a post-treatment control: weather moves demand through aggregate volume" }
+      - { id: file, text_md: "Files the finding with file, line, and number as Incident Report #2" }
+    answer: [spawn, flag, trace, judge, file]
+    explanation_md: "No hook fired because nothing was malformed — the contract passed. The referee catches a judgment error precisely because it demands evidence (file, line, number) for every claim, the way a regex never could."
+    source_anchor: "/units/d/d4/#the-referee-catches-it"
+
+  # ── CC dialect: passing paths, not dataframes, through the workflow ───
+  - id: d4-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [agents.fleets, contracts.provenance]
+    stem_md: "A Dynamic Workflow fans out one agent per spec. The orchestrator could pass each agent the loaded panel dataframe, or just the `spec_id` and a path. What happens if it pipes the dataframe through every agent's prompt?"
+    code_md: |
+      ```javascript
+      const results = await mapConcurrent(specs, 16, (spec) =>
+        agent.run({ prompt: `Fit specification ${spec.spec_id} from specifications.csv.
+                             Read the panel from the path in your provenance row.` })
+      );
+      ```
+    options:
+      - id: a
+        text_md: "Nothing changes — the dataframe and the path carry the same information"
+        feedback_md: "They carry the same information but not the same cost. The path is a few bytes; the panel is the thing you fanned out to parallelize. Piping it through the prompt re-serializes that movement."
+      - id: b
+        text_md: "You re-serialize the data movement you fanned out to avoid, and pay tokens for the whole panel once per agent"
+        feedback_md: "Correct — the code above passes the spec_id and lets each worker read the panel itself. Pipe the dataframe instead and you pay for it 16 times and bottleneck on the prompt. Pass paths, never dataframes."
+      - id: c
+        text_md: "The agents cannot read parquet, so the dataframe is the only option"
+        feedback_md: "Agents read parquet fine. The dataframe-in-prompt route is a cost-and-concurrency trap, not a necessity — the worker reads the path itself."
+    answer: [b]
+    explanation_md: "Pass paths, not dataframes. The orchestrator moves cheap spec ids; each worker reads the panel from the path recorded in its provenance — the whole point of the fan-out."
+    source_anchor: "/units/d/d4/#fanning-out"
+
+  # ── CX dialect: the manifest is the fan-out ──────────────────────────
+  - id: d4-q4
+    type: config_read
+    tool: cx
+    difficulty: core
+    concept_tags: [agents.fleets, contracts.results]
+    stem_md: "This brief fans out the specification curve. Which row of the manifest does a given worker see, and what guarantees it writes its own directory and no other?"
+    code_md: |
+      ```text
+      Use spawn_agents_on_csv over specifications.csv, max_threads 16.
+      For each row, fit specification {spec_id}: outcome {outcome},
+      {functional_form} form, {sample_filter} sample. Write
+      results/{spec_id}/estimates.json and provenance.yaml.
+      Read nothing outside your row and the panel.
+      ```
+    options:
+      - id: a
+        text_md: "Each worker sees exactly one row, with `{spec_id}` filled from that row — and the `{spec_id}` placeholder in the output path is what guarantees a unique directory per worker"
+        feedback_md: "Correct. The manifest is the program: one worker per row, placeholders bound from the row, and the `{spec_id}` in `results/{spec_id}/` is the contract that keeps writers from colliding. `max_threads` caps concurrency, not isolation."
+      - id: b
+        text_md: "Every worker reads the whole CSV and decides which row to fit"
+        feedback_md: "That re-introduces coordination the fan-out exists to remove. spawn_agents_on_csv binds one row per worker; the worker doesn't choose. The `{column}` placeholders are filled from its assigned row."
+      - id: c
+        text_md: "`max_threads 16` is what prevents two workers writing the same file"
+        feedback_md: "max_threads governs how many run at once, not where they write. Collision safety comes from the `{spec_id}` in the output path — the contract, not the concurrency cap."
+    answer: [a]
+    explanation_md: "spawn_agents_on_csv makes the manifest the fan-out: one worker per row, `{column}` placeholders bound from that row, and the `{spec_id}` output path is the results contract that keeps the fleet from racing."
+    source_anchor: "/units/d/d4/#fanning-out"

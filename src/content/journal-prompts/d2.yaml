@@ -1,0 +1,3 @@
+# Journal prompt for D2 — data copy of the inline <JournalPrompt>; feeds /journal/.
+lesson: d2
+prompt: "Record the two workstreams you ran in parallel, the branch each lived on, and the moment you merged — and confirm no results/ file was ever reconciled by a git merge."

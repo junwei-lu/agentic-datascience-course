@@ -1,0 +1,121 @@
+# D2 "One Repo, Many Hands" — Codex twin.
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D2. Same two workstreams
+# and same deliberate, results-excluded merge as d2-worktrees-cc; only the
+# dialect frames change (codex launch, AGENTS.md, parallel threads / a cloud
+# task returning a diff) per docs/authoring.md §4. Step ids are IDENTICAL to
+# the CC twin.
+schema: tsim/v1
+meta:
+  id: d2-worktrees-cx
+  title: "One Repo, Many Hands: a thread per workstream"
+  lesson: "D2"
+  tool: cx
+  lang: py
+  variant_of: d2-worktrees # CC twin: a session / spawned agent per worktree
+  est_minutes: 6
+  milestone: D2
+  role: merge-referee
+  prereqs: [b2-plan-audit-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/d2
+    - journal_stub: "Ran elasticity and duration prep concurrently as parallel worktree-backed threads; merged both branches deliberately with results/ kept out of the merge — zero collisions"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, git]
+fs_initial:
+  - { path: AGENTS.md }
+  - { path: src/build_panel.py, note: "shared code — the file the collision hit" }
+  - { path: src/, note: "the only code that merges" }
+  - { path: results/, note: "owned by contracts (D4), never merged" }
+
+steps:
+  - id: make-worktrees
+    input:
+      kind: command
+      accept: [{ regex: "git worktree add" }, { keywords: { require: [["worktree", "thread"], ["w1", "w2", "elasticity", "duration", "add"]] } }]
+      hints:
+        [
+          "Give each workstream its own desk: a worktree-backed thread per analysis (CLI: a plain git worktree per thread).",
+          "e.g. 'git worktree add ../weather-mobility-w1 -b w1-elasticity' then the same for w2-duration.",
+        ]
+      placeholder: "git worktree add ../weather-mobility-w1 -b w1-elasticity"
+    frames:
+      - { type: tool_call, text: "git worktree add ../weather-mobility-w1 -b w1-elasticity" }
+      - { type: tool_call, text: "git worktree add ../weather-mobility-w2 -b w2-duration" }
+      - { type: tool_result, text: "Two worktrees created, sharing one object store and history. Branch w1-elasticity and w2-duration checked out in separate directories — the desktop app would back each parallel thread with one of these natively.", delay_ms: 600 }
+      - { type: success, text: "Two desks, one repository. Neither tree can touch the other's working files — they are literally different directories." }
+    fs_effects: [{ op: create, path: ../weather-mobility-w1/, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/sharing one object store/",
+          text: "This is why worktrees beat copying the folder: shared history (a commit in one is visible to all), cheap (one object store), and a disciplined merge at the end.",
+          tone: note,
+        }
+
+  - id: run-both
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["thread", "concurrently", "parallel", "both", "each", "run", "cloud"], ["worktree", "elasticity", "duration", "w1", "w2"]] } }]
+      hints:
+        [
+          "Run both at once — one thread per worktree, each rooted in its own directory (or hand one to a cloud task).",
+          "e.g. 'Start a thread in w1 for the elasticity prep and one in w2 for the duration prep; run them concurrently.'",
+        ]
+      placeholder: "Start one thread per worktree — elasticity in w1, duration in w2 — and run them concurrently"
+    predict:
+      question: "Both threads edit src/build_panel.py at the same minute — w1 rewrites the zone join, w2 rewrites duration weighting. In the Pain vignette this thrashed git. What happens now?"
+      options:
+        - {
+            id: a,
+            text: "The same collision — they still share src/build_panel.py",
+            note: "They do not. Each worktree has its OWN checked-out copy of every file; w1's edit and w2's edit land in different directories on different branches. Nothing is overwritten.",
+          }
+        - {
+            id: b,
+            text: "Nothing collides — each thread edits its own tree's copy on its own branch; the two edits meet only at a deliberate merge you review",
+            correct: true,
+            note: "Correct. Isolation by construction: the writes cannot collide because they are different files in different directories. The two versions of build_panel.py meet only when you merge, as the referee.",
+          }
+        - {
+            id: c,
+            text: "Git refuses to let two threads edit the same filename anywhere",
+            note: "Git is happy to have the same filename on two branches in two worktrees — that is the point. The collision is prevented by separate directories, not by git locking a name.",
+          }
+    frames:
+      - { type: agent_text, text: "Thread A in w1-elasticity refining the zone join; thread B in w2-duration building duration weighting. Each edits ITS tree's copy of src/build_panel.py — different directories, different branches.", typing: 45 }
+      - { type: tool_call, text: "[w1] edit(src/build_panel.py: zone join)   [w2] edit(src/build_panel.py: duration weighting)  — concurrent, isolated" }
+      - { type: tool_result, text: "Both edits applied independently. No conflict: w1 and w2 are separate working directories on separate branches. (A cloud task would isolate the same way, returning a diff.)", delay_ms: 700 }
+      - { type: success, text: "Two writers, one filename, zero collision — because nobody wrote where anybody else was writing." }
+    callouts:
+      - {
+          anchor: "line:/different directories, different branches/",
+          text: "The Pain vignette's lost afternoon, prevented by construction: separate directories mean the two edits never meet until you decide they should.",
+          tone: win,
+        }
+
+  - id: merge-as-referee
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["merge", "combine", "review", "diff"], ["w1", "w2", "branch", "main", "elasticity", "duration"]] } }]
+      hints:
+        [
+          "Combine the work deliberately, as the merge referee — review each diff like a PR; code and specs merge; no results/ file is reconciled.",
+          "e.g. 'Merge w1-elasticity then w2-duration into main; review each diff; keep results/ out of the merge.'",
+        ]
+      placeholder: "Merge w1-elasticity then w2-duration into main, reviewing each diff; keep results/ out"
+    frames:
+      - { type: agent_text, text: "Merging as the referee. Reviewing each branch's diff before it lands — a cloud task's returned diff exactly like a PR from a new student; code and specs merge, results/ stays out.", typing: 45 }
+      - { type: tool_call, text: "git switch main && git merge w1-elasticity   # reviewed" }
+      - { type: tool_call, text: "git merge w2-duration                         # reviewed; results/ excluded" }
+      - { type: tool_result, text: "Both branches merged. History is linear per workstream; src/build_panel.py carries both the zone-join and duration-weighting edits, combined on purpose. No results/ file touched by the merge.", delay_ms: 800 }
+      - { type: success, text: "Parallelism made safe: two workstreams, combined by decision, not by collision. make check-d2 is green." }
+    fs_effects: [{ op: modify, path: src/build_panel.py, badge: "merged" }]
+    callouts:
+      - {
+          anchor: "line:/results\\/ stays out/",
+          text: "Results belong to contracts (D4), not to git merges — reconciling two agents' results/ produces a file that is neither run. Merge code; let the contract own the outputs.",
+          tone: win,
+        }
+
+end: { message: "Two desks, two branches, one deliberate merge — parallelism without collision. This is the mechanic D3's overnight runs and D4's fleet both stand on.", markComplete: true }

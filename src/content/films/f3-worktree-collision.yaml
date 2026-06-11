@@ -1,0 +1,61 @@
+# film/v1 — F3 "Worktree Collision Counterfactual" (design/04 §film
+# library: D2). The counterfactual is the lesson: watch two agents wreck
+# one shared tree, then replay the exact same work with a worktree each
+# and watch the wreck not happen. Embedded in D2's Mechanics section.
+# Active ids are proven against the diagram's data-node/data-edge contract
+# by scripts/validate-content.ts at build.
+schema: film/v1
+id: f3-worktree-collision
+title: Worktree Collision Counterfactual
+lesson: d2
+svg: src/assets/diagrams/f3-worktree-collision.svg
+steps:
+  - caption_md: >-
+      You want two agents working at once — A on the cleaning transforms,
+      B on the figures. The obvious move is to point both at the same
+      checkout and let them go. One repo, one working tree, two sets of
+      hands.
+    active: [n-agent-a, n-agent-b]
+
+  - caption_md: >-
+      Watch what that costs. Agent A starts rewriting
+      `src/transforms/standardize.py`; mid-edit, Agent B saves its own
+      version of the *same file* over the top. A's change is now half-
+      written — syntactically broken, and neither agent knows.
+    active: [e-a-tree, n-shared-tree]
+
+  - caption_md: >-
+      Meanwhile B re-runs the pipeline and overwrites
+      `results/figures/fares.svg` with output built from A's broken
+      transform. Two writers, one tree, no lock between them: every save
+      is a race, and the loser's work just vanishes.
+    active: [e-b-tree, n-shared-tree]
+
+  - caption_md: >-
+      Then git itself starts to thrash. A stages files B is rewriting; B
+      commits a tree A is half-through editing; the index flips under both
+      of them. The shared tree ends up **corrupt** — half-written
+      transforms, overwritten results, a history nobody can untangle.
+    active: [e-collision, n-corrupt]
+
+  - caption_md: >-
+      Now replay the exact same two jobs — but give each agent its own
+      `git worktree`. Same repo, same `.git`, **separate working
+      directories** on separate branches. A writes only in worktree A; B
+      writes only in worktree B. The files they touch never share a path.
+    active: [n-agent-a2, n-worktree-a, e-a-wt, n-agent-b2, n-worktree-b, e-b-wt]
+
+  - caption_md: >-
+      No shared path means no race. A can rewrite `standardize.py` to the
+      floor while B regenerates every figure, and neither edit can land on
+      top of the other — they are in different directories on disk. Zero
+      collisions, by construction, not by luck.
+    active: [n-worktree-a, n-worktree-b]
+
+  - caption_md: >-
+      When both finish, you **merge the two branches**. Git reconciles
+      them the way it was built to — line by line, with real conflicts
+      surfaced for you to resolve, not silent overwrites. Same work, same
+      agents; the only change was a working tree each, and the corruption
+      simply never happened.
+    active: [e-wt-a-merge, e-wt-b-merge, n-merge]

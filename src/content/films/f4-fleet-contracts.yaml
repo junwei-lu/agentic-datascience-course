@@ -1,0 +1,63 @@
+# film/v1 — F4 "Fleet Fan-Out, contracts on/off" (design/04 §film
+# library: D4). The results contract made visible: 12 specs fan out from
+# the manifest; flip the contract off and the fleet overwrites one file
+# and the spec curve corrupts; flip it on and each spec lands in
+# results/{spec_id}/estimates.json and the curve assembles clean. The
+# paths match D4's specifications.csv + results/{spec_id}/estimates.json
+# mechanic exactly. Embedded in D4's Mechanics section. Active ids are
+# proven against the diagram's data-node/data-edge contract by
+# scripts/validate-content.ts at build.
+schema: film/v1
+id: f4-fleet-contracts
+title: Fleet Fan-Out, Contracts On/Off
+lesson: d4
+svg: src/assets/diagrams/f4-fleet-contracts.svg
+steps:
+  - caption_md: >-
+      The job is a specification curve: twelve variants of the same
+      model, each a row in `specifications.csv` — bandwidth, controls,
+      sample window. One manifest, twelve specs, and you want all twelve
+      run at once.
+    active: [n-manifest]
+
+  - caption_md: >-
+      So you **fan out**. The manifest spawns a fleet — one agent per
+      spec, all reading the same `specifications.csv`, each told to fit
+      *its* row and write the estimate out. Twelve agents, running in
+      parallel. This is the whole appeal of a fleet.
+    active: [e-manifest-fleet, n-fleet]
+
+  - caption_md: >-
+      First, run it **without a results contract**. Each agent does the
+      sensible-looking thing and writes its answer to
+      `results/estimates.json` — the obvious filename. Twelve agents,
+      one path.
+    active: [e-off-write, n-off-file]
+
+  - caption_md: >-
+      That path is a single file with twelve writers. They don't take
+      turns; they race. Spec 7 saves, spec 3 saves over it, spec 11 saves
+      over *that*. When the dust settles the file holds **one** estimate
+      wearing twelve labels — last writer wins, eleven results gone.
+    active: [n-off-file]
+
+  - caption_md: >-
+      Now assemble the curve from that file and it is **garbage** — jagged
+      where points were overwritten, gaps where they were lost. The plot
+      looks like a result; it is an artifact of a write race. Worse: it
+      renders without erroring, so you might publish it.
+    active: [e-off-curve, n-off-curve]
+
+  - caption_md: >-
+      Replay with the **results contract on**. The rule is one line in the
+      brief: each agent writes to `results/{spec_id}/estimates.json` — its
+      *own* directory, keyed by its spec id. Twelve agents, twelve
+      distinct paths. No two writes can ever name the same file.
+    active: [e-on-write, n-on-slots]
+
+  - caption_md: >-
+      Assembly now just reads each `results/{spec_id}/estimates.json` in
+      turn and the **curve comes together clean** — twelve real points,
+      every spec present, nothing overwritten. Same fleet, same fan-out;
+      the contract was the whole difference between a result and a wreck.
+    active: [e-on-curve, n-on-curve]

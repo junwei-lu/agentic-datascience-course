@@ -1,0 +1,46 @@
+# film/v1 — F1 "One Agent Turn" (design/04 §film library: A1, P0).
+# The 'what just happened' explainer after the ten-minute quick win: the
+# prompt → tool → observation loop that every later lesson builds on.
+# Active ids are proven against the diagram's data-node/data-edge contract
+# by scripts/validate-content.ts at build.
+schema: film/v1
+id: f1-agent-turn
+title: One Agent Turn
+lesson: a1
+svg: src/assets/diagrams/f1-agent-turn.svg
+steps:
+  - caption_md: >-
+      It starts as a sentence, not a script. You describe the artifact you
+      want — *clean the February file and plot the fare distribution* — and
+      press enter. That sentence is the whole program.
+    active: [n-prompt]
+
+  - caption_md: >-
+      The prompt lands in the agent: a language model with hands. It reads
+      your words, looks at the project around it, and decides what has to
+      happen **first** — a plan, not yet an answer.
+    active: [e-prompt-agent, n-agent]
+
+  - caption_md: >-
+      Here is what makes it an *agent*: instead of answering in prose, it
+      picks up a tool — runs a shell command, reads a file, writes one.
+      Words in, actions out.
+    active: [e-agent-tool, n-tool]
+
+  - caption_md: >-
+      The tool reports back — stdout, an error message, a row count. The
+      agent doesn't guess what happened; it **reads** the observation, the
+      way you would.
+    active: [e-tool-observation, n-observation]
+
+  - caption_md: >-
+      Then it loops. Each observation feeds the next decision, and the next
+      tool call follows — five turns or twenty, however many the job needs.
+      This loop is the machine the whole course is about.
+    active: [e-observation-agent, n-agent]
+
+  - caption_md: >-
+      When the loop has done its work, the turn ends in an **artifact** you
+      can check — a cleaned file, a figure, a summary. Not a transcript of
+      effort; a deliverable.
+    active: [e-agent-artifact, n-artifact]

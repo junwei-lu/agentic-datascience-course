@@ -1,0 +1,221 @@
+---
+/**
+ * Incident Report — reserved furniture for the two planted-bug beats
+ * (design/02 §Callout family): full-width typewritten ledger form, Plex
+ * Mono body, stamped header "INCIDENT — CAUGHT BY THE HOOK" (C2) /
+ * "INCIDENT — CAUGHT BY THE REFEREE" (D4). The stamp animates on
+ * scroll-into-view (Tier M seal stamp: scale 1.2 → 1, −4° settle,
+ * 300–600ms) via IntersectionObserver; with reduced motion (media query
+ * or the journal's reduce-flourish toggle) — and with JS off — the stamp
+ * is simply present. Deliberately NOT in the Callout family: the course's
+ * emotional core gets furniture nothing else shares.
+ *
+ * Usage (injected via LessonPage's components map; fields are the lab's
+ * own incident-form vocabulary):
+ *
+ *   <IncidentReport
+ *     caught="hook"
+ *     number={1}
+ *     date="2023-02"
+ *     subject="schema drift — airport_fee → Airport_fee"
+ *     fields={[
+ *       ['Cause', 'TLC casing flip (dtype unchanged)'],
+ *       ['Detection', 'PostToolUse contract hook'],
+ *       ['Time to detection', '1 run (~20 s)'],
+ *     ]}
+ *   >optional narrative paragraph(s)</IncidentReport>
+ */
+interface Props {
+  /** Which referee of record caught it. */
+  caught: 'hook' | 'referee';
+  /** Incident number (1 = C2's drift, 2 = D4's endogenous control). */
+  number: number;
+  /** Ledger date field, e.g. "2023-02". */
+  date: string;
+  subject: string;
+  /** [label, value] rows of the typewritten form. */
+  fields?: [string, string][];
+}
+
+const { caught, number, date, subject, fields = [] } = Astro.props;
+const stampText = caught === 'hook' ? 'Caught by the hook' : 'Caught by the referee';
+---
+
+<aside class="incident" data-incident-report aria-label={`Incident report ${number} — ${stampText}`}>
+  <header class="incident-head">
+    <div class="incident-id">
+      <span class="incident-label">Incident report</span>
+      <span class="incident-no">№ {number}</span>
+    </div>
+    <span class="incident-stamp" data-incident-stamp>{stampText}</span>
+  </header>
+  <dl class="incident-form">
+    <div class="incident-row">
+      <dt>Date</dt>
+      <dd>{date}</dd>
+    </div>
+    <div class="incident-row">
+      <dt>Subject</dt>
+      <dd>{subject}</dd>
+    </div>
+    {fields.map(([label, value]) => (
+      <div class="incident-row">
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+  {Astro.slots.has('default') && (
+    <div class="incident-body">
+      <slot />
+    </div>
+  )}
+</aside>
+
+<script>
+  // Stamp-on-scroll (Tier M): arm only when motion is allowed, then let the
+  // IntersectionObserver fire the seal-stamp animation once per report.
+  // No JS / reduced motion / reduce-flourish ⇒ the stamp is simply present.
+  const reduced =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.hasAttribute('data-reduce-flourish');
+  if (!reduced && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('incident-stamped');
+          io.unobserve(e.target);
+        }
+      },
+      { threshold: 0.4 },
+    );
+    for (const el of document.querySelectorAll('[data-incident-report]')) {
+      el.classList.add('incident-armed');
+      io.observe(el);
+    }
+  }
+</script>
+
+<style>
+  /* Full-width typewritten ledger form: 3px double rules (design/02
+     §Rules: "double rules for … incident reports"), mono body. */
+  .incident {
+    margin: 32px 0;
+    border-top: 3px double var(--ink-700);
+    border-bottom: 3px double var(--ink-700);
+    background: var(--paper);
+    padding: 14px 18px 16px;
+    font-family: var(--font-mono);
+  }
+
+  .incident-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .incident-id {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .incident-label {
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .incident-no {
+    font-size: 13px;
+    color: var(--ink-500);
+  }
+
+  /* The stamp: rubric ink, −4°, double ring — the verdict language. */
+  .incident-stamp {
+    display: inline-block;
+    transform: rotate(-4deg);
+    border: 3px double var(--rubric);
+    color: var(--rubric);
+    padding: 4px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    flex: none;
+  }
+  /* Armed (JS, motion allowed): hidden until the observer fires. */
+  .incident-armed .incident-stamp {
+    opacity: 0;
+  }
+  .incident-stamped .incident-stamp {
+    animation: incident-stamp-in 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes incident-stamp-in {
+    from {
+      opacity: 0;
+      transform: rotate(-9deg) scale(1.2);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-4deg) scale(1);
+    }
+  }
+  /* Belt and suspenders: even if armed, reduced motion shows the stamp. */
+  @media (prefers-reduced-motion: reduce) {
+    .incident-armed .incident-stamp {
+      opacity: 1;
+      animation: none;
+    }
+  }
+  :global(html[data-reduce-flourish]) .incident-armed .incident-stamp {
+    opacity: 1;
+    animation: none;
+  }
+
+  .incident-form {
+    margin: 12px 0 0;
+  }
+  .incident-row {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px dotted var(--ink-hairline);
+  }
+  .incident-row dt {
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .incident-row dd {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-900);
+  }
+  @media (max-width: 600px) {
+    .incident-row {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+
+  .incident-body {
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-700);
+    max-width: var(--measure);
+  }
+  .incident-body :global(p) {
+    margin: 0 0 8px;
+  }
+  .incident-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+</style>

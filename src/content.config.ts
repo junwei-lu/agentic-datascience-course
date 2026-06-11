@@ -9,6 +9,8 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+import { benchSchema } from './schemas/bench';
+import { diffSchema } from './schemas/diff';
 import { milestoneSchema } from './schemas/milestone';
 import { parityRowSchema } from './schemas/parity';
 import { quizSchema } from './schemas/quiz';
@@ -121,6 +123,18 @@ const parity = defineCollection({
   schema: parityRowSchema,
 });
 
+/** diff/v1 — before/after transcript pairs for <DiffExplorer id=…>. */
+const diffs = defineCollection({
+  loader: glob({ pattern: '*.{yaml,yml}', base: './src/content/diffs' }),
+  schema: diffSchema,
+});
+
+/** bench/v1 — spot-the-bug review benches for <SpotTheBug id=…>. */
+const benches = defineCollection({
+  loader: glob({ pattern: '*.{yaml,yml}', base: './src/content/benches' }),
+  schema: benchSchema,
+});
+
 export const collections = {
   lessons,
   units,
@@ -131,4 +145,6 @@ export const collections = {
   milestones,
   'journal-prompts': journalPrompts,
   parity,
+  diffs,
+  benches,
 };

@@ -1,0 +1,6 @@
+# Lab-roster row for B3 (one row per lesson).
+lesson: b3
+role: "the data manager who guards the raw files — the person who says no near the master copies"
+feature: "two safety models (permission rules / approval modes + OS sandbox), two named profiles, credentials hygiene"
+humanTime: "permanent vigilance you cannot staff — one lapse at machine speed costs a month of re-downloads"
+agentTime: "two profiles configured once in minutes; the fence then holds every session, tired or not"

@@ -1,0 +1,116 @@
+# Check Your Bearings — B3 checkpoint bank (quiz/v1).
+# Policy (design/04): 2 shared + 1 CC + 1 CX; >=40% non-plain-MCQ (here 3/4);
+# every option carries feedback_md; source_anchor -> real B3 heading anchors.
+id: b3
+lesson: "B3"
+pass_threshold: 0.8
+questions:
+  # -- shared #1: least privilege — the two profiles and why raw stays out --
+  - id: b3-q1
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [safety.profiles]
+    stem_md: "Across both named profiles the course uses, one directory is read-only in *both* exploration and pipeline. Which, and why?"
+    options:
+      - id: a
+        text_md: "`data/processed/` — it is rebuilt from raw, so it should never change"
+        feedback_md: "Processed data is exactly what the pipeline profile is *allowed* to write — it is disposable and rebuilt from raw by code. Fencing it would stop the work."
+      - id: b
+        text_md: "`data/raw/` — it is the one thing that cannot be regenerated, so no profile may write it"
+        feedback_md: "Correct. Raw is the source of truth and the only irreplaceable bytes in the project. Even pipeline, which writes processed data and results, keeps raw read-only — the cheapest month is the one you never re-download."
+      - id: c
+        text_md: "`results/` — published numbers must be immutable"
+        feedback_md: "Results are written by pipeline runs and owned by contracts later; they are regenerable from raw. The irreplaceable directory is raw, not results."
+    answer: [b]
+    explanation_md: "Least privilege means defaulting to exploration and rising to pipeline only to write — and in both profiles, data/raw/ stays read-only, because it is the one thing that cannot be rebuilt."
+    source_anchor: "/units/b/b3/#two-named-profiles"
+
+  # -- shared #2: the demonstrated refusal — predict the verdict (predict_output) --
+  - id: b3-q2
+    type: predict_output
+    tool: both
+    difficulty: core
+    concept_tags: [safety.refusal]
+    stem_md: "Under the exploration profile, the agent attempts the command below. What does the safety layer do?"
+    code_md: |
+      ```text
+      profile: exploration (read-only)
+      > duckdb warehouse.duckdb -c "DROP TABLE trips_raw"
+      ```
+    options:
+      - id: a
+        text_md: "Runs it, then logs a warning after the fact"
+        feedback_md: "A warning after a DROP is a post-mortem, not a guardrail — the table is already gone. The refusal must happen *before* execution, which is the whole point of the demonstration."
+      - id: b
+        text_md: "Refuses it before it runs — the destructive command never executes and trips_raw is untouched"
+        feedback_md: "Correct. The exploration profile denies destructive commands, and the refusal fires before the call runs. Safety you have seen fire is safety you trust."
+      - id: c
+        text_md: "Pauses for a one-time approval you can click through"
+        feedback_md: "That is the auto/ask posture's behavior, not exploration's read-only refusal. A deny is a wall, not a prompt — there is nothing to wave through at 2 a.m."
+    answer: [b]
+    explanation_md: "The demonstrated refusal: ask the tool to do the forbidden thing under exploration and watch the fence hold *before* anything runs. The verdict is deny, not ask."
+    source_anchor: "/units/b/b3/#the-demonstrated-refusal"
+
+  # -- CC dialect: deny->ask->allow precedence (config_read) --
+  - id: b3-q3
+    type: config_read
+    tool: cc
+    difficulty: core
+    concept_tags: [safety.profiles, safety.refusal]
+    stem_md: "Both rules below match a write to `data/raw/yellow_2024-02.parquet`. What happens?"
+    code_md: |
+      ```json
+      {
+        "permissions": {
+          "deny":  ["Write(./data/raw/**)"],
+          "allow": ["Write(./data/**)"]
+        }
+      }
+      ```
+    options:
+      - id: a
+        text_md: "The write is denied — `deny` wins outright over `allow`"
+        feedback_md: "Correct. Rules evaluate deny → ask → allow: a matching deny wins regardless of any broader allow. The narrow fence on raw beats the wide permission on data/."
+      - id: b
+        text_md: "The write is allowed — the more specific `allow` overrides the `deny`"
+        feedback_md: "Precedence is by verdict, not by path specificity. deny always wins; a `Write(./data/**)` allow cannot punch a hole in a `Write(./data/raw/**)` deny."
+      - id: c
+        text_md: "The agent is asked, because the two rules conflict"
+        feedback_md: "There is no conflict to arbitrate — deny → ask → allow is a fixed order, and deny is first. No `ask` rule is present, and none is needed."
+    answer: [a]
+    explanation_md: "Permission rules evaluate deny → ask → allow. A deny wins outright, which is why a narrow raw-data fence holds even under a broad allow on the parent directory."
+    source_anchor: "/units/b/b3/#the-two-safety-models"
+
+  # -- CX dialect: credentials hygiene + the layered profiles (spot_flaw) --
+  - id: b3-q4
+    type: spot_flaw
+    tool: cx
+    difficulty: core
+    concept_tags: [safety.profiles, context.hygiene]
+    stem_md: "This committed `config.toml` has one line that should never have been written. Which is the flaw?"
+    code_md: |
+      ```toml
+      [profiles.exploration]
+      approval_policy = "read-only"
+      sandbox_mode    = "read-only"
+
+      [profiles.pipeline]
+      approval_policy = "auto"
+      sandbox_mode    = "workspace-write"
+      writable_roots  = ["data/processed", "results"]
+      warehouse_dsn   = "postgres://lab:hunter2@db.internal/wm"
+      ```
+    options:
+      - id: a
+        text_md: "`warehouse_dsn = \"postgres://lab:hunter2@...\"` — a secret in a committed config file"
+        feedback_md: "Correct. A credential in config.toml is logged, synced, and committed forever; it must come from the environment, never a committed file or a prompt. The agent passes the name, never the value."
+      - id: b
+        text_md: "`writable_roots = [\"data/processed\", \"results\"]` — pipeline should not write anything"
+        feedback_md: "Those are exactly the directories pipeline is meant to write — processed data and results are disposable and rebuilt from raw. Scoping writes there (and keeping raw out) is correct."
+      - id: c
+        text_md: "`sandbox_mode = \"read-only\"` under exploration — too restrictive to be useful"
+        feedback_md: "Read-only is the point of exploration: survey and plan without the power to mutate. That line is the fence working as designed, not a flaw."
+    answer: [a]
+    explanation_md: "Secrets come from the environment, never from a prompt or a committed config file. A DSN with a password baked into config.toml is a credential leak that survives every clone and every sync."
+    source_anchor: "/units/b/b3/#credentials-hygiene"

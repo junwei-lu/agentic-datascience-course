@@ -1,0 +1,14 @@
+# Milestone checklist for B1 — the lab manual, both dialects, plus the A/B proof.
+code: "B1"
+command: "make check-b1"
+feeds: "B3 fences what the manual names; C2 enforces it; every later session opens already briefed"
+items:
+  - text: "Instruction file written at the repo root and committed — every line a checkable fact or prohibition, nothing aspirational"
+    hint: "If a line would not prevent a mistake on a typical session, cut it. The manual is expensive real estate, read in full every session."
+  - text: "Both dialects authored from the same source notes (CLAUDE.md and AGENTS.md)"
+    hint: "Same facts, two surfaces — the lab manual does not change because the tool did."
+  - text: "The data/-specific append-only rule scoped to where the danger is (path-scoped rule / nested file), not as a clause in the root manual"
+  - text: "AGENTS.md kept under the 32 KiB budget by pushing directory-specific detail into nested files"
+    hint: "The cap is a forcing function. A manual that no longer fits stopped being terse."
+  - text: "A/B demo run and the divergence logged in journal/b1-ab.md — the same borough-summary prompt with and without the manual"
+    hint: "The without-manual run loads the full Parquet and fumbles the zone join — the lesson teaches itself."

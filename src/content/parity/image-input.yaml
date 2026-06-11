@@ -1,0 +1,9 @@
+# Parity-matrix row: image input (Tier 2 — same job, different primitive).
+feature: image input
+tier: 2
+owner: null
+cc: "paste plots / paper screenshots into the prompt"
+cx: "image input + in-app browser / computer use / Appshots"
+date: "2026-06"
+notes: "Both read images (plots, paper screenshots). Codex extends to live-UI capture; CC reads static images. Everyday use in A2; the figure loop in D1. Translation: CC + Playwright MCP screenshots ≈ Codex Appshots."
+lessons: [A2]

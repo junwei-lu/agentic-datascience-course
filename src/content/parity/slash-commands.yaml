@@ -1,0 +1,9 @@
+# Parity-matrix row: built-in slash commands (Tier 1 — parity feature).
+feature: built-in slash commands
+tier: 1
+owner: null
+cc: "`/model /clear /compact /rewind /permissions`"
+cx: "`/model /approvals /skills /agent`"
+date: "2026-06"
+notes: "Everyday interaction verbs. Context management splits as `/clear` (reset) vs `/compact` (summarize). Taught in A2."
+lessons: [A2]

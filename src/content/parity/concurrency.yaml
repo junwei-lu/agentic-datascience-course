@@ -1,0 +1,9 @@
+# Parity-matrix row: concurrency control (Tier 1 — parity feature).
+feature: concurrency control
+tier: 1
+owner: null
+cc: "per-workflow cap (≤16)"
+cx: "`[agents] max_threads` (default 6)"
+date: "2026-06"
+notes: "Both bound parallel-agent fan-out; defaults differ. Tuned in D4 (specification curve fleet)."
+lessons: [D4]

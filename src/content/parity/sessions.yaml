@@ -1,0 +1,9 @@
+# Parity-matrix row: sessions / resume / fork (Tier 2 — same job, different primitive).
+feature: sessions, resume & fork
+tier: 2
+owner: null
+cc: "sessions / resume / fork · checkpoints + `/rewind`"
+cx: "conversation forking + git · `codex exec resume`"
+date: "2026-06"
+notes: "Same job — branch and revisit prior state — different primitive. CC has native checkpoints; Codex leans on conversation forks + git. Translation: a CC checkpoint ≈ a Codex fork point you can git-reset back to."
+lessons: [B2]

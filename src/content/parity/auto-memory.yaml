@@ -1,0 +1,10 @@
+# Parity-matrix row: auto-memory (Tier 3 — one-sided, CC owns).
+feature: auto-memory
+tier: 3
+owner: cc
+cc: "auto-memory — the agent updates `CLAUDE.md` from the conversation"
+cx: "nearest equivalent: deliberate `AGENTS.md` updates (you / the agent edit it explicitly)"
+date: "2026-06"
+notes: "CC can self-maintain project memory. Codex relies on deliberate AGENTS.md edits within its 32 KiB budget. Taught alongside instruction files in B1."
+watchThisSpace: "No automatic AGENTS.md self-update in Codex as of 2026-06 — recheck quarterly."
+lessons: [B1]

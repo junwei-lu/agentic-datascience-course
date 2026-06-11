@@ -1,0 +1,9 @@
+# Parity-matrix row: scheduled autonomous work (Tier 2 — same job, different primitive).
+feature: scheduled autonomous work
+tier: 2
+owner: null
+cc: "Routines (cloud; cron / GitHub / API triggers)"
+cx: "Codex cloud tasks + GitHub integration"
+date: "2026-06"
+notes: "Same job — fire an agent on a schedule or event, with the 'report, don't act' guardrail. Taught in E2 (data-refresh routine). Translation: a CC Routine on cron ≈ a scheduled Codex cloud task."
+lessons: [E2]

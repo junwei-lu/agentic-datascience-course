@@ -7,16 +7,20 @@
  * fast scan: grouped by concept area, each row deep-linking to the lesson
  * that teaches it, plus a per-unit command quick-ref.
  *
- * Switcher-aware column ordering — PURE CSS, no island. The two tool columns
- * are always in the static HTML (SEO / Pagefind / no-JS); when the global
- * tool atom is Codex, `html[data-tool='cx']` reorders the Codex cell ahead of
- * the Claude Code cell via CSS `order` on a grid-table. The same inline head
- * script + tabs.ts that drive the whole site set data-tool here too; a small
- * in-page tool tab bar (data-tabbar='tool') lets the reader flip it without
- * leaving the page (it writes the global atom — the site follows).
+ * Switcher-aware column EMPHASIS — PURE CSS, no island. The ledger is a real
+ * semantic <table> (like /parity-matrix/), so it always renders correctly
+ * row-by-row on screen and in print — zero transpose risk. Both tool columns
+ * are always present (SEO / Pagefind / no-JS); the reader's active tool —
+ * `html[data-tool]` — gets a tinted ground + tool-ink rule + firmer ink so the
+ * eye lands on their column, while the other is gently de-emphasized. We do
+ * NOT reorder columns (column reorder in an HTML table is fragile). The same
+ * inline head script + tabs.ts that drive the whole site set data-tool here
+ * too; a small in-page tool tab bar (data-tabbar='tool') lets the reader flip
+ * it without leaving the page (it writes the global atom — the site follows).
  *
  * Print: ink-on-white, decoration stripped (design/02 §Print discipline) —
- * in print BOTH columns always show in fixed CC-then-CX order.
+ * the tool-emphasis is neutralized so both columns print as a clean, even
+ * reference card in fixed CC-then-CX (natural DOM) order.
  */
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
@@ -453,32 +457,35 @@ const today = '2026-06';
     outline-offset: 2px;
   }
 
-  /* ── Grid-table ledger: real table semantics (role=* preserved), but a CSS
-     grid so the two tool COLUMNS can swap order off html[data-tool]. Ledger
-     look = hairlines, small-caps headers, double-rule frame, mono nums. ─── */
+  /* ── Ledger table: a real semantic <table> (like /parity-matrix/) — zero
+     transpose risk. Ledger look = hairlines, small-caps headers, double-rule
+     frame, mono nums. Tool focus is by COLUMN EMPHASIS off html[data-tool]
+     (below), not by reordering — column reorder in a table is fragile. ──── */
   .ledger-grid {
-    display: grid;
-    grid-template-columns:
-      minmax(8rem, 1.1fr)
-      minmax(11rem, 2fr)
-      minmax(11rem, 2fr)
-      minmax(4.5rem, 0.7fr);
     width: 100%;
     min-width: 640px;
+    table-layout: fixed;
+    border-collapse: collapse;
     border-top: 3px double var(--ink-700);
     border-bottom: 3px double var(--ink-700);
     font-size: 14px;
   }
-  .cmd-grid {
-    grid-template-columns:
-      minmax(9rem, 1fr)
-      minmax(14rem, 2fr)
-      minmax(14rem, 2fr);
+  .ledger-grid .col-concept {
+    width: 22%;
   }
-  .ledger-grid thead,
-  .ledger-grid tbody,
-  .ledger-grid tr {
-    display: contents;
+  .ledger-grid .col-cc,
+  .ledger-grid .col-cx {
+    width: 31%;
+  }
+  .ledger-grid .col-lesson {
+    width: 16%;
+  }
+  .cmd-grid .col-concept {
+    width: 28%;
+  }
+  .cmd-grid .col-cc,
+  .cmd-grid .col-cx {
+    width: 36%;
   }
   .ledger-grid th,
   .ledger-grid td {
@@ -559,34 +566,39 @@ const today = '2026-06';
     border-color: var(--ink-hairline);
   }
 
-  /* ── Switcher-aware column ordering (PURE CSS, design/03 §switcher) ─────
-     Default order: concept · CC · CX · lesson. When the global tool is Codex,
-     the Codex cell leads (concept · CX · CC · lesson). The grid assigns
-     explicit `order` so header + body cells move together as columns. ───── */
-  .ledger-grid .col-concept {
-    order: 0;
-  }
-  .ledger-grid .col-cc {
-    order: 1;
-  }
+  /* ── Switcher-aware column EMPHASIS (PURE CSS, design/03 §switcher) ─────
+     Both tool columns are ALWAYS present and readable (no reorder, so no
+     transpose risk). The reader's active tool — html[data-tool] — gets a
+     parchment-tinted ground, a tool-ink left rule, and slightly stronger ink;
+     the other tool's column is gently de-emphasized so the eye lands on the
+     right column first. The whole site sets data-tool; default is cc. ──── */
+  .ledger-grid .col-cc,
   .ledger-grid .col-cx {
-    order: 2;
+    transition: background-color 120ms ease;
   }
-  .ledger-grid .col-lesson {
-    order: 3;
-  }
+  /* Active tool column: tinted ground + tool-ink left rule + firmer ink. */
+  html[data-tool='cc'] .ledger-grid .col-cc,
   html[data-tool='cx'] .ledger-grid .col-cx {
-    order: 1;
+    background: var(--parchment-50);
+    color: var(--ink-900);
   }
-  html[data-tool='cx'] .ledger-grid .col-cc {
-    order: 2;
-  }
-  /* The leading tool column gets a faint tool-ink left rule for orientation. */
   html[data-tool='cc'] .ledger-grid .col-cc {
     box-shadow: inset 3px 0 0 var(--cc-ink);
   }
   html[data-tool='cx'] .ledger-grid .col-cx {
     box-shadow: inset 3px 0 0 var(--cx-ink);
+  }
+  /* Active tool header: pick up the tool-ink so it reads as "your column". */
+  html[data-tool='cc'] .ledger-grid thead .col-cc {
+    color: var(--cc-ink-deep);
+  }
+  html[data-tool='cx'] .ledger-grid thead .col-cx {
+    color: var(--cx-ink-deep);
+  }
+  /* Inactive tool column: gently de-emphasized (still fully readable). */
+  html[data-tool='cc'] .ledger-grid .col-cx,
+  html[data-tool='cx'] .ledger-grid .col-cc {
+    color: var(--ink-700);
   }
 
   .footnote {
@@ -643,20 +655,14 @@ const today = '2026-06';
     .ledger-grid thead th {
       border-bottom-color: #000;
     }
-    /* Fixed CC-then-CX order in print — ignore the switcher entirely. */
-    .ledger-grid .col-concept {
-      order: 0;
-    }
-    .ledger-grid .col-cc {
-      order: 1 !important;
-      box-shadow: none !important;
-    }
+    /* Neutralize the screen tool-emphasis: both columns print as a clean,
+       even ink-on-white reference card, fixed CC-then-CX (natural DOM order). */
+    .ledger-grid .col-cc,
     .ledger-grid .col-cx {
-      order: 2 !important;
+      background: none !important;
       box-shadow: none !important;
-    }
-    .ledger-grid .col-lesson {
-      order: 3;
+      color: #000 !important;
+      transition: none !important;
     }
     .ledger-grid td code,
     .ledger-grid th code {

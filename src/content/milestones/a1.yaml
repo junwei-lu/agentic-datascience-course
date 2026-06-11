@@ -1,0 +1,12 @@
+# Milestone checklist mirroring `make check-a1`.
+code: "A1"
+command: "make check-a1"
+feeds: "A2 directs the loop you just watched; B1 teaches the project to know your lab"
+items:
+  - text: "One tool installed and authenticated; the bare session launches with no CLAUDE.md / no project config"
+    hint: "Day one is the zero-configuration 'before' picture on purpose."
+  - text: "The quick win ran: data/messy.csv → cleaned_summary.md + plot.png, with counts reported per drop rule"
+    hint: "Read the receipts — negative fares, zero-distance paid trips, NULL passenger counts — before accepting."
+  - text: "The same task re-run in the other language (Python ↔ R), verdicts confirmed identical"
+  - text: "journal/quick-win.md saved — the transcript of what was asked, dropped, and produced"
+  - text: "The starter repo for Weather and the Demand for Urban Mobility cloned"

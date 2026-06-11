@@ -1,0 +1,346 @@
+---
+title: "Directing the Work"
+unit: a
+lesson: "A2"
+level: beginner
+duration: 30
+absorbs: null
+milestone: "A2"
+tier: tabs
+spotlightOwner: null
+rCoverage: full
+features: [commands, prompting-patterns, context-hygiene, image-input, journal]
+scenarioIds: [a2-command-tour-cc]
+quizId: a2
+draft: false
+math: false
+---
+
+<Pain>
+The first hour was electric. You asked a question, the assistant ran a query, you
+asked another, and for a while it felt like the work was doing itself. Then,
+somewhere around the fortieth exchange, the answers started to drift. You
+asked for the count of zero-fare trips and got a number that did not match the
+one from twenty minutes earlier — same file, same month, different answer, and
+no error anywhere to explain it. You scrolled up and could not find where the
+session had gone wrong, because nothing had gone *wrong*, exactly; it had
+quietly accumulated. Half-finished tangents about timezones, a plot you
+abandoned, three competing definitions of "valid trip" that you had floated
+and never resolved, all of it still sitting in the conversation, all of it
+still being weighed.
+
+This is the failure that has no traceback. An assistant that can do anything
+will, if you let it, do a little of everything, and a long unstructured
+session degrades the way a tired person does — slowly, plausibly, and without
+announcing it. The thing nobody tells you on day one is that the agent is only
+as good as the way you drive it. The work that came out of that fortieth
+exchange was not wrong because the model was weak. It was wrong because you
+had given it forty things to remember and no discipline about which of them
+still mattered, and then you trusted a number it produced without ever asking
+to see the query underneath. You were a passenger in your own analysis.
+</Pain>
+
+<WhyWhen notFor="a single self-contained question you can ask, answer, and close in one breath — driving discipline is for sessions that live long enough to drift, not for a one-line lookup">
+Before you configure anything, you learn to drive. Three skills, none of them
+about the data and all of them about the session. **The command surface:** the
+handful of session controls you reach for daily — switching models, clearing
+or compacting the conversation, previewing an undo, seeing what the agent may
+do unasked. **The prompting patterns:** five habits that turn a vague request
+into a defensible one, named once here and used for the rest of the course.
+**Context hygiene:** understanding that the conversation is a finite working
+memory, and that a long session left untended degrades — so you reset it
+deliberately at the right seams.
+
+These accelerate every stage that follows, because every stage is driven from
+a session. The lab role they absorb is none in particular — it is *you*,
+working an order of magnitude faster, but only if you direct the work instead
+of narrating at it. The skill is cheap to learn and expensive to skip: the
+researcher who never learns to compact a session pays for it in silently
+degraded answers on exactly the long investigations that matter most.
+</WhyWhen>
+
+<Mechanics>
+
+Three things to learn, in order: the controls, the patterns, the hygiene. The
+controls and the image-input surface are dialect, so they live in tabs; the
+five patterns and the hygiene rule are shared — they read identically in both
+tools.
+
+### The command surface
+
+A session is driven by two kinds of input: plain-language prompts to the
+agent, and slash-commands to the *session itself* — meta-controls that switch
+models, manage the conversation, and show you what is happening. Learn the
+daily handful. One distinction spans both tools and matters later: a **built-in
+command** ships in the box and is fixed; a **skill** is something your lab
+authors and invokes behind a slash of its own (C1 makes you write one). Same
+syntax, different origin.
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+The daily set in Claude Code, with what each is *for*:
+
+```text title="session controls — the daily handful"
+/help          this list
+/model         model + reasoning effort (match effort to stakes)
+/clear         drop the conversation — start clean
+/compact       summarize-and-continue — keep the findings, shed the noise
+/rewind        checkpoint preview + restore (preview only until you confirm)
+/permissions   what may run unasked
+/resume        pick up an earlier session
+/cost          this session's token ledger
+```
+
+Reach for `@path` to point the agent at a file in place — `@data/raw/yellow_2024-03.parquet`
+reads it without your pasting a byte. The two you will misuse first are
+`/clear` and `/compact`: `/clear` throws the whole conversation away (right
+between unrelated tasks, catastrophic mid-investigation), while `/compact`
+summarizes it and continues (right at a natural boundary inside one task).
+`/rewind` previews the session's checkpoints and restores nothing until you
+confirm — the undo lane B2 stages in full.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+The daily set in Codex, with what each is *for* (typed as slash-commands at
+the prompt; the command-tour run below shows the live surface):
+
+```text title="session controls — the daily handful"
+model         model + reasoning effort (match effort to stakes)
+approvals     switch approval mode (read-only · on-request · full-auto)
+new           start a fresh session — drop the conversation
+compact       summarize-and-continue — keep the findings, shed the noise
+skills        list the skills available to this session
+agent         dispatch a subagent (default · worker · explorer)
+status        model · sandbox · approvals at a glance
+```
+
+Reach for `@file` to pull a file into the prompt in place —
+`@data/raw/yellow_2024-03.parquet` reads it without your pasting a byte. The
+two you will misuse first are **new** and **compact**: starting a fresh
+session drops everything (right between unrelated tasks, catastrophic
+mid-investigation), while compacting summarizes and continues (right at a
+natural boundary inside one task). The **approvals** control is where you
+tighten or loosen the consultation cadence; file-state undo lives in git here,
+not a built-in rewind preview — B2 carries that honest comparison.
+
+  </ToolTab>
+</ToolTabs>
+
+### Five prompting patterns
+
+These are shared — the same five habits in either tool, named once here and
+relied on for the rest of the course. They are the difference between a
+request the agent can satisfy sloppily and one it cannot.
+
+1. **Point at files, not pastes.** `@data/raw/yellow_2024-03.parquet`, never
+   forty pasted rows. Pasting burns context, loses provenance, and caps the
+   agent at what you happened to copy.
+2. **Demand artifacts.** "Write it to `journal/first-look.md`," not "tell me."
+   A finding that lives only in the scrollback is a finding you will lose at
+   the next `/compact`.
+3. **Make it show its work.** "Show the query and the row count behind every
+   claim." This is the single most important habit in empirical work — and the
+   seed of C2's contracts, where showing your work stops being a courtesy and
+   becomes enforced law.
+4. **Scope the task.** One month, one question. "The five worst problems in
+   *this* file," not "audit the dataset." A scoped task finishes, reports, and
+   leaves you something to check; an unscoped one wanders.
+5. **Course-correct early.** Interrupt the moment it heads wrong. A two-word
+   correction at exchange three is free; the same correction at exchange forty
+   means unwinding everything built on the detour. Interrupting beats sunk
+   cost.
+
+Pattern 3 is the one that carries the project, so make it concrete. When you
+demand "the row count behind every claim," the receipt the agent writes back
+is real code in whichever language you work — the count for one of the
+worst-five probes, the same verdict either way:
+
+<LangPair>
+  <Lang lang="py">
+
+```python title="the receipt behind one claim — Python"
+import duckdb
+n = duckdb.sql(
+    "SELECT count(*) FROM 'data/raw/yellow_2024-03.parquet' "
+    "WHERE passenger_count IS NULL"
+).fetchone()[0]
+print(f"passenger_count IS NULL: {n:,}")   # passenger_count IS NULL: 426,190
+```
+
+  </Lang>
+  <Lang lang="r">
+
+```r title="the receipt behind one claim — R"
+library(duckdb)
+con <- dbConnect(duckdb())
+n <- dbGetQuery(con, paste(
+  "SELECT count(*) FROM 'data/raw/yellow_2024-03.parquet'",
+  "WHERE passenger_count IS NULL"))[[1]]
+cat(sprintf("passenger_count IS NULL: %s\n", format(n, big.mark = ",")))
+# passenger_count IS NULL: 426,190
+```
+
+  </Lang>
+</LangPair>
+
+The query is the claim; the number is its receipt. The agent obliges in
+either language — A1's policy, now load-bearing.
+
+### Context hygiene
+
+The conversation is a finite working memory — the **context window** — and
+everything in it is weighed on every turn. Two consequences. First, a long
+unstructured session degrades: the tangents, the abandoned plots, the
+three competing definitions of "valid trip" all dilute the agent's attention,
+which is the silent drift from the Pain vignette. Second, you control the
+working memory with exactly two moves, and choosing between them is the whole
+skill:
+
+- **Clear the session** (`/clear`, or `/new`) between *unrelated* tasks — zero
+  carry-over, a deliberately blank slate. The right call when you switch from
+  cleaning to plotting; the wrong call mid-investigation, because it throws
+  away the table you still need.
+- **Compact the session** (`/compact`) at a *natural boundary inside one*
+  task — it summarizes the conversation, pins the findings, and sheds the raw
+  scan transcripts, then continues. The right call when one long task has
+  bloated the context but its conclusions still matter.
+
+Long EDA sessions are where this bites hardest, and the proper fix —
+dispatching the noisy survey work to a subagent in its own context — waits for
+D1. Until then, compact at the seams and clear between tasks.
+
+### Image input
+
+Data work is not all text. A plot the agent drew, a screenshot of a table from
+a paper you are replicating, a figure from a referee report — all of it is
+prompt material, and both tools accept it. The surface is dialect:
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+Paste an image straight into the prompt, or point at one by path the same way
+you point at data: `Compare my plot.png to @figures/published_demand.png — do
+the peak hours line up?` The agent reads both images and answers about what it
+sees, which is the fastest way to sanity-check a replication against a
+published figure.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+Attach an image to the prompt as input, or reference a saved one by path:
+`Compare my plot.png to @figures/published_demand.png — do the peak hours line
+up?` Codex also reads UI and web state directly through its in-app browser and
+Appshots, but for static figures the image-input path is the everyday tool —
+the fastest way to check a replication against a published plot.
+
+  </ToolTab>
+</ToolTabs>
+
+</Mechanics>
+
+<TerminalScenario id="a2-command-tour-cc" />
+
+<Exercise artifact="journal/first-look.md exists with five problems, five queries, five row counts">
+
+Run a real first look at one month of the data, and produce the first entry in
+the discipline that runs to the end of the course. You will use all five
+patterns and at least one hygiene move without being told which.
+
+Point your tool at a single month — `data/raw/yellow_2024-03.parquet`,
+3,582,628 rows — and direct it through a first-look session:
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+1. Launch in the starter repo. Check `/model` and leave it at the default for
+   this scope.
+2. Find the **five worst data-quality problems** in the month, pointing at the
+   file with `@` (pattern 1) and demanding the query and row count behind every
+   one (pattern 3).
+3. When the scan has bloated the context, `/compact` — keep the worst-five
+   table, shed the raw transcripts.
+4. Demand the artifact (pattern 2): write the findings to
+   `journal/first-look.md`, every claim carrying its query and count.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+1. Launch in the starter repo. Check the model control and leave it at the
+   default for this scope.
+2. Find the **five worst data-quality problems** in the month, pointing at the
+   file with `@` (pattern 1) and demanding the query and row count behind every
+   one (pattern 3).
+3. When the scan has bloated the context, compact the session — keep the
+   worst-five table, shed the raw transcripts.
+4. Demand the artifact (pattern 2): write the findings to
+   `journal/first-look.md`, every claim carrying its query and count.
+
+  </ToolTab>
+</ToolTabs>
+
+A correct first look finds them in the millions, not the dozens — missing
+passenger counts dominate the month, not the dramatic negative fares:
+
+<FigureExhibit id="a2-worst-five" />
+
+The artifact is `journal/first-look.md` — five problems, five queries, five
+row counts. This opens the **journal discipline**: from here on, every lesson
+ends by logging incidents, decisions, and costs to `journal/`, and F1 totals
+what your lab actually did. The first look feeds B1, where the worst of these
+problems become rules in the lab manual.
+
+<MilestoneGate code="A2" />
+
+</Exercise>
+
+<Pitfalls>
+  <Pitfall tool="both" research>
+    Accepting a claim about data quality without the query and row count
+    behind it. "About forty thousand bad rows" is a vibe; "40,372, predicate
+    `passenger_count = 0`, over 3,582,628 rows" is a fact you can re-run.
+    Demand the receipt every time — the habit that becomes C2's law starts as
+    a sentence you refuse to skip.
+  </Pitfall>
+  <Pitfall tool="both" research>
+    Never resetting the context between unrelated explorations. The answers
+    degrade silently — no error, just a count that no longer matches the one
+    from twenty minutes ago — and you will trust the degraded one because
+    nothing flagged it. `/clear` between tasks; `/compact` at boundaries.
+  </Pitfall>
+  <Pitfall tool="both">
+    Confusing clear with compact. `/clear` (or `/new`) throws the conversation
+    away; `/compact` keeps its conclusions. Reach for the wrong one
+    mid-investigation and you either drag forty exchanges of noise forward or
+    lose the table you needed. The rule: clear between tasks, compact inside
+    one.
+  </Pitfall>
+  <Pitfall tool="both">
+    Letting a wrong turn run on sunk-cost momentum. The agent will build
+    confidently on a bad early assumption; a two-word interrupt at exchange
+    three is free, and the same correction at exchange forty costs you the
+    detour and everything stacked on it. Course-correct early.
+  </Pitfall>
+</Pitfalls>
+
+<Quiz id="a2" />
+
+<JournalPrompt>
+Record the first look: the five worst problems you found in the month, each
+with its query and row count, and which hygiene move (clear or compact) you
+used and why.
+</JournalPrompt>
+
+<ParityNote date="2026-06">
+Session controls are near-parity with honest naming differences. Both tools
+expose model and reasoning-effort selection, a compact-and-continue move, a
+fresh-start move, an approval surface, and `@`-file references — but the
+vocabulary diverges (`/clear` vs `/new`, a built-in `/rewind` preview on one
+side against git-based file undo on the other) and the conversation-management
+seams sit in slightly different places. The five prompting patterns and the
+clear-versus-compact hygiene rule are fully shared: they are habits, not
+syntax, and they read the same in either tool. Image input is parity for
+static figures; Codex additionally reads live UI through its in-app browser,
+which Claude Code reaches via the Playwright MCP rather than natively.
+</ParityNote>

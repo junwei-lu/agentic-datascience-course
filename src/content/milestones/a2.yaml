@@ -1,0 +1,12 @@
+# Milestone checklist mirroring `make check-a2`.
+code: "A2"
+command: "make check-a2"
+feeds: "B1 turns the worst of these problems into rules in the lab manual; the journal discipline runs to F1"
+items:
+  - text: "A first-look session run on one month (yellow_2024-03.parquet, 3,582,628 rows)"
+  - text: "The five worst data-quality problems found by pointing at the file with @ — no rows pasted"
+    hint: "Missing passenger counts dominate the month (426,190), not the dramatic negative fares."
+  - text: "Each problem carries its query and row count — the claim and its receipt"
+    hint: "This is the seed of C2's contracts; 'show your work' starts here as a refused shortcut."
+  - text: "A hygiene move used deliberately — /compact at the boundary, not /clear mid-investigation"
+  - text: "journal/first-look.md written: five problems, five queries, five counts — the journal discipline opens"

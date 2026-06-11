@@ -1,85 +1,278 @@
 ---
 /**
- * /parity-matrix/ — canonical dated comparison table, data-driven from the
- * parity collection. Minimal placeholder rendering at A1 (every ParityNote
- * colophon links here, so the route must exist); the full treatment with
- * dialect table + tier filters is A3.
+ * /parity-matrix/ — the canonical, dated Claude Code ↔ Codex comparison
+ * table, data-driven from the parity collection (src/content/parity/*.yaml,
+ * schema src/schemas/parity.ts). This is the single source of truth every
+ * lesson's <ParityNote> colophon links to instead of restating claims.
+ *
+ * Three tiers laid out honestly (design/02 §three tiers; syllabus/
+ * 02-parallel-coverage-policy):
+ *   Tier 1 — parity features (tabbed panels in lessons)
+ *   Tier 2 — same job, different primitive (dual-spotlight + translation)
+ *   Tier 3 — genuinely one-sided (owner + nearest-equivalent, never fake parity)
+ * Every version-sensitive claim carries its "as of" date; rows are revisited
+ * quarterly (quarterly-review.yml opens the refresh issue).
+ *
+ * Ledger styling per design/02 §Ledger tables: horizontal hairlines, small-
+ * caps letterspaced headers, Plex Mono tabular numerals, double-rule frame.
+ * No-JS: a plain semantic <table> per tier. Print: ink-on-white.
  */
 import { getCollection } from 'astro:content';
-import Base from '../layouts/Base.astro';
+import type { CollectionEntry } from 'astro:content';
 
-const rows = (await getCollection('parity')).sort((a, b) =>
-  a.data.feature.localeCompare(b.data.feature),
-);
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+
+type Row = CollectionEntry<'parity'>['data'];
+
+const rows = (await getCollection('parity'))
+  .map((e) => e.data)
+  .sort((a, b) => a.feature.localeCompare(b.feature));
+
+const tier = (n: 1 | 2 | 3): Row[] => rows.filter((r) => r.tier === n);
+
+// Lesson code (e.g. "C2") → its route + a stable #mechanics anchor (every
+// lesson renders the Mechanics section with id="mechanics"). Deep links are
+// built per the route scheme even when the parallel-authored lesson route is
+// not yet merged (linkinator resolves them once those PRs land).
+const lessonHref = (code: string): string =>
+  withBase(`/units/${code[0].toLowerCase()}/${code.toLowerCase()}/#mechanics`);
+
+const launched = (code: string): boolean => /^[A-C]/.test(code);
+
+// Light inline-code rendering for the dialect strings (`x` → <code>x</code>).
+const codeify = (s: string): string =>
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+const tierMeta = {
+  1: {
+    label: 'Tier 1 — Parity',
+    blurb:
+      'Both tools implement the same concept with different syntax. In lessons these are tabbed panels: one shared why/when narrative, then [Claude Code] [Codex] tabs.',
+  },
+  2: {
+    label: 'Tier 2 — Same job, different primitive',
+    blurb:
+      'Both tools solve the problem with non-isomorphic mechanisms — each gets a full native treatment, followed by a short translation guide. Claude Code favors composable local primitives; Codex favors managed cloud delegation. The asymmetry itself is the lesson.',
+  },
+  3: {
+    label: 'Tier 3 — Genuinely one-sided',
+    blurb:
+      'The owning tool gets the page; the other gets a clearly labeled nearest-equivalent — never a fake tab implying parity. Vendors converge quickly, so each row carries a watch-this-space note.',
+  },
+} as const;
 ---
 
 <Base
   title="Feature-parity matrix"
-  description="The canonical, dated Claude Code ↔ Codex feature-parity matrix for the course."
+  description="The canonical, dated Claude Code ↔ Codex feature-parity matrix for the course — three tiers laid out honestly, every claim dated, revisited quarterly."
 >
   <div class="matrix-page">
+    <p class="kicker"><a href={withBase('/')}>← The map</a></p>
     <h1>Feature-parity matrix</h1>
-    <p class="matrix-note">
-      The single, dated source of truth for cross-tool claims. Lessons link here instead of
-      restating parity; rows are revisited quarterly.
+    <p class="lede">
+      The single, dated source of truth for cross-tool claims. Every lesson links here
+      instead of restating parity. Tiers follow the parallel-coverage policy; the
+      <a href={withBase('/cheatsheet/')}>cheat sheet</a> is the quick-reference dialect
+      view of the same data. Version-sensitive claims carry an
+      <span class="smcp">as&nbsp;of</span> date and are <strong>revisited quarterly</strong>.
     </p>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Feature</th>
-          <th scope="col">Tier</th>
-          <th scope="col"><span aria-hidden="true">✳</span> Claude Code</th>
-          <th scope="col"><span aria-hidden="true">⬡</span> Codex</th>
-          <th scope="col">As of</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          rows.map(({ data }) => (
-            <tr>
-              <th scope="row">{data.feature}</th>
-              <td>Tier {data.tier}</td>
-              <td>{data.cc}</td>
-              <td>{data.cx}</td>
-              <td>
-                <time datetime={data.date}>{data.date}</time>
-              </td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+
+    <nav class="tier-jump" aria-label="Jump to tier">
+      <a href="#tier-1">Tier 1 — Parity</a>
+      <a href="#tier-2">Tier 2 — Dual primitive</a>
+      <a href="#tier-3">Tier 3 — One-sided</a>
+    </nav>
+
+    {
+      ([1, 2, 3] as const).map((t) => (
+        <section class="tier" id={`tier-${t}`} aria-labelledby={`tier-${t}-h`}>
+          <h2 id={`tier-${t}-h`}>{tierMeta[t].label}</h2>
+          <p class="tier-blurb">{tierMeta[t].blurb}</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby={`tier-${t}-h`}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Feature</th>
+                  <th scope="col">
+                    <span aria-hidden="true">✳</span> Claude&nbsp;Code
+                  </th>
+                  <th scope="col">
+                    <span aria-hidden="true">⬡</span> Codex
+                  </th>
+                  {t === 3 && <th scope="col">Owner</th>}
+                  <th scope="col">Taught in</th>
+                  <th scope="col">
+                    <span class="smcp">As&nbsp;of</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {tier(t).map((r) => (
+                  <tr>
+                    <th scope="row">
+                      {r.feature}
+                      {r.notes && <span class="row-note">{r.notes}</span>}
+                      {r.watchThisSpace && (
+                        <span class="watch">
+                          <span class="watch-tag">watch this space</span> {r.watchThisSpace}
+                        </span>
+                      )}
+                    </th>
+                    <td set:html={codeify(r.cc)} />
+                    <td set:html={codeify(r.cx)} />
+                    {t === 3 && (
+                      <td>
+                        {r.owner === 'cc' ? 'Claude Code' : r.owner === 'cx' ? 'Codex' : '—'}
+                      </td>
+                    )}
+                    <td class="lessons">
+                      {r.lessons.length === 0
+                        ? '—'
+                        : r.lessons.map((code) => (
+                            <a
+                              href={lessonHref(code)}
+                              class:list={['lesson-chip', { future: !launched(code) }]}
+                              title={
+                                launched(code)
+                                  ? `Taught in lesson ${code}`
+                                  : `${code} — the expedition continues (ships after launch)`
+                              }
+                            >
+                              {code}
+                            </a>
+                          ))}
+                    </td>
+                    <td>
+                      <time datetime={r.date}>{r.date}</time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="expedition" aria-labelledby="expedition-h">
+      <h2 id="expedition-h">The expedition continues</h2>
+      <p>
+        The site ships <strong>Units A–C</strong> at launch. Rows tagged to lessons
+        <code>D1</code>–<code>F1</code> are dated and tracked here so the matrix is
+        complete and honest, but the lessons that teach them arrive after launch — their
+        <span class="future-key">chips</span> are drawn faint until the route exists.
+      </p>
+      <p class="revisit">
+        Every claim above is dated <code>YYYY-MM</code> and revisited quarterly via the
+        automated parity-refresh issue. Model lines, experimental features, and
+        version-gated hooks move fastest — trust the date, not your memory.
+      </p>
+    </section>
   </div>
 </Base>
 
 <style>
   .matrix-page {
-    max-width: 1000px;
+    max-width: 1080px;
     margin-inline: auto;
-    padding: 48px 24px;
+    padding: 40px 24px 96px;
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.06em;
+    margin: 0 0 12px;
+  }
+  .kicker a {
+    color: var(--ink-700);
+    text-decoration: none;
   }
   h1 {
-    font-family: var(--font-display);
+    font-family: var(--font-display, var(--font-serif));
     font-feature-settings: 'smcp' 1;
     font-weight: 400;
-    font-size: 40px;
+    font-size: 42px;
+    margin: 0 0 12px;
   }
-  .matrix-note {
+  .lede {
     max-width: var(--measure);
     color: var(--ink-700);
+    line-height: 1.6;
   }
+  .smcp {
+    font-variant: small-caps;
+    letter-spacing: 0.04em;
+  }
+
+  .tier-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 24px 0 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .tier-jump a {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-700);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--ink-hairline);
+  }
+  .tier-jump a:hover,
+  .tier-jump a:focus-visible {
+    color: var(--ink-900);
+    border-bottom-style: solid;
+  }
+
+  .tier {
+    margin-top: 48px;
+    scroll-margin-top: 16px;
+  }
+  .tier h2 {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+  .tier-blurb {
+    max-width: var(--measure);
+    color: var(--ink-700);
+    font-size: 15px;
+    line-height: 1.55;
+    margin: 0 0 16px;
+  }
+
+  /* Scrollable region — keyboard-focusable so the a11y sweep's scrollable-
+     region rule is satisfied on narrow viewports. */
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .table-scroll:focus-visible {
+    outline: 2px solid var(--gilt);
+    outline-offset: 2px;
+  }
+
+  /* Ledger table (design/02 §Ledger tables): hairlines, small-caps headers,
+     double-rule frame, mono tabular numerals. */
   table {
     width: 100%;
-    margin-top: 24px;
     border-collapse: collapse;
     border-top: 3px double var(--ink-700);
-    font-size: 15px;
+    border-bottom: 3px double var(--ink-700);
+    font-size: 14.5px;
   }
   th,
   td {
     text-align: left;
     vertical-align: top;
-    padding: 10px 12px;
+    padding: 11px 14px;
     border-bottom: 1px solid var(--ink-hairline);
   }
   thead th {
@@ -88,13 +281,163 @@ const rows = (await getCollection('parity')).sort((a, b) =>
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-700);
+    white-space: nowrap;
   }
   tbody th {
     font-weight: 600;
+    color: var(--ink-900);
+    width: 22%;
+  }
+  td code,
+  th code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    background: var(--paper-2);
+    padding: 0.5px 4px;
+    border-radius: 2px;
+  }
+  .row-note,
+  .watch {
+    display: block;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-700);
+    margin-top: 5px;
+  }
+  .watch {
+    color: var(--ink-500);
+    font-style: italic;
+  }
+  .watch-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cx-ink-deep);
+    border: 1px solid var(--ink-hairline);
+    padding: 0 4px;
+    margin-right: 4px;
+  }
+
+  .lessons {
+    white-space: nowrap;
+  }
+  .lesson-chip {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--ink-900);
+    text-decoration: none;
+    border: 1px solid var(--ink-700);
+    padding: 0 5px;
+    margin: 0 3px 3px 0;
+  }
+  .lesson-chip:hover,
+  .lesson-chip:focus-visible {
+    background: var(--gilt);
+    border-color: var(--gilt);
+  }
+  /* D–F lessons ship after launch — faint until the route exists. */
+  .lesson-chip.future {
+    color: var(--ink-500);
+    border-style: dashed;
+    border-color: var(--ink-hairline);
   }
   time {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 13px;
     color: var(--ink-500);
+    white-space: nowrap;
+  }
+
+  .expedition {
+    margin-top: 56px;
+    padding: 24px;
+    background: var(--parchment-50);
+    border: 1px solid var(--ink-hairline);
+  }
+  .expedition h2 {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    margin: 0 0 10px;
+  }
+  .expedition p {
+    max-width: var(--measure);
+    color: var(--ink-700);
+    line-height: 1.6;
+    margin: 0 0 10px;
+  }
+  .future-key {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-500);
+    border: 1px dashed var(--ink-hairline);
+    padding: 0 4px;
+  }
+  .revisit {
+    font-style: italic;
+  }
+
+  /* ── Print: ink-on-white, no parchment, no decoration (design/02 §Print:
+     "strips parchment to ink-on-white — it's a textbook"). ─────────────── */
+  @media print {
+    .matrix-page {
+      padding: 0;
+      max-width: none;
+    }
+    .kicker,
+    .tier-jump {
+      display: none;
+    }
+    h1,
+    h2,
+    th,
+    td,
+    .lede,
+    .tier-blurb,
+    .row-note,
+    .expedition p {
+      color: #000 !important;
+    }
+    .table-scroll {
+      overflow: visible;
+    }
+    table {
+      border-color: #000;
+      font-size: 10pt;
+    }
+    tr {
+      page-break-inside: avoid;
+    }
+    th,
+    td {
+      border-bottom-color: #000;
+    }
+    td code,
+    th code {
+      background: none;
+      border: 1px solid #000;
+    }
+    .lesson-chip {
+      border-color: #000;
+      color: #000;
+    }
+    .expedition {
+      background: none;
+      border-color: #000;
+    }
+    .tier {
+      page-break-inside: avoid;
+    }
+    a {
+      color: #000 !important;
+      text-decoration: none;
+    }
   }
 </style>

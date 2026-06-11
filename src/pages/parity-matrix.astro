@@ -133,19 +133,22 @@ const tierMeta = {
                     <td class="lessons">
                       {r.lessons.length === 0
                         ? '—'
-                        : r.lessons.map((code) => (
-                            <a
-                              href={lessonHref(code)}
-                              class:list={['lesson-chip', { future: !launched(code) }]}
-                              title={
-                                launched(code)
-                                  ? `Taught in lesson ${code}`
-                                  : `${code} — the expedition continues (ships after launch)`
-                              }
-                            >
-                              {code}
-                            </a>
-                          ))}
+                        : r.lessons.map((code) =>
+                            launched(code) ? (
+                              <a href={lessonHref(code)} class="lesson-chip" title={`Taught in lesson ${code}`}>
+                                {code}
+                              </a>
+                            ) : (
+                              // Unshipped (Units D–F): plain chip, never a link —
+                              // the route 404s until that lesson ships.
+                              <span
+                                class="lesson-chip future"
+                                title={`${code} — the expedition continues (ships after launch)`}
+                              >
+                                {code}
+                              </span>
+                            ),
+                          )}
                     </td>
                     <td>
                       <time datetime={r.date}>{r.date}</time>

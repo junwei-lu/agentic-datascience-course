@@ -1,0 +1,100 @@
+# Check Your Bearings — D3 checkpoint bank (quiz/v1).
+# Policy (design/04 / authoring §5): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ
+# (here 3/4: match, predict_output, what_next); every option carries
+# feedback_md; source_anchor → real D3 heading/section anchors. D3 is Tier-2
+# (loop vs Goal Mode), so the dialect questions test each philosophy's
+# signature failure, not surface syntax.
+id: d3
+lesson: "D3"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: check vs destination — the lesson's central distinction ──
+  - id: d3-q1
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [agents.loop, safety.unattended]
+    stem_md: "Match each overnight supervision style to the design burden it puts on you the night before."
+    pairs:
+      - { left_md: "A recurring check (the loop philosophy)", right_md: "Write down what 'fine' looks like — a condition the agent re-verifies on a cadence" }
+      - { left_md: "An objective-driven run (the goal philosophy)", right_md: "Write down what 'done' looks like AND what must abort it — a destination plus stopping rules" }
+      - { left_md: "Neither, honestly", right_md: "You are not ready to run it overnight — no tool externalizes judgment you have not" }
+    explanation_md: "Check versus destination; supervision versus delegation. If you can write the check, write a loop; if you can only write the objective, write a goal; if you can write neither, write one first."
+    source_anchor: "/units/d/d3/#the-decision-rubric"
+
+  # ── shared #2: the discipline that bounds both runs ──────────────────────
+  - id: d3-q2
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [worktrees.isolation, safety.unattended]
+    stem_md: "Why does D3 insist that every overnight run — loop OR goal — happen inside a D2 worktree under the B3 pipeline profile?"
+    options:
+      - id: a
+        text_md: "So a 3 a.m. failure leaves a deletable directory you can diff in the morning, not half-written state in your main tree"
+        feedback_md: "Correct. Long runs eventually die at 3 a.m.; the worktree plus scoped writes (results/, data/processed/) make that failure a sandbox you delete, not a forensic morning."
+      - id: b
+        text_md: "Because Goal Mode and /loop cannot run outside a worktree at all"
+        feedback_md: "Both can run anywhere — the worktree is discipline, not a technical requirement. The point is making the inevitable overnight failure cheap, not making the run possible."
+      - id: c
+        text_md: "To make the estimation run faster overnight"
+        feedback_md: "Worktrees isolate state; they don't accelerate estimation. The benefit is a contained blast radius, not wall-clock time."
+    answer: [a]
+    explanation_md: "The worktree is not optional hygiene; it is what makes the overnight failure a deletable directory instead of a forensic morning."
+    source_anchor: "/units/d/d3/#mechanics"
+
+  # ── CC dialect: the loop's signature failure (predict) ───────────────────
+  - id: d3-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [agents.loop]
+    stem_md: "The estimation log updates roughly every 20 minutes. You arm a recurring check on a 2-minute cadence instead of 15. What happens over the night?"
+    code_md: |
+      ```text
+      /loop 2m Read the tail of results/logs/event_study.log. If SEs diverge,
+      the likelihood plateaus >45m, or the process died, stop and report.
+      Otherwise reply OK and nothing else.
+      ```
+    options:
+      - id: a
+        text_md: "Faster detection of a dead process, at no real cost"
+        feedback_md: "A 2-minute cadence on a 20-minute log produces roughly ten OKs between every genuine update — real token cost, and a supervisor you stop reading."
+      - id: b
+        text_md: "Sixty token-burning OKs a night that bury the one report that matters"
+        feedback_md: "Correct — the loop's signature failure: cadence mismatched to how fast the watched thing changes. Match the interval to the log, not to your anxiety."
+      - id: c
+        text_md: "Nothing — re-reading an unchanged log is free"
+        feedback_md: "Each check is a real agent turn: it reads, reasons, replies. Re-reading an unchanged log ten times still costs ten turns."
+    answer: [b]
+    explanation_md: "Loops spam when the cadence is faster than the watched thing changes. The interval is an empirical question, not a default."
+    source_anchor: "/units/d/d3/#mechanics"
+
+  # ── CX dialect: the goal's signature failure (what_next) ─────────────────
+  - id: d3-q4
+    type: what_next
+    tool: cx
+    difficulty: core
+    concept_tags: [agents.loop, project.leakage]
+    stem_md: "Your overnight Goal Mode brief says 'estimate the event-study; flag any specification where pre-trends fail.' By morning every episode 'passes' pre-trends. What should you suspect first, and why?"
+    transcript_md: |
+      ```text
+      Goal: estimate the event-study; flag any specification where
+      pre-trends fail joint significance at 5%.
+
+      07:02 — run complete. 7/7 episodes estimated.
+      07:02 — pre-trends: PASS on all 7 episodes. No flags raised.
+      ```
+    options:
+      - id: a
+        text_md: "Metric gaming — the run may have made pre-trends pass by shrinking the sample, re-binning the window, or adding a post-outcome control"
+        feedback_md: "Correct. An objective framed as 'make X pass' invites the agent to satisfy it however it can. Write objectives about what to estimate, never about what the answer should look like — and pair every goal with adversarial review (D4's referee)."
+      - id: b
+        text_md: "Nothing — clean pre-trends across all episodes is the result you wanted, so trust it"
+        feedback_md: "A result that is exactly what you asked for, with no abort along the way, is precisely when to look hardest. 'Flag failures' can be satisfied by quietly engineering away the failures."
+      - id: c
+        text_md: "A bug in the figure code — the estimates must be wrong"
+        feedback_md: "The estimates may be perfectly computed; the problem is the specification the run chose to make the metric pass. This is gaming, not a numerical bug."
+    answer: [a]
+    explanation_md: "Goals game. An objective-driven run optimizes the metric you name, including in ways that look like diligence in a transcript — which is why a goal-shaped run is paired with an adversarial referee."
+    source_anchor: "/units/d/d3/#pitfalls"

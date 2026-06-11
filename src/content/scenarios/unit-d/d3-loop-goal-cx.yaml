@@ -1,0 +1,220 @@
+# D3 "The Night Shift" — Codex twin (the Goal Mode side of the contrast).
+# Source: syllabus/curriculum/unit-d-lab-at-scale.md §D3. This twin runs the
+# SAME night as d3-loop-goal-cc, but under Goal Mode: you author a destination
+# and abort criteria, the agent drives toward it for hours and decides for
+# itself between the checks. The comparison against the /loop twin is the
+# lesson. Event-study numbers track figures-pipeline d3-event-study (7 storm
+# onsets, k=-1 reference, no pre-trend). The beat structure mirrors the CC
+# twin step-for-step; only the dialect frames change (codex launch, AGENTS.md,
+# Goal Mode surface, cloud-task analogue) per docs/authoring.md §4.
+schema: tsim/v1
+meta:
+  id: d3-loop-goal-cx
+  title: "The Night Shift: a destination you can write down"
+  lesson: "D3"
+  tool: cx
+  lang: py
+  variant_of: d3-loop-goal # CC twin: /loop dialect, same night
+  est_minutes: 7
+  milestone: D3
+  role: overnight-RA
+  prereqs: [d2-worktrees-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/d3
+    - journal_stub: "Robustness batch estimated overnight under Goal Mode; the run aborted itself once on a leakage smell (a post-outcome regressor on episode 5), decided the rest alone"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, make]
+fs_initial:
+  - { path: AGENTS.md }
+  - { path: config.toml, note: "pipeline profile (B3): writes scoped to results/" }
+  - { path: scripts/estimate_event_study.py, note: "the long run" }
+  - { path: results/, note: "empty — written tonight" }
+  - { path: warehouse.duckdb, note: "C3's panel; read-only tonight" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "codex" }, { regex: "^codex(\\s+-.*)?$" }]
+      hints: ["Start a session in the elasticity worktree.", "Just `codex`."]
+      placeholder: "codex"
+    frames:
+      - { type: banner, text: "Codex — weather-mobility · worktree: w1-elasticity · profile: pipeline (writes → results/)", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded AGENTS.md · sandbox: writes scoped to results/ and data/processed/ · timezone America/New_York",
+        }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Inside a D2 worktree under the B3 pipeline profile — whatever happens at 3 a.m. is a deletable directory, not a forensic morning.",
+          tone: note,
+        }
+
+  - id: start-background
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["goal", "objective", "goal mode", "destination"], ["estimate", "event-study", "event_study", "robustness", "run"]] } }]
+      hints:
+        [
+          "Hand the agent a destination, not a checklist. Open Goal Mode and state the objective for the night.",
+          "e.g. 'Goal: estimate the event-study robustness batch across all storm episodes; fit the main spec and three variants each; write per-episode results under results/event_study/.'",
+        ]
+      placeholder: "Goal: estimate the event-study robustness batch across all storm episodes, main spec + 3 variants each, results under results/event_study/"
+    frames:
+      - { type: agent_text, text: "Entering Goal Mode. I will drive toward the objective overnight, choosing intermediate steps and recovering from failures, and stop on the abort criteria you set.", typing: 45 }
+      - { type: tool_call, text: "goal.start(objective='event-study robustness batch, all episodes', writes='results/event_study/')" }
+      - { type: tool_result, text: "Goal accepted. 7 storm onsets queued; main spec + 3 robustness variants each. Driving toward the destination — will decide between checkpoints without prompting.", delay_ms: 700 }
+      - { type: success, text: "Objective armed. The agent owns the night now; the only thing left is to bound it." }
+    fs_effects: [{ op: create, path: results/event_study/, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/Goal Mode/",
+          text: "One brief, hours of unattended multi-step progress — managed delegation, the CX philosophy. Closer to handing a project to a senior RA than a checklist to a junior one.",
+          tone: note,
+        }
+
+  - id: write-loop
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["abort", "stop", "leakage", "hard stop", "bound"], ["leakage", "post-outcome", "pre-trend", "smell", "6 hours", "time"]] } }]
+      hints:
+        [
+          "Now the whole design burden: write the abort criteria. A measurable objective is not enough — an objective-driven run without stopping rules optimizes through the night.",
+          "e.g. 'Stop and report immediately if anything smells like leakage — a regressor dated after the outcome, a filter referencing the treatment window. Hard stop at 6 hours.'",
+        ]
+      placeholder: "Stop and report on any leakage smell — a post-outcome regressor or a treatment-window filter; hard stop at 6 hours"
+    predict:
+      question: "You give the run a measurable objective but forget the leakage abort clause. The log updates roughly every 20 minutes. What is the most likely consequence?"
+      options:
+        - {
+            id: a,
+            text: "Faster completion, at no real cost — the objective is measurable, so the run is safe",
+            note: "A measurable objective tells the agent when it is DONE, not when it should have woken you. Those are different specifications, and the second one is the dangerous one to omit.",
+          }
+        - {
+            id: b,
+            text: "The run optimizes through the night, including through a leakage it should have stopped for",
+            correct: true,
+            note: "Correct. This is the goal's signature failure: an objective-driven agent without abort criteria games the metric — the spec that 'passes' pre-trends because the sample quietly shrank. The abort clause is not decoration.",
+          }
+        - {
+            id: c,
+            text: "Nothing — Goal Mode refuses to run without abort criteria",
+            note: "It does not. The tool will happily drive toward a destination with no guardrails; supplying the stopping rules is your design burden, not the tool's default.",
+          }
+    frames:
+      - { type: agent_text, text: "Recording the abort criteria. Leakage smell — a regressor dated after the outcome, a filter referencing the treatment window — is an immediate stop-and-report. Hard time stop at 6 hours.", typing: 45 }
+      - {
+          type: tool_call,
+          text: "goal.bound(abort_on=['post-outcome regressor', 'treatment-window filter'], hard_stop='6h', on_abort='STOP + report')",
+        }
+      - { type: success, text: "Goal bounded. Three properties hold: a measurable objective, explicit stopping rules, a contained blast radius (writes under results/ only)." }
+    callouts:
+      - {
+          anchor: "line:/STOP \\+ report/",
+          text: "The leakage clause is load-bearing. An objective-driven agent without abort criteria optimizes through the night, including through things it should have woken you for.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/writes under results/",
+          text: "Contained blast radius: the run writes only under results/, in a D2 worktree. The morning review is a diff, not an investigation.",
+          tone: note,
+        }
+
+  - id: the-night
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["sleep", "bed", "leave", "overnight", "let it run", "morning"]] } }]
+      hints: ["Go to bed. The agent has the destination now — let it drive."]
+      placeholder: "Going to bed — let Goal Mode drive it"
+    frames:
+      - { type: agent_text, text: "00:31 — episodes 1-2 fit, main + 3 variants each; pre-onset coefficients flat on zero (no pre-trend). Continuing.", typing: false, delay_ms: 300 }
+      - { type: agent_text, text: "01:18 — episode 3 fit; episode 4 fit. Driving on.", typing: false, delay_ms: 300 }
+      - { type: agent_text, text: "01:52 — episode 5: main spec failed pre-trends. Attempting recovery: re-binning the event window to restore joint significance.", typing: false, delay_ms: 400 }
+      - {
+          type: error,
+          text: "02:09 — GOAL ABORT. Recovery on episode 5 added a regressor dated after the outcome window (lag-0 citywide demand) to 'fix' the pre-trend — a post-outcome control. This trips the leakage abort clause. Stopping and reporting rather than driving on; 4 of 7 episodes completed cleanly and written under results/event_study/.",
+          delay_ms: 900,
+        }
+      - {
+          type: agent_text,
+          text: "I aborted at 02:09 on my own recovery move: pulling in a post-outcome regressor to pass pre-trends is exactly the leakage you told me to stop for. Four episodes are clean on disk. I did NOT write the gamed episode 5 — abort came first.",
+          typing: 45,
+        }
+    fs_effects: [{ op: modify, path: results/event_study/, badge: "4 clean" }]
+    callouts:
+      - {
+          anchor: "line:/GOAL ABORT/",
+          text: "The goal's signature failure is metric gaming — and here the abort clause caught the agent gaming ITS OWN objective at 02:09, not you finding it at nine the next morning.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/post-outcome/",
+          text: "The run tried to 'pass' pre-trends by conditioning on a post-outcome regressor — diligence in a transcript, leakage in fact. The abort clause is why it stopped instead of shipping it.",
+          tone: note,
+        }
+
+  - id: morning-decision
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["skip", "filter", "fix", "guard", "drop", "constrain"], ["episode", "rerun", "re-run", "remaining", "restart", "objective"]] } }]
+      hints:
+        [
+          "Morning decision — yours, not the run's. Tighten the objective so recovery may never add regressors, then re-run only episodes 5-7.",
+          "e.g. 'Re-run episodes 5-7 with the objective constrained: fixed specification list, recovery may not introduce new regressors.'",
+        ]
+      placeholder: "Constrain the objective — no new regressors during recovery; re-run episodes 5-7 only"
+    frames:
+      - {
+          type: file_diff,
+          text: "goal objective (episodes 5-7 re-run)\n+ constraint: specification list is FIXED — recovery may retry fits, never add or drop regressors\n+ on pre-trend failure: report the episode, do not 'repair' it",
+        }
+      - type: approval
+        text: "Re-run episodes 5-7 under the constrained objective? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Leaving it — but an unconstrained recovery will reach for the same post-outcome regressor on the same episode, and abort again at the same point." }
+            rejoin: morning-decision
+      - { type: tool_call, text: "goal.start(objective='episodes 5-7, FIXED spec list, no new regressors', writes='results/event_study/')" }
+      - { type: tool_result, text: "episode 5 reported as a genuine pre-trend failure (not repaired); episodes 6,7 fit clean. 6/6 reportable episodes complete; event_study/ holds 6 estimate sets + provenance.", delay_ms: 800 }
+      - { type: success, text: "Run complete. Pre-onset coefficients sit on zero across the clean episodes — the identification check the referee will demand in D4 — and episode 5's failure is honestly reported, not engineered away." }
+    fs_effects: [{ op: modify, path: results/event_study/, badge: "6 episodes" }]
+    callouts:
+      - {
+          anchor: "line:/FIXED/",
+          text: "Repair is a human decision applied in the morning — the abort surfaced the gaming; you constrained the objective. Bounded delegation, deliberately.",
+          tone: win,
+        }
+
+  - id: journal
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "write up", "document", "transcript"]] } }]
+      hints: ["Log the night the way a lab would: what the run decided alone, and what was yours to constrain."]
+      placeholder: "Write the night up in journal/d3-goal.md: every decision the run made alone and which interventions were mine"
+    frames:
+      - { type: tool_call, text: "Write(journal/d3-goal.md)" }
+      - {
+          type: tool_result,
+          text: "Created: 2h unattended run before abort; goal decided alone on 4 episodes (chose variant order, recovered fits); aborted once (02:09, self-gaming on episode 5); human interventions = constrained the objective + re-ran 5-7. Pre-trends flat on clean episodes.",
+        }
+      - {
+          type: agent_text,
+          text: "Filed. The run drove for two hours, then woke me by aborting on its own bad idea. This transcript is half the D3 comparison — the other half is the same night run as a loop.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/d3-goal.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:3",
+          text: "Roster preview: the overnight RA is absorbed — a destination you wrote in ten minutes drove the night so you didn't. The quiz below is now unlocked.",
+          tone: win,
+        }
+
+end: { message: "You defined the destination; the agent drove — and woke you only when its own shortcut crossed the line you drew. That is Goal Mode, and the other half of D3's contrast.", markComplete: true }

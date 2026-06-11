@@ -85,6 +85,13 @@
   background: var(--syntax-highlight);
   box-shadow: inset 3px 0 0 var(--gilt);
 }
+/* The gilt wash darkens the parchment, so marginalia-grade text (ink-500)
+   drops below AA on the active lane — lift it to ink-700 there. */
+.fb-lane[data-active] .fb-track,
+.fb-lane[data-active] .fb-spec-meta,
+.fb-lane[data-active] .fb-waiting {
+  color: var(--ink-700);
+}
 .fb-track {
   flex: none;
   width: 2.5ch;

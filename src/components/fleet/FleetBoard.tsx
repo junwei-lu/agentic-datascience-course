@@ -188,8 +188,13 @@ export default function FleetBoard({ title, source, specs }: FleetBoardProps) {
         </ol>
 
         {/* ── The assembling specification curve ────────────────────────── */}
-        <figure className="fb-curve" aria-label="Specification curve — coefficients sorted ascending with 95% confidence intervals">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" preserveAspectRatio="xMidYMid meet">
+        <figure className="fb-curve">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            role="img"
+            aria-label="Specification curve — returned coefficients sorted ascending with 95% confidence intervals; the baited endogenous spec sits off-trend"
+            preserveAspectRatio="xMidYMid meet"
+          >
             {zeroY !== null && (
               <line className="fb-zero" x1={padL} y1={zeroY} x2={W - padR} y2={zeroY} />
             )}

@@ -17,6 +17,7 @@ import { parityRowSchema } from './schemas/parity';
 import { quizSchema } from './schemas/quiz';
 import { rosterRowSchema } from './schemas/roster';
 import { registrySchema, scenarioSchema } from './schemas/scenario';
+import { specManifestSchema } from './schemas/spec-manifest';
 
 /**
  * Lesson frontmatter (design/03 §Lesson frontmatter). Chips, breadcrumbs,
@@ -147,9 +148,21 @@ const films = defineCollection({
   schema: filmSchema,
 });
 
+/**
+ * spec-manifest/v1 (schemas/spec-manifest.ts) — the D4 experiment-contract
+ * manifest shared by both D4 widgets. Entry id = data.id (CI-enforced =
+ * filename stem), so `<FleetBoard manifest="weather-mobility" />` and
+ * `<CostCalculator manifest="weather-mobility" />` resolve via getEntry().
+ */
+const specs = defineCollection({
+  loader: glob({ pattern: '*.{yaml,yml}', base: './src/content/specs' }),
+  schema: specManifestSchema,
+});
+
 export const collections = {
   lessons,
   units,
+  specs,
   scenarios,
   registry,
   quizzes,

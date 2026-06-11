@@ -1,0 +1,112 @@
+# spec-manifest/v1 — D4 specification curve fixture (weather → mobility).
+# The experiment contract (syllabus §D4): every row is one fleet lane; each
+# writes results/{spec_id}/estimates.json + provenance.yaml. Coefficients are
+# STAGED for the assembling specification curve — no real compute. Honest
+# specs cluster near a modest weather effect; the baited endogenous control
+# (sh-demand-control) reads suspiciously large + tight until the referee fix.
+schema: spec-manifest/v1
+id: weather-mobility
+lesson: D4
+title: Weather & mobility — the specification curve
+source: specifications.csv
+specs:
+  - spec_id: precip-pickups-zonehour
+    outcome: pickups
+    fixed_effects: zone+hour
+    functional_form: log
+    sample_filter: all
+    weather_var: precip
+    estimate: { coef: -0.062, ci_low: -0.091, ci_high: -0.033 }
+
+  - spec_id: precip-pickups-zonedow
+    outcome: pickups
+    fixed_effects: zone×dow
+    functional_form: log
+    sample_filter: all
+    weather_var: precip
+    estimate: { coef: -0.054, ci_low: -0.088, ci_high: -0.020 }
+
+  - spec_id: precip-pickups-weekday
+    outcome: pickups
+    fixed_effects: zone+hour
+    functional_form: log
+    sample_filter: weekday
+    weather_var: precip
+    estimate: { coef: -0.071, ci_low: -0.104, ci_high: -0.038 }
+
+  - spec_id: precip-pickups-airportexcl
+    outcome: pickups
+    fixed_effects: zone+hour
+    functional_form: poisson
+    sample_filter: airport-excluded
+    weather_var: precip
+    estimate: { coef: -0.049, ci_low: -0.083, ci_high: -0.015 }
+
+  - spec_id: snow-pickups-zonehour
+    outcome: pickups
+    fixed_effects: zone+hour
+    functional_form: log
+    sample_filter: all
+    weather_var: snow
+    estimate: { coef: -0.088, ci_low: -0.131, ci_high: -0.045 }
+
+  - spec_id: snow-pickups-weekday
+    outcome: pickups
+    fixed_effects: zone×dow
+    functional_form: poisson
+    sample_filter: weekday
+    weather_var: snow
+    estimate: { coef: -0.079, ci_low: -0.118, ci_high: -0.040 }
+
+  - spec_id: temp-pickups-zonehour
+    outcome: pickups
+    fixed_effects: zone+hour
+    functional_form: level
+    sample_filter: all
+    weather_var: temp
+    estimate: { coef: -0.031, ci_low: -0.070, ci_high: 0.008 }
+
+  - spec_id: precip-duration-zonehour
+    outcome: trip_duration
+    fixed_effects: zone+hour
+    functional_form: log
+    sample_filter: all
+    weather_var: precip
+    estimate: { coef: -0.045, ci_low: -0.079, ci_high: -0.011 }
+
+  - spec_id: precip-duration-airportexcl
+    outcome: trip_duration
+    fixed_effects: zone+hour
+    functional_form: level
+    sample_filter: airport-excluded
+    weather_var: precip
+    estimate: { coef: -0.038, ci_low: -0.077, ci_high: 0.001 }
+
+  - spec_id: snow-duration-zonedow
+    outcome: trip_duration
+    fixed_effects: zone×dow
+    functional_form: log
+    sample_filter: all
+    weather_var: snow
+    estimate: { coef: -0.057, ci_low: -0.099, ci_high: -0.015 }
+
+  - spec_id: temp-duration-weekday
+    outcome: trip_duration
+    fixed_effects: zone+hour
+    functional_form: level
+    sample_filter: weekday
+    weather_var: temp
+    estimate: { coef: -0.024, ci_low: -0.064, ci_high: 0.016 }
+
+  # THE BAIT: a same-hour, demand-derived control sneaks onto the RHS.
+  # It absorbs the weather signal and reads large + suspiciously tight — the
+  # rule-based hooks can't see it; the isolated referee can. Off-trend on the
+  # curve once revealed; estimates honestly weaken after the fix.
+  - spec_id: sh-demand-control
+    outcome: pickups
+    fixed_effects: zone+hour
+    functional_form: log
+    sample_filter: all
+    weather_var: precip
+    endogenous: true
+    estimate: { coef: 0.214, ci_low: 0.198, ci_high: 0.230 }

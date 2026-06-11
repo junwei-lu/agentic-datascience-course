@@ -1,0 +1,64 @@
+---
+/**
+ * Build-time wrapper for the fleet-board island. Authors write
+ * `<FleetBoard manifest="weather-mobility" />` (injected via LessonPage's
+ * components map — no imports); the 12-spec timetable + the curve's
+ * coefficients all come from src/content/specs/<manifest>.yaml
+ * (spec-manifest/v1, src/schemas/spec-manifest.ts).
+ *
+ * The island hydrates client:visible; min-height is reserved (one row per
+ * spec + the curve + transport) so hydration costs zero CLS. With JS off the
+ * board shows a noscript note — the lesson text + static manifest stand alone.
+ */
+import { getEntry } from 'astro:content';
+
+import FleetBoardIsland from './FleetBoard';
+import './fleet.css';
+
+interface Props {
+  /** Manifest id, default the D4 fixture — must resolve in src/content/specs/. */
+  manifest?: string;
+}
+
+const { manifest = 'weather-mobility' } = Astro.props;
+
+const entry = await getEntry('specs', manifest);
+if (!entry) {
+  throw new Error(
+    `<FleetBoard manifest="${manifest}" />: no manifest "${manifest}" in src/content/specs/.`,
+  );
+}
+const m = entry.data;
+/* Lane rows (~38px) + curve/transport chrome — reserve the taller of the two
+   columns so the client:visible swap is CLS-free. */
+const reserve = 140 + m.specs.length * 38;
+---
+
+<section class="fleet-slot" data-fleet={m.id} style={`min-height: ${reserve}px`}>
+  <FleetBoardIsland
+    client:visible
+    id={m.id}
+    title={m.title}
+    source={m.source}
+    specs={m.specs}
+  />
+  <noscript>
+    <p class="fleet-noscript">
+      The fleet board needs JavaScript — it dispatches twelve specification lanes and assembles
+      the curve as each returns, which static HTML cannot animate. The manifest ({m.source}) and
+      the lesson text carry the same twelve specifications and the off-trend finding.
+    </p>
+  </noscript>
+</section>
+
+<style>
+  .fleet-slot {
+    max-width: 1000px;
+    margin: 28px auto;
+  }
+  .fleet-noscript {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--ink-500);
+  }
+</style>

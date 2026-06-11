@@ -1,0 +1,60 @@
+---
+/**
+ * Build-time wrapper for the token-cost calculator island. Authors write
+ * `<CostCalculator manifest="weather-mobility" />` (injected via LessonPage's
+ * components map — no imports). The only build-time data is the manifest's
+ * spec count, which seeds the preset fleet size (design/04 #12: "preset = the
+ * 12-spec manifest"); all the economics are live in the island (cost.ts).
+ *
+ * Hydrates client:visible; min-height reserved (two-column form + readout) so
+ * the swap is CLS-free. With JS off, a noscript note — the calculator is
+ * exploratory, the D4 budget lesson stands in the prose.
+ */
+import { getEntry } from 'astro:content';
+
+import CostCalculatorIsland from './CostCalculator';
+import './fleet.css';
+
+interface Props {
+  /** Manifest whose spec count seeds the preset (default the D4 fixture). */
+  manifest?: string;
+}
+
+const { manifest = 'weather-mobility' } = Astro.props;
+
+const entry = await getEntry('specs', manifest);
+if (!entry) {
+  throw new Error(
+    `<CostCalculator manifest="${manifest}" />: no manifest "${manifest}" in src/content/specs/.`,
+  );
+}
+const presetFleetSize = entry.data.specs.length;
+const presetLabel = entry.data.source;
+---
+
+<section class="cc-slot" style="min-height: 360px">
+  <CostCalculatorIsland
+    client:visible
+    presetFleetSize={presetFleetSize}
+    presetLabel={presetLabel}
+  />
+  <noscript>
+    <p class="cc-noscript">
+      The token-cost calculator needs JavaScript — it recomputes cost and wall-clock as you change
+      fleet size, tier, and the concurrency cap. The D4 budget-first rule is covered in the lesson
+      text: fan-out multiplies tokens; the cap buys wall-clock, not a discount.
+    </p>
+  </noscript>
+</section>
+
+<style>
+  .cc-slot {
+    max-width: 1000px;
+    margin: 28px auto;
+  }
+  .cc-noscript {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--ink-500);
+  }
+</style>

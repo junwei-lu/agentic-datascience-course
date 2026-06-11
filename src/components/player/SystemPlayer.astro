@@ -1,0 +1,71 @@
+---
+/**
+ * System Player — build-time wrapper for the step-through island.
+ *
+ * Authors write `<SystemPlayer id="f2-hook-lifecycle" />` (injected via
+ * LessonPage's components map). At build this resolves the film from the
+ * films collection (getEntry), inlines its diagram SVG as STATIC markup
+ * (visible with JS off; zero island bytes), renders caption markdown to
+ * HTML and resolves code `ref`s (render-film.ts — the client ships no
+ * markdown code and no file I/O), then hands plain JSON to the
+ * client:visible island. The island addresses the diagram by DOM id and
+ * drives the lockstep highlight via CSS class toggles.
+ *
+ * validate-content has already proven every step's active ids against the
+ * SVG's data-node/data-edge contract — a dangling id fails CI, not here.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { getEntry } from 'astro:content';
+
+import SystemPlayerIsland from './SystemPlayer';
+import { renderFilm } from './render-film';
+import './player.css';
+
+interface Props {
+  /** Film id from the films collection, e.g. "f2-hook-lifecycle". */
+  id: string;
+}
+
+const { id } = Astro.props;
+
+const entry = await getEntry('films', id);
+if (!entry) {
+  throw new Error(`<SystemPlayer id="${id}" />: no film "${id}" in src/content/films/.`);
+}
+const film = entry.data;
+
+const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+const svg = readFileSync(join(repoRoot, film.svg), 'utf8');
+const rendered = renderFilm(film, (ref) => readFileSync(join(repoRoot, ref), 'utf8'));
+
+const diagramId = `sp-diagram-${id}`;
+const hasCode = film.steps.some((s) => s.code !== undefined);
+---
+
+<section class="player-slot" data-film={id} id={`system-player-${id}`}>
+  <header class="sp-plate-head">
+    <span class="sp-plate-kicker">System Player</span>
+    <span class="sp-plate-title">film — {film.title}</span>
+  </header>
+  <figure class="sp-diagram" id={diagramId}>
+    <Fragment set:html={svg} />
+  </figure>
+  <div class:list={['sp-island', { 'sp-has-code': hasCode }]}>
+    <SystemPlayerIsland
+      client:visible
+      filmId={id}
+      title={film.title}
+      diagramId={diagramId}
+      steps={rendered.steps}
+    />
+  </div>
+  <noscript>
+    <p class="sp-noscript">
+      The step-through player needs JavaScript — the diagram above shows the whole picture at
+      once, and the surrounding lesson text walks the same beats in order.
+    </p>
+  </noscript>
+</section>

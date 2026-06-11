@@ -31,26 +31,83 @@ export interface PageItem {
  * "hooks" over "h… o… o… k…"); pinned in palette-lib.test.ts. A match that
  * begins at the very start of the haystack gets a small tiebreak bonus.
  * Query whitespace is ignored so "c 2" still finds "C2".
+ *
+ * Placement is OPTIMAL, not greedy-leftmost: a dynamic program maximises the
+ * total over every valid subsequence placement, so a later contiguous run is
+ * preferred even when an earlier partial match exists ('c2' in "catch c2
+ * drift" finds the real "c2" run rather than the stray 'c' of "catch").
  */
 export function fuzzyScore(query: string, text: string): number {
   const q = query.toLowerCase().replace(/\s+/g, '');
   if (q.length === 0) return 1;
   const t = text.toLowerCase();
-  let score = 0;
-  let from = 0;
-  let prevHit = -2;
-  let firstHit = -1;
-  for (const ch of q) {
-    const idx = t.indexOf(ch, from);
-    if (idx === -1) return 0;
-    if (idx === prevHit + 1) score += 4; // contiguous run — the strongest signal
-    else if (idx === 0 || !/[a-z0-9]/.test(t.charAt(idx - 1))) score += 3; // word start
-    else score += 1; // scattered
-    if (firstHit === -1) firstHit = idx;
-    prevHit = idx;
-    from = idx + 1;
+
+  const isWordChar = (i: number): boolean => /[a-z0-9]/.test(t.charAt(i));
+  // Weight of matching q-char `qi` at text position `i`, given the previous
+  // q-char matched at `prev` (-1 = none yet).
+  const weight = (i: number, prev: number): number => {
+    if (prev >= 0 && i === prev + 1) return 4; // contiguous run
+    if (i === 0 || !isWordChar(i - 1)) return 3; // word start
+    return 1; // scattered
+  };
+
+  // prevRow[i] = best score for placing q[0..qi] with qi landing at text
+  // index i (−Infinity = unreachable); startRow[i] carries the text index
+  // where that best path began, so the start-of-haystack tiebreak survives
+  // optimal (non-greedy) placement.
+  let prevRow: number[] = new Array(t.length).fill(-Infinity);
+  let startRow: number[] = new Array(t.length).fill(-1);
+  for (let i = 0; i < t.length; i++) {
+    if (t.charAt(i) === q.charAt(0)) {
+      prevRow[i] = weight(i, -1);
+      startRow[i] = i;
+    }
   }
-  return score + (firstHit === 0 ? 1 : 0);
+
+  for (let qi = 1; qi < q.length; qi++) {
+    const ch = q.charAt(qi);
+    const row: number[] = new Array(t.length).fill(-Infinity);
+    const starts: number[] = new Array(t.length).fill(-1);
+    // For each landing `i`, the best comes from EITHER a contiguous step from
+    // i-1 (weight 4), or any earlier non-adjacent placement (word-start /
+    // scattered weight). Track the best non-adjacent prior placement in O(n).
+    let bestPrior = -Infinity; // max prevRow[k] for k ≤ i-2
+    let bestPriorStart = -1;
+    for (let i = 1; i < t.length; i++) {
+      if (i >= 2 && prevRow[i - 2] > bestPrior) {
+        bestPrior = prevRow[i - 2];
+        bestPriorStart = startRow[i - 2];
+      }
+      if (t.charAt(i) !== ch) continue;
+      let best = -Infinity;
+      let start = -1;
+      if (prevRow[i - 1] > -Infinity) {
+        best = prevRow[i - 1] + 4; // contiguous run
+        start = startRow[i - 1];
+      }
+      if (bestPrior > -Infinity && bestPrior + weight(i, -1) > best) {
+        best = bestPrior + weight(i, -1);
+        start = bestPriorStart;
+      }
+      row[i] = best;
+      starts[i] = start;
+    }
+    prevRow = row;
+    startRow = starts;
+  }
+
+  let score = -Infinity;
+  let start = -1;
+  for (let i = 0; i < t.length; i++) {
+    if (prevRow[i] > score) {
+      score = prevRow[i];
+      start = startRow[i];
+    }
+  }
+  if (score === -Infinity) return 0;
+  // Start-of-haystack tiebreak: a match anchored at the very start (the
+  // original's firstHit === 0).
+  return score + (start === 0 ? 1 : 0);
 }
 
 /** Everything a page can be found by: code, title, unit, level, features. */

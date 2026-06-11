@@ -47,7 +47,13 @@ const hub = route.find((u) => u.unit === unit.data.unit);
 if (!hub) throw new Error(`UnitHub: unit "${unit.data.unit}" missing from the course outline.`);
 
 const opener = openerFiles[`../assets/atlas/landmarks/${hub.landmarkId.replace(/^lm-/, '')}-96.svg`] ?? '';
-const spot = spotFiles[`../assets/atlas/openers/${hub.unit}.svg`] ?? '';
+// The opener spot illustration carries its accessible name in <title>; give
+// the root SVG an explicit role="img" so AT exposes it as one labelled image
+// rather than guessing from a graphics-document root (issue #43 / #40).
+const spot = (spotFiles[`../assets/atlas/openers/${hub.unit}.svg`] ?? '').replace(
+  /<svg\b(?![^>]*\brole=)/,
+  '<svg role="img"',
+);
 const NUMERALS: Record<string, string> = { a: 'I', b: 'II', c: 'III', d: 'IV', e: 'V', f: 'VI' };
 const numeral = NUMERALS[hub.unit];
 
@@ -80,7 +86,8 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
         <a href={withBase('/')}>The map</a>
         <span aria-hidden="true">·</span>
         <span aria-current="page">Unit {hub.unit.toUpperCase()}</span>
-        <button class="hub-roster-trigger" type="button" data-roster-trigger>Roster</button>
+        <!-- hidden until drawers.ts wires it (dead without JS). -->
+        <button class="hub-roster-trigger" type="button" data-roster-trigger hidden>Roster</button>
       </p>
 
       <div class="hub-masthead">

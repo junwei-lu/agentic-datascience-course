@@ -1,0 +1,6 @@
+# Lab-roster row for B1 (one row per lesson).
+lesson: b1
+role: "the lab manual nobody writes — the institutional knowledge that lives in your head"
+feature: "instruction files (CLAUDE.md / AGENTS.md) + auto-memory + the A/B demonstration"
+humanTime: "~30 min re-onboarding every new RA, every time — plus the afternoons lost to landmines no one wrote down"
+agentTime: "written once in an hour; reloaded free at the start of every session thereafter"

@@ -197,7 +197,62 @@ export const scenarioSchema = z
     steps: z.array(stepSchema).min(1),
     end: z.object({ message: z.string(), markComplete: z.boolean() }).strict(),
   })
-  .strict();
+  .strict()
+  /**
+   * Cross-cutting integrity rules (original #13 'Zod superRefine pass'):
+   *  - branch only on approval frames;
+   *  - every branch `goto`/`rejoin` resolves to a real step id ("next" is a
+   *    reserved goto keyword, always legal);
+   *  - a predict frame names exactly one correct option.
+   * (The three-strike hint cap is enforced inline by `hints` `.max(3)`.)
+   */
+  .superRefine((scenario, ctx) => {
+    const stepIds = new Set(scenario.steps.map((s) => s.id));
+
+    scenario.steps.forEach((step, si) => {
+      // predict: exactly one correct option.
+      if (step.predict) {
+        const correct = step.predict.options.filter((o) => o.correct === true).length;
+        if (correct !== 1) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['steps', si, 'predict', 'options'],
+            message: `predict must have exactly one correct option (found ${correct})`,
+          });
+        }
+      }
+
+      step.frames.forEach((frame, fi) => {
+        if (!frame.branch) return;
+        // branch only on approval frames.
+        if (frame.type !== 'approval') {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['steps', si, 'frames', fi, 'branch'],
+            message: `branch is only allowed on an "approval" frame (found "${frame.type}")`,
+          });
+        }
+        for (const armKey of ['y', 'n'] as const) {
+          const arm = frame.branch[armKey];
+          if (!arm) continue;
+          if (arm.goto !== undefined && arm.goto !== 'next' && !stepIds.has(arm.goto)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['steps', si, 'frames', fi, 'branch', armKey, 'goto'],
+              message: `branch goto "${arm.goto}" does not match any step id`,
+            });
+          }
+          if (arm.rejoin !== undefined && !stepIds.has(arm.rejoin)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['steps', si, 'frames', fi, 'branch', armKey, 'rejoin'],
+              message: `branch rejoin "${arm.rejoin}" does not match any step id`,
+            });
+          }
+        }
+      });
+    });
+  });
 
 export type Scenario = z.infer<typeof scenarioSchema>;
 

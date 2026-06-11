@@ -67,10 +67,23 @@ function syncBars(prefs: PrefDetail = getPrefs()): void {
 let uid = 0;
 
 function wirePanels(): void {
-  for (const root of document.querySelectorAll<HTMLElement>('[data-tooltabs]')) {
+  const roots = document.querySelectorAll<HTMLElement>('[data-tooltabs]');
+  // Multiple ToolTabs on one page would otherwise share accessible names
+  // ("Agent" tablists, "Claude Code"/"Codex" panels) and trip axe's
+  // landmark-unique rule. When there is more than one, stamp each instance
+  // with a 1-based ordinal so every tablist and tabpanel name is unique.
+  const multi = roots.length > 1;
+  let instance = 0;
+  for (const root of roots) {
     const bar = root.querySelector<HTMLElement>('[data-tabbar]');
     if (!bar || bar.dataset.wired) continue;
     bar.dataset.wired = 'true';
+    instance += 1;
+    const suffix = multi ? ` (${instance})` : '';
+    if (suffix) {
+      const base = bar.getAttribute('aria-label') ?? 'Agent';
+      bar.setAttribute('aria-label', `${base}${suffix}`);
+    }
     for (const tab of tabsOf(bar)) {
       const panel = root.querySelector<HTMLElement>(`:scope [data-vt="${tab.dataset.value}"]`);
       if (!panel) continue;
@@ -78,7 +91,15 @@ function wirePanels(): void {
       if (!tab.id) tab.id = `ads-tab-${uid}`;
       if (!panel.id) panel.id = `ads-panel-${uid}`;
       tab.setAttribute('aria-controls', panel.id);
-      panel.setAttribute('aria-labelledby', tab.id);
+      if (suffix) {
+        // labelledby would resolve to the tab text alone (duplicated across
+        // instances); a unique aria-label disambiguates the panel. Don't set
+        // both — aria-labelledby wins, so it must be removed here.
+        panel.setAttribute('aria-label', `${tab.textContent?.trim() ?? ''}${suffix}`);
+        panel.removeAttribute('aria-labelledby');
+      } else {
+        panel.setAttribute('aria-labelledby', tab.id);
+      }
     }
   }
 }

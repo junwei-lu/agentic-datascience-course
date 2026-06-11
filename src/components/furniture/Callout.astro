@@ -26,7 +26,7 @@ const META: Record<Props['kind'], { label: string; glyph: string }> = {
 const meta = META[kind];
 ---
 
-<aside class:list={['callout', `callout-${kind}`]}>
+<div class:list={['callout', `callout-${kind}`]}>
   <p class="callout-label">
     <span class="callout-glyph" aria-hidden="true">{meta.glyph}</span>
     {title ?? meta.label}
@@ -34,7 +34,7 @@ const meta = META[kind];
   <div class="callout-body">
     <slot />
   </div>
-</aside>
+</div>
 
 <style>
   .callout {

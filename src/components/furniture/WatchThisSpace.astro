@@ -12,12 +12,12 @@ interface Props {
 const { date } = Astro.props;
 ---
 
-<aside class="watch-this-space">
+<div class="watch-this-space">
   <span class="wts-mark" aria-hidden="true">※</span>
   <span class="wts-label">Watch this space</span>
   {date && <time datetime={date}>as of {date}</time>}
   <span class="wts-note"><slot /></span>
-</aside>
+</div>
 
 <style>
   .watch-this-space {

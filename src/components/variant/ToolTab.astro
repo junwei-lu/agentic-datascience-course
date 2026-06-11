@@ -14,10 +14,10 @@ const glyph = tool === 'cc' ? '✳' : '⬡';
 ---
 
 <section class:list={['tooltab', `tooltab-${tool}`]} data-vt={tool} role="tabpanel" tabindex="0">
-  <h4 class="variant-heading" data-axis="tool">
+  <h3 class="variant-heading" data-axis="tool">
     <span aria-hidden="true">{glyph}</span>
     {label}
-  </h4>
+  </h3>
   <slot />
 </section>
 

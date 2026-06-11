@@ -121,7 +121,7 @@ A skill is a `SKILL.md` under `.claude/skills/<name>/`, committed with
 the repo so it arrives with the clone. You invoke it by its name as a
 slash command — authoring `clean-trips` gives you `/clean-trips`:
 
-```text title=".claude/skills/ — the project's method, versioned"
+```text title="skills/ — the project's method, versioned (.claude/skills in CC, .agents/skills in CX)"
 .claude/skills/
 ├── clean-trips/SKILL.md       → invoke /clean-trips
 ├── paper-summary/SKILL.md     → invoke /paper-summary
@@ -177,7 +177,7 @@ implementation comes in both of the lab's languages:
 <LangPair>
   <Lang lang="py">
 
-```python title=".claude/skills/clean-trips/clean.py — the procedure's teeth"
+```python title="clean-trips/clean.py — the procedure's teeth"
 import duckdb
 
 # Each filter is a (predicate, rationale) pair. The rationale is the
@@ -208,7 +208,7 @@ for i, why, n in cascade:
   </Lang>
   <Lang lang="r">
 
-```r title=".claude/skills/clean-trips/clean.R — the procedure's teeth"
+```r title="clean-trips/clean.R — the procedure's teeth"
 library(duckdb)
 
 # Each filter is a (predicate, rationale) pair. The rationale is the
@@ -253,7 +253,7 @@ summaries are comparable and a related-work section assembles itself.
 The skill's body is mostly the template and the rule that every field
 cite a page.
 
-```markdown title=".claude/skills/paper-summary/SKILL.md (body excerpt)"
+```markdown title="paper-summary/SKILL.md (body excerpt)"
 ## Procedure
 Read the paper and emit exactly these six fields, one page total.
 Cite a page or section for every empirical claim — no field may be
@@ -275,7 +275,7 @@ questions a good critique always asks of a research design. Used on your
 own design in D1, and the seed that becomes the adversarial referee in
 D4 and F1.
 
-```markdown title=".claude/skills/demanding-adviser/SKILL.md (body excerpt)"
+```markdown title="demanding-adviser/SKILL.md (body excerpt)"
 ## Procedure
 Critique the supplied research design as a demanding but fair adviser.
 Be specific to THIS design — never generic. For each issue, name the

@@ -19,7 +19,7 @@ questions:
     options:
       - id: a
         text_md: "The isolated adviser never read your reasoning, so it inherited none of your rationalizations — it is a second opinion, not your first one restated"
-        feedback_md: "Correct. A critic inside your session has read every step toward the answer you wanted and argues your side. Isolation removes what it could inherit — the mechanism that becomes the D4 referee and the F1 manuscript critic."
+        feedback_md: "Correct. A critic inside your session has read every step toward the answer you wanted and argues your side. Isolation removes what it could inherit — the mechanism that becomes the D4 referee and the F1 report reviewer."
       - id: b
         text_md: "The isolated adviser is a more capable model than the working session"
         feedback_md: "Same capability, different context. The difference is not intelligence; it is that the cold critic was fed the findings and the memo and nothing of the conversation."

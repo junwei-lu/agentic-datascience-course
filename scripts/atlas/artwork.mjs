@@ -68,7 +68,7 @@ export const landmarks = {
   'printing-house': {
     unit: 'f',
     name: 'The Printing House',
-    title: 'Unit F — The Payoff: The Printing House. The paper typeset, refereed, published.',
+    title: 'Unit F — The Payoff: The Printing House. The press that runs itself — research orchestrated on a loop, refereed, shipped as a report.',
     patterns: ['hatch'],
     art: `<path d="M10 16v-4h24v4z" fill="url(#pat-hatch)" stroke="none"/>
 <g ${P48}><path d="M4 42h40M8 42V16h28v26M6 16h32M10 12h24M28 12V8h4v4"/></g>
@@ -173,7 +173,7 @@ export const stops = {
   },
   f1: {
     name: 'Hand press',
-    title: 'F1 — the paper goes to press.',
+    title: 'F1 — the press runs itself; the loop ships the report.',
     art: `<g ${P24}><path d="M5.5 20.5V5h13v15.5M5.5 5L7 3.5h10L18.5 5M9 11h6v3.5H9zM3.5 20.5h17"/></g>
 <g ${D24}><path d="M12 5v6M8.5 8h7M9.5 16.5h5v4h-5z"/></g>`,
   },

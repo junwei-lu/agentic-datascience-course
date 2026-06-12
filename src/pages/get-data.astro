@@ -16,6 +16,7 @@ import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/paths';
 
 const scriptUrl = new URL(withBase('/get_data.py'), Astro.site).href;
+const kitRepo = 'https://github.com/junwei-lu/agentic-datascience-course-kit';
 
 // The fixed course slice (mirrors course-kit/get_data.py FILES + README).
 const files: { name: string; what: string; used: string }[] = [
@@ -47,13 +48,17 @@ const duckUrl =
     <ol class="routes">
       <li class="route">
         <div class="route-h"><span class="route-n">1</span><h2>One command <span class="route-tag">recommended</span></h2></div>
-        <p>Python&nbsp;3.9+, nothing to <code>pip install</code>. Downloads the slice into <code>./data/</code> and
-          verifies every file against the pinned course checksums, so you have byte-for-byte the data the
-          figures were drawn from. Safe to re-run.</p>
-        <pre class="cmd"><code>curl -O {scriptUrl}
+        <p>Python&nbsp;3.9+, nothing to <code>pip install</code>. Clone the
+          <a href={kitRepo} rel="noopener">starter kit</a> and run it — downloads the slice into
+          <code>./data/</code> and verifies every file against the pinned course checksums, so you have
+          byte-for-byte the data the figures were drawn from. Safe to re-run.</p>
+        <pre class="cmd"><code>git clone {kitRepo}.git
+cd agentic-datascience-course-kit
 python3 get_data.py</code></pre>
-        <p class="route-foot">Already have the <a href={withBase('/get_data.py')}>script</a>? Just <code>python3 get_data.py</code>.
-          Verify an existing copy with <code>python3 get_data.py --check</code>.</p>
+        <p class="route-foot">Don&rsquo;t want to clone? Grab just the
+          <a href={withBase('/get_data.py')}>script</a> and run it anywhere:
+          <code>curl -O {scriptUrl}</code> then <code>python3 get_data.py</code>
+          (<code>--check</code> verifies an existing copy).</p>
       </li>
 
       <li class="route">
@@ -66,7 +71,7 @@ python3 get_data.py</code></pre>
 
       <li class="route">
         <div class="route-h"><span class="route-n">3</span><h2>Let the agent do it</h2></div>
-        <p>The course's own subject. The <a href={withBase('/')}>starter kit</a> ships a
+        <p>The course's own subject. The <a href={kitRepo} rel="noopener">starter kit</a> ships a
           <code>CLAUDE.md</code> / <code>AGENTS.md</code> that already knows this dataset. Open the folder in
           Claude&nbsp;Code or Codex and ask:</p>
         <pre class="cmd ask"><code>Set up the course data, then verify it's intact.</code></pre>

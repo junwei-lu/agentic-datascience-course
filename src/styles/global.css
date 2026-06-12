@@ -216,3 +216,129 @@ html[data-ink-draw][data-reduce-flourish] .ink-draw.is-inked {
 .skip-link:focus-visible {
   transform: none;
 }
+
+/*
+ * ── Site-wide print stylesheet (A7 #100) ────────────────────────────────────
+ * Loaded on every page via Base.astro. The handbook is meant to be printable
+ * as a paper reference; the page-scoped print blocks (cheatsheet, parity-matrix,
+ * charter) own their own ink-on-white tuning — this layer handles the shared
+ * chrome and the interactive-only furniture so EVERY archetype degrades to a
+ * clean static document. Everything here is inside @media print, so screen
+ * rendering is never touched.
+ *
+ * NOTE the charter's own print block (charter.css) isolates the certificate via
+ * `body:has(.charter) * { visibility:hidden }`; on charter pages that wins and
+ * these rules are inert (hidden chrome stays hidden).
+ */
+@media print {
+  /* Pure on-screen controls — no meaning on paper. The command palette is an
+     idle-hydrated overlay; the base strip is the search trigger; the skip link
+     is a keyboard affordance; data-print-hide is the authored opt-out. */
+  .base-strip,
+  .skip-link,
+  .cp,
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  /* Lesson top strip: keep the breadcrumb locator (.strip-left), drop the
+     interactive controls — the Ledger/Roster drawer buttons and the
+     JournalDots progress island are dead on paper. */
+  .top-strip .strip-right {
+    display: none !important;
+  }
+
+  /* Field Journal: a printed journal should show the RECORD, not the input
+     UI — drop the export/import row and the add-note form. */
+  .fj-io,
+  .fj-addnote {
+    display: none !important;
+  }
+
+  /* The home expedition map is a large interactive SVG (pan/zoom/hotspots). On
+     paper it is noise, and the itinerary ledger below it is the real, readable
+     nav — so drop the map frame and the now-pointless "view the full map" note,
+     and let the text itinerary carry navigation. (At A4 width the <900px rule
+     already hides .atlas-hero; this makes it robust at any print viewport.) */
+  .atlas-hero,
+  .world-map .map-frame,
+  .mobile-map-note {
+    display: none !important;
+  }
+
+  /* Interactive widgets that have no static fallback render as live React
+     islands; printed mid-interaction they clip or dump scaffolding. Replace
+     each with a short printed placeholder line via its wrapper so the reader
+     knows an interactive element lives here online, rather than seeing a broken
+     frame. (The terminal keeps its transcript — it reads fine as a printout —
+     so it is intentionally NOT hidden here.) */
+  .player-slot,
+  .cc-calc,
+  .curiosities {
+    display: none !important;
+  }
+
+  /* Guarantee ink-on-white: backgrounds and washes drop out so colour printers
+     and B&W both produce legible text without burning toner on parchment fills.
+     Scoped to the page shell; component print blocks already set their own. */
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Don't strand headings at the foot of a page. */
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  /* Avoid splitting code blocks and figures across page breaks where possible. */
+  pre,
+  figure,
+  table {
+    break-inside: avoid;
+  }
+
+  /* Long code lines clip at the print margin (no horizontal scroll on paper).
+     Force wrapping so nothing is cut off. Expressive-code ships a `.wrap`
+     mode; reuse its rule for every code line, and drop the scroll container.
+     `.ec-line` keeps `break-inside: avoid` off so a long wrapped line can
+     still split if it must, rather than overflowing. */
+  .expressive-code pre {
+    overflow-x: visible !important;
+    white-space: pre-wrap;
+  }
+  .expressive-code .ec-line .code {
+    white-space: pre-wrap !important;
+    overflow-wrap: break-word;
+  }
+  /* Generic code blocks (MDX fenced without EC, KaTeX-adjacent, etc.). */
+  pre,
+  pre code {
+    white-space: pre-wrap !important;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* The Field Terminal prints its transcript as a paper printout (its theme);
+     drop the height cap + scroll so the full transcript prints and long lines
+     wrap instead of clipping at the right margin. */
+  .ft-log {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Review bench (SpotTheBug): the listing lines use overflow-x scroll +
+     white-space:pre, so long footer rows clip on paper. Let them wrap. */
+  .stb-lines {
+    overflow-x: visible !important;
+  }
+  .stb-line,
+  .stb-text,
+  .stb-no {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+}

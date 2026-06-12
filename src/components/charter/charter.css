@@ -408,12 +408,17 @@
   /* Hide everything, then re-show the charter document — the learner prints a
      clean certificate, not the page chrome. (Plain CSS: `:global()` is an
      Astro/CSS-module token that ships literally and is dropped as invalid, so
-     use a standard universal selector.) */
-  body * {
+     use a standard universal selector.)
+
+     GATED on `body:has(.charter)`: charter.css is bundled into the shared
+     lesson chunk, so without this gate the `body *` hide fires on EVERY
+     lesson — charter-less pages re-show nothing and print blank. The
+     :has() scope means the isolation only runs where a charter exists. */
+  body:has(.charter) * {
     visibility: hidden;
   }
-  .charter,
-  .charter * {
+  body:has(.charter) .charter,
+  body:has(.charter) .charter * {
     visibility: visible;
   }
   .charter {

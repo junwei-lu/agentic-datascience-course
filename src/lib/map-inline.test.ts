@@ -71,10 +71,14 @@ describe('enhanceWorldMap', () => {
   it('leaves unshipped groups as plain engravings', () => {
     expect(out).not.toMatch(/<a [^>]*data-id="a1"/);
     expect(out).not.toMatch(/<a [^>]*data-id="c"/);
-    // The uncharted fog hooks survive untouched (E/F still uncharted; D was
-    // uncovered at A5, so its fog group is gone from the asset).
-    expect(out).toContain('data-uncharted-for="e"');
-    expect(out).not.toContain('data-uncharted-for="d"');
+    // E and F were uncovered at A6 (the D fog went at A5) — no units remain
+    // fogged, so the asset carries no uncharted hooks at all. Their landmark
+    // and stop groups are still left as plain engravings (not anchors) until
+    // those lessons publish, because the links above pass href:null for them
+    // — gating lives in the route data, not the fog.
+    expect(out).not.toContain('data-uncharted-for');
+    expect(out).not.toMatch(/<a [^>]*data-id="e"/);
+    expect(out).not.toMatch(/<a [^>]*data-id="f"/);
   });
 
   it('gives every landmark its halo and wax-seal overlay', () => {

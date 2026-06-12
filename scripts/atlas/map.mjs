@@ -18,6 +18,10 @@
  * real anchors (the Battery, Bryant Park, the East-River works, 42nd St,
  * the Blackwell Island light, Printing-House Square), then nudged apart so
  * six 48px buildings read at map scale. Documented in docs/assets.md.
+ *
+ * R2.1 sheet: downtown ↔ Central Park (geo.mjs SHEET); everything below is
+ * placed against the projection x ≈ 29 + (lon+74.035)·8211,
+ * y ≈ 28 + (40.812−lat)·10839 (1 mile ≈ 157px).
  */
 
 import { T, W, header, patternDefs, smoothPath } from './svg.mjs';
@@ -27,59 +31,64 @@ import { loadGeo, featureToPath, PARK_ZONES } from './geo.mjs';
 /* ── Narrative geography (px in the 1200x1400 viewBox) ────────────────── */
 
 const LM = {
-  a: { id: 'harbor', x: 215, y: 1285 },
-  b: { id: 'library', x: 375, y: 930 },
-  c: { id: 'waterworks', x: 450, y: 1090 },
-  d: { id: 'grand-central', x: 500, y: 875 },
-  e: { id: 'lighthouse', x: 640, y: 720 },
-  f: { id: 'printing-house', x: 265, y: 1220 },
+  a: { id: 'harbor', x: 200, y: 1215 },
+  b: { id: 'library', x: 450, y: 665 },
+  c: { id: 'waterworks', x: 540, y: 950 },
+  d: { id: 'grand-central', x: 520, y: 700 },
+  e: { id: 'lighthouse', x: 805, y: 462 },
+  f: { id: 'printing-house', x: 278, y: 1105 },
 };
 
 /** Route points; entries tagged with the stop code or landmark unit. The
  *  expedition runs south at the Battery, up the island's spine through the
- *  Library, loops east to the Lighthouse, then takes the long Hudson return. */
+ *  Library, drops to the East-River works, climbs the riverside to Grand
+ *  Central, boards for the Lighthouse, then takes the long Hudson return. */
 const ROUTE = [
-  { p: [215, 1285], lm: 'a' },
-  { p: [250, 1228], stop: 'a1' },
-  { p: [285, 1170], stop: 'a2' },
-  { p: [312, 1110], stop: 'b1', seg: 'b' },
-  { p: [332, 1050], stop: 'b2' },
-  { p: [352, 990], stop: 'b3' },
-  { p: [375, 930], lm: 'b' },
-  { p: [400, 985], stop: 'c1', seg: 'c' },
-  { p: [420, 1022], stop: 'c2' },
-  { p: [435, 1056], stop: 'c3' },
-  { p: [450, 1090], lm: 'c' },
-  { p: [478, 1030], stop: 'd1', seg: 'd' },
-  { p: [484, 982], stop: 'd2' },
-  { p: [490, 935], stop: 'd3' },
-  { p: [495, 905], stop: 'd4' },
-  { p: [500, 875], lm: 'd' },
-  { p: [540, 830], stop: 'e1', seg: 'e' },
-  { p: [575, 795], stop: 'e2' },
-  { p: [608, 758], stop: 'e3' },
-  { p: [640, 720], lm: 'e' },
-  { p: [600, 700], seg: 'f' },
-  { p: [520, 690] },
-  { p: [440, 720] },
-  { p: [380, 790] },
-  { p: [330, 880] },
-  { p: [300, 980] },
-  { p: [285, 1080] },
-  { p: [290, 1160], stop: 'f1' },
-  { p: [265, 1220], lm: 'f' },
+  { p: [200, 1215], lm: 'a' },
+  { p: [240, 1140], stop: 'a1' },
+  { p: [280, 1060], stop: 'a2' },
+  { p: [315, 985], stop: 'b1', seg: 'b' },
+  { p: [350, 905], stop: 'b2' },
+  { p: [395, 800], stop: 'b3' },
+  { p: [450, 665], lm: 'b' },
+  { p: [470, 800], stop: 'c1', seg: 'c' },
+  { p: [490, 855], stop: 'c2' },
+  { p: [505, 905], stop: 'c3' },
+  { p: [540, 950], lm: 'c' },
+  { p: [522, 862], stop: 'd1', seg: 'd' },
+  { p: [530, 810], stop: 'd2' },
+  { p: [538, 760], stop: 'd3' },
+  { p: [548, 720], stop: 'd4' },
+  { p: [520, 700], lm: 'd' },
+  { p: [680, 600], stop: 'e1', seg: 'e' },
+  { p: [715, 548], stop: 'e2' },
+  { p: [750, 500], stop: 'e3' },
+  { p: [805, 462], lm: 'e' },
+  { p: [700, 430], seg: 'f' },
+  { p: [560, 430] },
+  { p: [430, 500] },
+  { p: [340, 640] },
+  { p: [290, 800] },
+  { p: [265, 950] },
+  { p: [270, 1040], stop: 'f1' },
+  { p: [278, 1105], lm: 'f' },
 ];
 
-/** The C1 ferry shortcut: around the Battery and up the East River. */
+/** The C1 ferry shortcut: around the Battery and up the East River, landing
+ *  at the C1 dock (Kips Bay, just inside the river wall). */
 const FERRY = [
-  [215, 1285],
-  [262, 1300],
-  [312, 1278],
-  [352, 1228],
-  [378, 1168],
-  [396, 1100],
-  [406, 1040],
-  [412, 988],
+  [200, 1215],
+  [205, 1262],
+  [250, 1286],
+  [295, 1262],
+  [322, 1212],
+  [390, 1150],
+  [520, 1108],
+  [570, 1042],
+  [575, 978],
+  [568, 922],
+  [548, 866],
+  [485, 802],
 ];
 
 const STOP_LABEL_OFFSET = {
@@ -102,12 +111,12 @@ const STOP_LABEL_OFFSET = {
 };
 
 const LM_LABELS = {
-  a: { lines: ['The Harbor', 'UNIT A'], x: 215, y: 1333, anchor: 'middle' },
-  b: { lines: ['The Library', 'UNIT B'], x: 403, y: 922, anchor: 'start' },
-  c: { lines: ['The Waterworks', 'UNIT C'], x: 478, y: 1098, anchor: 'start' },
-  d: { lines: ['Grand Central', 'UNIT D'], x: 528, y: 868, anchor: 'start' },
-  e: { lines: ['The Lighthouse', 'UNIT E'], x: 668, y: 712, anchor: 'start' },
-  f: { lines: ['The Printing House', 'UNIT F'], x: 237, y: 1244, anchor: 'end' },
+  a: { lines: ['The Harbor', 'UNIT A'], x: 168, y: 1166, anchor: 'end' },
+  b: { lines: ['The Library', 'UNIT B'], x: 422, y: 658, anchor: 'end' },
+  c: { lines: ['The Waterworks', 'UNIT C'], x: 568, y: 958, anchor: 'start' },
+  d: { lines: ['Grand Central', 'UNIT D'], x: 548, y: 693, anchor: 'start' },
+  e: { lines: ['The Lighthouse', 'UNIT E'], x: 805, y: 405, anchor: 'middle' },
+  f: { lines: ['The Printing House', 'UNIT F'], x: 250, y: 1110, anchor: 'end' },
 };
 
 /* ── Build ────────────────────────────────────────────────────────────── */
@@ -203,43 +212,40 @@ export function buildMap(geoDir) {
   };
 
   const geoLabels = [
-    // The island reads on a slight NE tilt; MANHATTAN rides the upper spine.
-    place(430, 640, 'MANHATTAN', { size: 22, rotate: -68 }),
-    place(700, 1270, 'BROOKLYN', { size: 20 }),
-    place(940, 870, 'QUEENS', { size: 20 }),
-    place(880, 150, 'THE BRONX', { size: 20 }),
-    place(110, 470, 'NEW JERSEY', { size: 16, rotate: -78 }),
-    place(140, 730, 'Hudson River', { size: 17, rotate: -78, kind: 'water' }),
-    place(545, 980, 'East River', { size: 15, rotate: -64, kind: 'water' }),
-    place(560, 480, 'Harlem River', { size: 13, rotate: -40, kind: 'water' }),
-    place(255, 1326, 'Upper Bay', { size: 15, kind: 'water' }),
-    place(465, 760, 'CENTRAL PARK', { size: 11, rotate: -68 }),
+    // The island reads on the grid's NE tilt; MANHATTAN rides the spine.
+    place(360, 820, 'MANHATTAN', { size: 22, rotate: -62 }),
+    place(880, 1290, 'BROOKLYN', { size: 20 }),
+    place(1020, 820, 'QUEENS', { size: 20 }),
+    place(90, 490, 'NEW JERSEY', { size: 16, rotate: -78 }),
+    place(165, 750, 'Hudson River', { size: 17, rotate: -76, kind: 'water' }),
+    place(552, 1012, 'East River', { size: 12, rotate: -73, kind: 'water' }),
+    place(230, 1250, 'Upper Bay', { size: 15, kind: 'water' }),
+    place(595, 335, 'CENTRAL PARK', { size: 15, rotate: -61 }),
     // Four neighbourhood small-caps along the spine (the narrative geography).
-    place(300, 1090, 'GREENWICH VILLAGE', { size: 9, rotate: -68 }),
-    place(300, 980, 'CHELSEA', { size: 9, rotate: -68 }),
-    place(560, 560, 'HARLEM', { size: 10, rotate: -68 }),
-    place(595, 775, 'YORKVILLE', { size: 9, rotate: -68 }),
+    place(300, 880, 'GREENWICH VILLAGE', { size: 9, rotate: -61 }),
+    place(288, 737, 'CHELSEA', { size: 9, rotate: -61 }),
+    place(415, 580, 'MIDTOWN', { size: 10, rotate: -61 }),
+    place(722, 475, 'YORKVILLE', { size: 9, rotate: -61 }),
   ].join('\n');
 
-  /* marginalia — re-placed into the new sheet's water/edge zones (the Hudson
-     column on the left, the Upper Bay below the Battery, the East River and
-     the Brooklyn/Queens waterfront). The eight ids are kept verbatim; two new
-     curiosities (bridge-toll, el-train) ride the East-River crossings. */
+  /* marginalia — re-placed into the downtown sheet's water/edge zones (the
+     Hudson column on the left, the Upper Bay below the Battery, the East
+     River and the Brooklyn/Queens waterfront). All ten ids kept verbatim. */
   const MG = {
-    'storm-front': [180, 1300],
-    'weather-vane': [690, 980],
-    'sea-serpent': [150, 1230],
-    'pigeon-post': [690, 560],
-    'ticker-tape': [690, 1120],
-    'survey-balloon': [505, 690],
-    // The barometer hangs in the upper Hudson column; the pilot chart tucks
-    // into the lower Hudson under the scale bar and compass.
-    barometer: [150, 470],
-    'pilot-chart': [120, 1180],
-    // New curiosities (#120): a bridge toll-house by the East-River spans and
-    // an elevated-railway pillar over the Queens waterfront.
-    'bridge-toll': [470, 1150],
-    'el-train': [840, 940],
+    'storm-front': [95, 1085],
+    'weather-vane': [700, 1290],
+    'sea-serpent': [125, 845],
+    'pigeon-post': [900, 555],
+    'ticker-tape': [545, 1245],
+    // The balloon and the barometer ride down the Hudson column; the pilot
+    // chart tucks into the lower Hudson above the compass.
+    'survey-balloon': [255, 555],
+    barometer: [295, 415],
+    'pilot-chart': [58, 1062],
+    // A bridge toll-house by the lower East-River spans and an elevated-
+    // railway pillar over the Queens waterfront.
+    'bridge-toll': [555, 1150],
+    'el-train': [930, 705],
   };
   const mgGroups = Object.entries(MG)
     .map(
@@ -262,52 +268,136 @@ export function buildMap(geoDir) {
     )
     .join('\n');
 
-  /* ── Cartographic detail (#120): Broadway, a street-grid hint, the engraved
-     East-River bridges and a Hudson pier comb. In-style hairlines on #layer-
-     land; the grid is a *hint* (opacity .22), not a survey. ─────────────── */
+  /* ── Cartographic detail (#120, R2.2): the named street layer, the engraved
+     East-River bridges and a Hudson pier comb. In-style ink-500 hairlines on
+     #layer-land; labels ≤11px and background-toned — the named streets give
+     structure, the unnamed grid hint (opacity .22) gives texture, and none of
+     it competes with the route or the stops. Endpoints projected from the
+     real street geometry (see the header projection). ──────────────────── */
 
-  // Broadway: one dashed diagonal hairline down the spine (Inwood→the Battery,
-  // the one street that cuts the grid), with a small textPath caption.
-  const broadway = `<path id="rd-broadway" d="M455 700q5 130 -10 250 -22 175 -90 300" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}" stroke-dasharray="6 4"/>
-<text font-family="${T.fontDisplay}" font-style="italic" font-size="11" letter-spacing=".5" fill="${T.ink500}"><textPath href="#rd-broadway" startOffset="40%">Broadway</textPath></text>`;
+  const streetLabel = (id, text, offset = '30%', size = 9) =>
+    `<text font-family="${T.fontDisplay}" font-style="italic" font-size="${size}" letter-spacing=".5" fill="${T.ink500}" stroke="none"><textPath href="#${id}" startOffset="${offset}">${text}</textPath></text>`;
 
-  // A faint Midtown/UWS/UES street-grid hint: ~14 cross-streets stepping up the
-  // spine, ~4 avenues running with it. A whisper of the grid kept on the
-  // island (short cross-streets), not a survey, no labels.
+  // Broadway: the full downtown run — one dashed diagonal from Central Park's
+  // SW corner (Columbus Circle), kinking at Union Square, down to the Battery.
+  const broadway = `<path id="rd-broadway" d="M465 504L436 613 411 796 395 853 363 967 311 1033 264 1103 206 1192" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}" stroke-dasharray="6 4"/>
+${streetLabel('rd-broadway', 'Broadway', '55%', 11)}`;
+
+  // Named avenues: continuous hairlines with tiny italic captions. Fifth runs
+  // from the park's SE corner down the spine to Washington Square; Park from
+  // 96th through Grand Central to Union Square; Seventh from the park's south
+  // rim through Times Square into the Village.
+  const avenues = [
+    `<path id="rd-fifth" d="M538 544L405 792 358 903" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}"/>`,
+    streetLabel('rd-fifth', 'Fifth Avenue', '2%'),
+    `<path id="rd-park" d="M703 315L504 671 419 843" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}"/>`,
+    streetLabel('rd-park', 'Park Avenue', '25%'),
+    `<path id="rd-seventh" d="M478 521L423 632 325 830 273 938" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}"/>`,
+    streetLabel('rd-seventh', 'Seventh Avenue', '30%'),
+  ].join('\n');
+
+  // Named cross streets, river to river, with tiny mono small-caps labels at
+  // the Hudson end (set just inland, above the line).
+  const NAMED_STREETS = [
+    ['14th', 238, 792, 546, 928],
+    ['23rd', 227, 711, 536, 858],
+    ['34th', 276, 619, 553, 765],
+    ['42nd', 299, 563, 584, 720],
+    ['57th', 358, 468, 656, 618],
+  ];
+  const crossStreets = NAMED_STREETS.map(
+    ([name, x1, y1, x2, y2]) =>
+      `<path d="M${x1} ${y1}L${x2} ${y2}"/><text x="${x1 + 12}" y="${y1 - 4}" font-family="${T.fontMono}" font-size="7" letter-spacing=".8" fill="${T.ink500}" stroke="none" style="font-variant:small-caps">${name}</text>`,
+  ).join('');
+  const crossStreetG = `<g fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}">${crossStreets}</g>`;
+
+  // The unnamed grid hint between/around the named streets: three interpolated
+  // parallels per named gap, plus short flanks beside Central Park (UWS to the
+  // park's west edge, UES off its east edge). Texture, not survey — no labels.
   const gridLines = [];
-  for (let i = 0; i < 14; i++) {
-    const y = 1000 - i * 26;
-    const x = 408 + i * 11;
-    gridLines.push(`M${x} ${y}l84 -42`);
+  for (let g = 0; g < NAMED_STREETS.length - 1; g++) {
+    const [, ax1, ay1, ax2, ay2] = NAMED_STREETS[g];
+    const [, bx1, by1, bx2, by2] = NAMED_STREETS[g + 1];
+    for (const t of [0.25, 0.5, 0.75]) {
+      const x1 = Math.round(ax1 + (bx1 - ax1) * t);
+      const y1 = Math.round(ay1 + (by1 - ay1) * t);
+      const x2 = Math.round(ax2 + (bx2 - ax2) * t);
+      const y2 = Math.round(ay2 + (by2 - ay2) * t);
+      gridLines.push(`M${x1} ${y1}L${x2} ${y2}`);
+    }
   }
-  for (let a = 0; a < 4; a++) {
-    const dx = a * 22;
-    gridLines.push(`M${430 + dx} 960l110 -226`);
+  // UWS flank: Hudson shore to the park's west edge.
+  for (const [x1, y1, x2, y2] of [
+    [385, 419, 487, 464],
+    [412, 367, 516, 413],
+    [435, 313, 545, 361],
+    [465, 262, 574, 310],
+    [493, 210, 603, 258],
+  ]) {
+    gridLines.push(`M${x1} ${y1}L${x2} ${y2}`);
+  }
+  // UES flank: the park's east edge to the East River.
+  for (const [x1, y1, x2, y2] of [
+    [587, 457, 722, 517],
+    [616, 404, 758, 467],
+    [646, 351, 785, 412],
+    [675, 298, 783, 346],
+  ]) {
+    gridLines.push(`M${x1} ${y1}L${x2} ${y2}`);
   }
   const gridHint = `<g opacity=".22" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}"><path d="${gridLines.join('')}"/></g>`;
 
+  // Downtown irregulars: Wall Street, Canal Street and the Bowery — the short
+  // named lanes where the grid dissolves.
+  const irregulars = [
+    `<g fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}"><path d="M225 1162L271 1211M219 989L348 1062"/></g>`,
+    `<text x="222" y="1156" text-anchor="end" font-family="${T.fontMono}" font-size="7" letter-spacing=".8" fill="${T.ink500}" stroke="none" style="font-variant:small-caps">wall st</text>`,
+    `<text x="240" y="986" font-family="${T.fontMono}" font-size="7" letter-spacing=".8" fill="${T.ink500}" stroke="none" style="font-variant:small-caps">canal st</text>`,
+    `<path id="rd-bowery" d="M345 1095L388 928" fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}"/>`,
+    streetLabel('rd-bowery', 'the Bowery', '12%', 8),
+  ].join('\n');
+
+  // Named squares along Broadway: tiny open-square glyphs + 8px small-caps.
+  const squareAt = (x, y, name, lx, ly, anchor = 'end') =>
+    `<g><rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" transform="rotate(29 ${x} ${y})" fill="${T.p50}" stroke="${T.ink500}" stroke-width="${W.detail24}"/><text x="${lx}" y="${ly}" text-anchor="${anchor}" font-family="${T.fontDisplay}" font-size="8" letter-spacing=".6" fill="${T.ink500}" stroke="none" style="font-variant:small-caps">${name}</text></g>`;
+  const squares = [
+    squareAt(395, 853, 'union sq', 387, 867),
+    squareAt(411, 796, 'madison sq', 422, 788, 'start'),
+    squareAt(436, 613, 'times sq', 447, 610, 'start'),
+  ].join('\n');
+
   // Hudson pier comb: short ticks off the West-Side waterfront into the river,
-  // hugging the island's Hudson shore (which steps in as it runs north).
-  const piers = [];
-  for (let i = 0; i < 11; i++) {
-    const y = 1160 - i * 38;
-    const x = 252 + i * 6;
-    piers.push(`M${x} ${y}l-24 11`);
-  }
-  const pierComb = `<g fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}" stroke-linejoin="round"><path d="${piers.join('')}"/></g>`;
+  // following the island's Hudson shore from Tribeca up past 57th.
+  const PIERS = [
+    [171, 1105],
+    [179, 1047],
+    [217, 989],
+    [224, 931],
+    [228, 873],
+    [235, 815],
+    [224, 757],
+    [233, 699],
+    [261, 641],
+    [276, 583],
+    [315, 525],
+    [351, 467],
+  ];
+  const pierComb = `<g fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}" stroke-linejoin="round"><path d="${PIERS.map(([x, y]) => `M${x} ${y}l-22 9`).join('')}"/></g>`;
 
   // East-River bridges, engraved at the crossings (Brooklyn, Manhattan,
   // Williamsburg along the lower river; Queensboro beside the Lighthouse).
   const bridgeAt = (id, x, y, rot = 0) =>
     `<g id="br-${id}" transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ''}"><title>${bridges[id].title}</title>${bridges[id].art}</g>`;
+  // Each translate pre-compensates the rotation so the art's deck center
+  // lands on the channel midpoint; rotations follow the real crossings.
   const bridgeArt = [
-    bridgeAt('brooklyn', 312, 1248, -52),
-    bridgeAt('manhattan', 360, 1188, -52),
-    bridgeAt('williamsburg', 420, 1120, -52),
-    bridgeAt('queensboro', 588, 812, -42),
+    bridgeAt('brooklyn', 403, 1153, 46),
+    bridgeAt('manhattan', 461, 1114, 50),
+    bridgeAt('williamsburg', 526, 1067, 16),
+    bridgeAt('queensboro', 695, 604, 32),
   ].join('\n');
 
-  const landDetail = `${pierComb}\n${gridHint}\n${broadway}\n${bridgeArt}`;
+  const landDetail = `${pierComb}\n${gridHint}\n${crossStreetG}\n${avenues}\n${broadway}\n${irregulars}\n${squares}\n${bridgeArt}`;
 
   /* plate: neatline, cartouche, compass, scale, ship */
   const cartouche = `<g id="cartouche" transform="translate(56 86)">
@@ -321,21 +411,22 @@ export function buildMap(geoDir) {
 <text x="226" y="170" text-anchor="middle" font-family="${T.fontMono}" font-size="10" letter-spacing="3" fill="${T.ink500}">MMXXVI</text>
 </g>`;
 
-  // Scale recalibrated to the Manhattan crop: 1 mile ≈ 95px (the survey scale
-  // is ~99px/mi; 95 reads cleanly). Show 0 – ½ – 1 mile.
-  const scaleBar = `<g id="scale-of-miles" transform="translate(58 1118)">
-<text x="95" y="-10" text-anchor="middle" font-family="${T.fontDisplay}" font-size="11" letter-spacing="2" fill="${T.ink700}" style="font-variant:small-caps">scale of miles</text>
-<g fill="none" stroke="${T.ink700}" stroke-width="${W.primary24}"><path d="M0 0h190M0 -5V5M95 -5V5M190 -5V5"/></g>
-<g fill="none" stroke="${T.ink700}" stroke-width="${W.detail24}"><path d="M47.5 -3v6M142.5 -3v6"/></g>
-<g font-family="${T.fontDisplay}" font-size="10" text-anchor="middle" fill="${T.ink700}"><text x="0" y="16">0</text><text x="95" y="16">½</text><text x="190" y="16">1</text></g>
+  // Scale recalibrated to the downtown crop: 1 mile ≈ 157px (the survey scale
+  // is 10839px/°lat ÷ 69.05mi/° ≈ 157). Show 0 – ½ – 1 mile, quarter ticks.
+  const scaleBar = `<g id="scale-of-miles" transform="translate(96 1345)">
+<text x="78.5" y="-10" text-anchor="middle" font-family="${T.fontDisplay}" font-size="11" letter-spacing="2" fill="${T.ink700}" style="font-variant:small-caps">scale of miles</text>
+<g fill="none" stroke="${T.ink700}" stroke-width="${W.primary24}"><path d="M0 0h157M0 -5V5M78.5 -5V5M157 -5V5"/></g>
+<g fill="none" stroke="${T.ink700}" stroke-width="${W.detail24}"><path d="M39.25 -3v6M117.75 -3v6"/></g>
+<g font-family="${T.fontDisplay}" font-size="10" text-anchor="middle" fill="${T.ink700}"><text x="0" y="15">0</text><text x="78.5" y="15">½</text><text x="157" y="15">1</text></g>
 </g>`;
 
-  const ship = `<g id="plate-ship" transform="translate(96 1196)" aria-hidden="true">
+  const ship = `<g id="plate-ship" transform="translate(185 1290)" aria-hidden="true">
 <g fill="none" stroke="${T.ink700}" stroke-width="${W.detail48}" stroke-linejoin="round"><path d="M0 22q10 8 32 0l6-8H-4zM10 12V-8q14 6 0 20M16 12V-4q12 5 0 16M10 -8v20M28 14h-24"/></g>
 </g>`;
 
-  // A second sloop riding the Upper Bay, smaller and heeled the other way.
-  const sloop = `<g id="plate-sloop" transform="translate(206 1338)" aria-hidden="true">
+  // A second sloop riding the Hudson off Greenwich Village, smaller and
+  // heeled the other way.
+  const sloop = `<g id="plate-sloop" transform="translate(105 935)" aria-hidden="true">
 <g fill="none" stroke="${T.ink500}" stroke-width="${W.detail48}" stroke-linejoin="round"><path d="M0 16q7 6 23 0l4-6H-3zM8 8V-6q10 4 0 14M8 -6v14M19 10h-17"/></g>
 </g>`;
 
@@ -343,19 +434,19 @@ export function buildMap(geoDir) {
 
   const svg = `${header('48px (map plate, 1200x1400)', 'rubric')}
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400" width="1200" height="1400" fill="none" stroke-linejoin="round" role="img" aria-labelledby="map-title">
-<title id="map-title">Atlas of Agents — a surveyor's map zoomed onto the island of Manhattan, traced from the course's taxi-zone shapefile; six unit landmarks on a dotted expedition route with sixteen lesson stops.</title>
+<title id="map-title">Atlas of Agents — a surveyor's map of downtown Manhattan, the Battery up to Central Park, traced from the course's taxi-zone shapefile; six unit landmarks on a dotted expedition route with sixteen lesson stops.</title>
 ${patternDefs('hatch', 'stipple', 'contour')}
 <g id="layer-water">
 <rect width="1200" height="1400" fill="${T.paper}"/>
 <rect x="16" y="16" width="1168" height="1368" fill="${T.p50}"/>
 <rect x="16" y="16" width="1168" height="1368" fill="url(#pat-hatch)" opacity=".10"/>
 <g fill="none" stroke="${T.ink500}" stroke-width="${W.detail24}" opacity=".18" stroke-linejoin="round">
-<path d="M150 1300q120 -40 70 -160M120 1140q40 -180 130 -320M210 760q90 -150 150 -300"/>
-<path d="M640 1100q90 -40 150 -120M720 880q70 -90 120 -200M620 1230q70 -10 130 -60"/>
+<path d="M120 1010q30 -180 90 -330M230 560q40 -150 100 -260M250 1310q110 -30 60 -130"/>
+<path d="M885 130q20 -40 30 -90M805 395q15 -35 20 -70"/>
 </g>
 </g>
 <g id="layer-land" fill="${T.p300}" stroke="${T.ink700}" stroke-width="${W.primary24}" stroke-linejoin="round">
-<path id="land-new-jersey" fill="${T.p200}" d="M28 28h416l-84 200-70 180-50 142-44 130-32 116-28 117v159H28z"/>
+<path id="land-new-jersey" fill="${T.p200}" d="M28 28h330l-52 172-43 200-26 70-67 160-60 160-55 160-20 146-7 44z"/>
 ${landPaths}
 ${landDetail}
 </g>
@@ -389,7 +480,7 @@ ${fog}
 <rect x="16" y="16" width="1168" height="1368" fill="none" stroke="${T.ink900}" stroke-width="${W.primary48}"/>
 <rect x="28" y="28" width="1144" height="1344" fill="none" stroke="${T.ink700}" stroke-width="${W.detail48}"/>
 ${cartouche}
-<g id="map-compass" transform="translate(60 1230)">${compassRose({ accent: true })}</g>
+<g id="map-compass" transform="translate(64 1185)">${compassRose({ accent: true })}</g>
 ${scaleBar}
 ${ship}
 ${sloop}
@@ -419,7 +510,7 @@ const RM = {
   vb: { w: 300, h: 350 },
   inset: 14,
   // World-plate crop window (content bbox of route + landmarks, padded).
-  src: { x0: 188, y0: 668, x1: 672, y1: 1332 },
+  src: { x0: 170, y0: 400, x1: 835, y1: 1245 },
 };
 
 /** Uniform affine map: world-plate px → mini viewBox px (round to 0.1). */

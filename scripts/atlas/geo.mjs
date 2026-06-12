@@ -15,14 +15,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The survey sheet: hand-chosen crop (see docs/assets.md "geography liberties").
- *  Zoomed onto Manhattan: the Hudson + an NJ sliver on the left, the East River
- *  + the Brooklyn/Queens waterfront on the right, the Battery up to Inwood. The
- *  span is ~1.5× the old harbor crop, so the island fills the plate. */
+ *  Zoomed onto downtown Manhattan: the Hudson + an NJ sliver on the left, the
+ *  East River + the Brooklyn/Queens waterfront on the right, an Upper-Bay
+ *  margin below the Battery up to just past Central Park's top (40.7997). The
+ *  span is ~1.58× tighter than the Inwood crop, so the working island — every
+ *  landmark lives between the Battery and Roosevelt Island — fills the plate
+ *  and leaves room for a real street layer. SCALE ≈ 10839 px/°lat, so
+ *  1 mile ≈ 157px; projection ≈ x = 29 + (lon+74.035)·8211,
+ *  y = 28 + (40.812−lat)·10839. */
 export const SHEET = {
-  lonMin: -74.045,
-  lonMax: -73.835,
-  latMin: 40.69,
-  latMax: 40.886,
+  lonMin: -74.035,
+  lonMax: -73.896,
+  latMin: 40.688,
+  latMax: 40.812,
   /** Map content box inside the 1200x1400 viewBox: land runs flush into the
    *  inner neatline (inset 28), the period way to crop a survey sheet. */
   px: { x0: 28, y0: 28, x1: 1172, y1: 1372 },
@@ -149,15 +154,8 @@ export function loadGeo(geoDir) {
 }
 
 /** The large parks rendered on #layer-parks (TLC zone names). Trimmed to the
- *  Manhattan sheet: Prospect Park (off the bottom), Van Cortlandt Park (off the
- *  top) and Pelham Bay Park (off the right) fall outside the new crop. Central
- *  Park lands wholly on-sheet (~166×247px) — its rectangle is a feature. */
-export const PARK_ZONES = [
-  'Central Park',
-  'Bronx Park',
-  'Crotona Park',
-  'Flushing Meadows-Corona Park',
-  'Forest Park/Highland Park',
-  'Inwood Hill Park',
-  'Highbridge Park',
-];
+ *  downtown sheet: every Bronx/Queens/upper-Manhattan park (Bronx, Crotona,
+ *  Flushing Meadows, Forest, Inwood Hill, Highbridge) is off-sheet. Central
+ *  Park lands wholly on-sheet (~263×390px) — the dominant northern feature —
+ *  and the small Battery Park zone greens the island's tip. */
+export const PARK_ZONES = ['Central Park', 'Battery Park'];

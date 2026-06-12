@@ -72,13 +72,15 @@ are **runtime CSS/JS** on these hooks, not baked into the asset.
 
 ### Geography liberties (documented, deliberate)
 
-- The plate is zoomed onto the island of Manhattan (lon −74.045…−73.835, lat
-  40.690…40.886, ~1.5× the old harbor crop): the Hudson and an NJ sliver on
-  the left, the East River and the Brooklyn/Queens waterfront on the right,
-  the Battery up to Inwood. Lower Manhattan/the Upper Bay sit at the bottom;
-  the Bronx enters at the top. Staten Island, the Rockaways and outer Queens
-  run off the sheet — period survey plates crop, and the itinerary never goes
-  there. EWR is excluded.
+- The plate is zoomed onto downtown Manhattan (lon −74.035…−73.896, lat
+  40.688…40.812, ~1.58× tighter than the old Inwood crop; 1 mile ≈ 157px):
+  the Hudson and an NJ sliver on the left, the East River and the
+  Brooklyn/Queens waterfront on the right, an Upper-Bay margin below the
+  Battery up to just past Central Park's top — the park (~263×390px) crowns
+  the sheet as the dominant northern feature. Inwood, Harlem and the Bronx
+  run off the sheet, as do Staten Island, the Rockaways and outer Queens —
+  period survey plates crop, and the itinerary never goes there. EWR is
+  excluded.
 - New Jersey is a hand-drawn parchment-200 wedge along the left neatline (no
   zone data west of the Hudson), widening northward as the river narrows; the
   cartouche floats over it, as cartouches do.
@@ -86,15 +88,23 @@ are **runtime CSS/JS** on these hooks, not baked into the asset.
   Battery; Bryant Park; the East-River works at ~E 14th; 42nd St; the
   Roosevelt Island light; Printing-House Square at Park Row), then nudged a
   few dozen px apart so six 48px buildings read at map scale. The route runs
-  south at the Battery, up the island's spine through the Library, loops east
-  to the Lighthouse, then takes the long Hudson return down to the Printing
-  House; the E-leg stops ride the river (the expedition boards a boat to the
-  light).
-- Cartographic detail (in-style hairlines on #layer-land): Broadway as one
-  dashed diagonal with a textPath caption; a faint Midtown/UWS/UES street-grid
-  *hint* (opacity .22); the engraved East-River bridges (Brooklyn, Manhattan,
-  Williamsburg on the lower river; Queensboro beside the Lighthouse); a Hudson
-  pier comb. Tasteful, period-correct — a hint, not a survey.
+  south at the Battery, up the island's spine through the Library, drops to
+  the Waterworks, climbs the riverside to Grand Central, loops east to the
+  Lighthouse, then takes the long Hudson return down to the Printing House;
+  the E-leg stops ride the channel west of Roosevelt Island (the expedition
+  boards a boat to the light).
+- Cartographic detail (in-style ink-500 hairlines on #layer-land): a named
+  street layer — Broadway's full downtown run (dashed, kinking at Union
+  Square, italic textPath caption); Fifth/Park/Seventh Avenues with italic
+  captions; named cross streets (14th · 23rd · 34th · 42nd · 57th) labelled
+  in tiny mono small-caps at the Hudson end, with an unnamed grid *hint*
+  (opacity .22) interpolated between them and flanking Central Park; the
+  downtown irregulars (Wall St, Canal St, the Bowery); Union/Madison/Times
+  Square glyphs; the engraved East-River bridges re-anchored to the real
+  channel midpoints (Brooklyn, Manhattan, Williamsburg on the lower river;
+  Queensboro across Roosevelt Island); a Hudson pier comb along the real
+  shore. The named streets give structure, the hint gives texture — none of
+  it competes with the route or the stops.
 - Equirectangular projection (x scaled by cos mid-lat), rings clipped at the
   neatline, coordinates quantized to integers. Not for spatial joins — the
   warehouse uses zone IDs, never this geometry (`figures-pipeline` note).

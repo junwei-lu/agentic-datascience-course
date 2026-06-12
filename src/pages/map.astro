@@ -1,0 +1,340 @@
+---
+/**
+ * The course map (design/02 §Layout system — Home, moved to /map/ in #117):
+ * a 100vh atlas hero (the world map + engraved title cartouche + "Begin the
+ * survey"), then the parchment preface (the lab arc in one paragraph), the
+ * two reading paths, and the itinerary ledger — the REAL nav. Below 900px the
+ * hero map yields to the vertical itinerary; "View the full map" reveals it
+ * via :target (CSS only, no JS required — the front door is never the only
+ * door). The new landing cover lives at `/`.
+ */
+import cartoucheRaw from '../assets/atlas/furniture/cartouche.svg?raw';
+
+import Roster from '../components/furniture/Roster.astro';
+import Itinerary from '../components/nav/Itinerary.astro';
+import WorldMap from '../components/nav/WorldMap.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Atlas of Agents — The Course Map"
+  description="An interactive graduate course on running a one-person data science lab with agentic coding tools — Claude Code and Codex, in Python and R. Sixteen lessons on an expedition route from the Harbor to the Printing House."
+  ogSlug="map"
+>
+  <header class="atlas-hero" id="atlas-hero">
+    <div class="hero-plate">
+      <div class="hero-cartouche">
+        <span class="cartouche-frame" aria-hidden="true" set:html={cartoucheRaw} />
+        <div class="cartouche-text">
+          <p class="cartouche-kicker">An expedition in sixteen lessons</p>
+          <h1 class="cartouche-title">Atlas of Agents</h1>
+          <p class="cartouche-sub">Claude Code &amp; Codex for data-science research</p>
+        </div>
+      </div>
+      <a class="begin-survey" href="#itinerary">Begin the survey ↓</a>
+    </div>
+    <div class="hero-map">
+      <WorldMap />
+    </div>
+  </header>
+
+  <p class="mobile-map-note">
+    <a href="#atlas-hero">View the full map</a> — or take the itinerary below; they are the same
+    route.
+  </p>
+
+  <section class="preface texture-parchment" aria-labelledby="preface-heading">
+    <div class="preface-inner">
+      <h2 id="preface-heading" class="preface-heading">The Preface</h2>
+      <p class="preface-prose">
+        You are a lone researcher chartering a lab to survey how weather moves a city — when the
+        sky turns, who still rides? The staff you cannot hire — the data manager, the
+        methodologist, the RA pool, the referee — you will configure instead: coding agents,
+        taught your project, bound by your rules, auditable to the last row count. The survey runs
+        in order. You hire your first hand at the Harbor and feel the loop work (Unit A). You
+        onboard it at the Library — the lab manual, a reproducible home, the vault rules (Unit B).
+        At the Waterworks you codify the methods until advice becomes physics (Unit C). You scale
+        to a fleet on Grand Central&rsquo;s parallel tracks (Unit D), set the Lighthouse running
+        unattended (Unit E), and bring it all together at the Printing House: a press that runs
+        itself — research orchestrated on a loop, refereed, and shipped as a report (Unit F). Two
+        tools taught side by side, in Python and R — and at the end,
+        honest accounting of the lab you never had to hire.
+      </p>
+
+      <div class="reading-paths">
+        <p class="path-line">
+          <strong class="path-name">The full expedition.</strong> Begin at the Harbor and take the
+          route in order, A through F — each capability arrives the moment the growing lab needs
+          it.
+        </p>
+        <p class="path-line">
+          <strong class="path-name">The working researcher&rsquo;s ferry.</strong> Already fluent
+          with an agent? Skim A–B and board at the Waterworks —
+          <a href="#itinerary">start at C1</a>, where the methods are codified. The dotted ferry
+          line on the map marks the shortcut.
+        </p>
+      </div>
+
+      {/* The whole line is JS-only: the trigger is dead without JS, so the
+          line (button + its dangling hint) ships hidden and drawers.ts
+          reveals it. The roster's content still ships in the page below. */}
+      <p class="preface-roster-line" data-roster-trigger-line hidden>
+        <button class="roster-trigger" type="button" data-roster-trigger>
+          Open the Lab Roster
+        </button>
+        <span class="roster-hint">— the positions this course absorbs, and the running ledger.</span>
+      </p>
+    </div>
+    <div class="deckle-edge" aria-hidden="true"></div>
+  </section>
+
+  <div class="home-itinerary">
+    <Itinerary />
+  </div>
+
+  <Roster />
+</Base>
+
+<style>
+  /* ── 100vh atlas hero ─────────────────────────────────────────────────── */
+  .atlas-hero {
+    display: flex;
+    align-items: stretch;
+    gap: 24px;
+    min-height: 100vh;
+    padding: 24px;
+    background: var(--parchment-50);
+    border-bottom: 2px solid var(--ink-700);
+  }
+  .hero-plate {
+    flex: 1 1 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 28px;
+    padding: 24px 0;
+  }
+  .hero-map {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+  }
+  /* The portrait plate fills the viewport height. The component's own
+     curiosities group flows under the map inside this column. */
+  .hero-map :global(.map-frame svg) {
+    width: auto;
+    max-width: 100%;
+    height: min(88vh, 1000px);
+  }
+
+  .hero-cartouche {
+    position: relative;
+    width: min(480px, 90%);
+  }
+  .cartouche-frame :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .cartouche-text {
+    position: absolute;
+    inset: 12%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+  }
+  .cartouche-kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+  }
+  .cartouche-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: clamp(24px, 3.2vw, 34px);
+    line-height: 1.12;
+    color: var(--ink-900);
+  }
+  .cartouche-sub {
+    margin: 0;
+    max-width: 100%;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 14.5px;
+    line-height: 1.2;
+    color: var(--ink-700);
+  }
+
+  /* Narrow viewports (the :target mobile hero): at ~360px the title wraps to
+     two lines and the kicker + title + subtitle stack overflowed the cartouche
+     frame top and bottom (issue #40). Tighten the type and gap so the whole
+     legend stays inside the engraved inner border. */
+  @media (max-width: 420px) {
+    .cartouche-text {
+      inset: 9% 7%;
+      gap: 3px;
+    }
+    .cartouche-kicker {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+    .cartouche-title {
+      font-size: 21px;
+      line-height: 1.05;
+    }
+    .cartouche-sub {
+      font-size: 12px;
+    }
+  }
+
+  .begin-survey {
+    display: inline-block;
+    padding: 10px 26px;
+    border: 3px double var(--ink-700);
+    background: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--rubric);
+  }
+  .begin-survey:hover {
+    background: var(--parchment-100);
+  }
+
+  /* ── <900px: the map yields to the vertical itinerary ─────────────────── */
+  .mobile-map-note {
+    display: none;
+    margin: 0;
+    padding: 14px 24px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--ink-700);
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .mobile-map-note a {
+    color: var(--rubric);
+    /* underline so the link is distinguished by more than colour
+       (WCAG 1.4.1 / axe link-in-text-block) */
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  @media (max-width: 899px) {
+    .atlas-hero {
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .atlas-hero:target {
+      display: flex;
+    }
+    .atlas-hero:target .hero-map :global(.map-frame svg) {
+      width: 100%;
+      height: auto;
+    }
+    .mobile-map-note {
+      display: block;
+    }
+  }
+
+  /* ── Parchment preface ────────────────────────────────────────────────── */
+  .preface {
+    background: var(--parchment-100);
+    padding: 56px 24px 0;
+    border-bottom: 2px solid var(--ink-700);
+  }
+  .preface-inner {
+    max-width: var(--measure);
+    margin-inline: auto;
+  }
+  .preface-heading {
+    margin: 0 0 18px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 30px;
+    color: var(--ink-900);
+  }
+  .preface-prose {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-vignette);
+    line-height: var(--leading-vignette);
+    color: var(--ink-900);
+  }
+  .preface-prose::first-letter {
+    font-size: 3.1em;
+    float: left;
+    line-height: 0.82;
+    padding: 4px 8px 0 0;
+    color: var(--rubric);
+  }
+
+  .reading-paths {
+    margin-top: 28px;
+    border-top: 1px solid var(--ink-hairline);
+    padding-top: 18px;
+  }
+  .path-line {
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-900);
+  }
+  .path-name {
+    font-feature-settings: 'smcp' 1;
+    font-weight: 500;
+  }
+  .path-line a {
+    color: var(--rubric);
+    text-decoration: underline; /* color alone may not mark a link in prose */
+  }
+
+  .preface-roster-line {
+    margin: 22px 0 0;
+    font-family: var(--font-display);
+    font-size: 15.5px;
+    color: var(--ink-700);
+  }
+  .roster-trigger {
+    appearance: none;
+    background: var(--paper);
+    border: 1px solid var(--ink-700);
+    padding: 5px 14px;
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-900);
+    cursor: pointer;
+  }
+  .roster-trigger:hover {
+    color: var(--rubric);
+    border-color: var(--rubric);
+  }
+  .deckle-edge {
+    height: 28px;
+    margin-top: 40px;
+    background: linear-gradient(var(--parchment-200), var(--parchment-300));
+    mask-image: url('../assets/atlas/furniture/deckle-edge-bottom.svg');
+    mask-size: 100% 100%;
+    -webkit-mask-image: url('../assets/atlas/furniture/deckle-edge-bottom.svg');
+    -webkit-mask-size: 100% 100%;
+  }
+
+  .home-itinerary {
+    padding: 48px 0 72px;
+  }
+</style>

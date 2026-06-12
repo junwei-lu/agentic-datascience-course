@@ -15,13 +15,13 @@ afterEach(() => {
 });
 
 describe('OG card set', () => {
-  it('covers home + every unit + every lesson + the five reference pages', () => {
-    // home(1) + units(6) + lessons(16) + reference pages(5)
-    expect(OG_CARDS).toHaveLength(1 + UNITS.length + LESSONS.length + 5);
+  it('covers home + map + every unit + every lesson + the five reference pages', () => {
+    // home(1) + map(1) + units(6) + lessons(16) + reference pages(5)
+    expect(OG_CARDS).toHaveLength(2 + UNITS.length + LESSONS.length + 5);
     expect(OG_SLUGS).toContain(OG_FALLBACK_SLUG);
     for (const u of UNITS) expect(OG_SLUGS).toContain(ogSlugForUnit(u.unit));
     for (const l of LESSONS) expect(OG_SLUGS).toContain(ogSlugForLesson(l.code));
-    for (const slug of ['get-data', 'cheatsheet', 'parity-matrix', 'journal', 'playground']) {
+    for (const slug of ['map', 'get-data', 'cheatsheet', 'parity-matrix', 'journal', 'playground']) {
       expect(OG_SLUGS).toContain(slug);
     }
   });

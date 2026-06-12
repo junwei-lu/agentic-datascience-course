@@ -38,13 +38,22 @@ export interface OgCard {
 
 const unitBySlug = new Map(UNITS.map((u) => [u.unit, u]));
 
-/** Home. */
+/** Home (the cover). */
 const homeCard: OgCard = {
   slug: 'home',
-  kicker: 'Agentic Data Science',
-  title: 'The Research Lab You Configure',
+  kicker: 'A Graduate Course in Sixteen Lessons',
+  title: 'Agentic Data Science',
   subtitle:
-    'Run a one-person data science lab with Claude Code and Codex — sixteen lessons, Harbor to Printing House.',
+    'Run a one-person data science lab with Claude Code and Codex — an NYC taxi-and-weather expedition from the Harbor to the Printing House.',
+};
+
+/** The course map. */
+const mapCard: OgCard = {
+  slug: 'map',
+  kicker: 'The Expedition',
+  title: 'Atlas of Agents',
+  subtitle:
+    'Six landmarks, sixteen stops — the course map of New York, inked as you go.',
 };
 
 /** Six unit hubs. */
@@ -105,6 +114,7 @@ const pageCards: OgCard[] = [
 /** Every card rendered at build time, keyed by slug. */
 export const OG_CARDS: readonly OgCard[] = [
   homeCard,
+  mapCard,
   ...unitCards,
   ...lessonCards,
   ...pageCards,

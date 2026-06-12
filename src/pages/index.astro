@@ -1,138 +1,176 @@
 ---
 /**
- * The real atlas home (design/02 §Layout system — Home): a 100vh atlas hero
- * (the world map + engraved title cartouche + "Begin the survey"), then the
- * parchment preface (the lab arc in one paragraph), the two reading paths,
- * and the itinerary ledger — the REAL nav. Below 900px the hero map yields
- * to the vertical itinerary; "View the full map" reveals it via :target
- * (CSS only, no JS required — the front door is never the only door).
+ * The cover (#117): the course's title page. "Agentic Data Science" — what the
+ * course is, the case study, the route (data-driven from lib/course), how it
+ * plays, time & outcomes, and a closing BEGIN THE COURSE. Kept deliberately
+ * light: no WorldMap / Roster / scripts island — the map experience lives at
+ * `/map/`. Pure parchment art language (tokens.css): double-rule plates,
+ * EB Garamond small-caps display, texture-parchment, the deckle-edge divider.
  */
 import cartoucheRaw from '../assets/atlas/furniture/cartouche.svg?raw';
 
-import Roster from '../components/furniture/Roster.astro';
-import Itinerary from '../components/nav/Itinerary.astro';
-import WorldMap from '../components/nav/WorldMap.astro';
 import Base from '../layouts/Base.astro';
+import { LESSONS, UNITS } from '../lib/course';
+import { withBase } from '../lib/paths';
+
+// Time-to-complete, computed at build (never hard-coded): sum the lesson
+// durations and round to whole hours.
+const totalMin = LESSONS.reduce((n, l) => n + (l.duration ?? 0), 0);
+const totalHours = Math.round(totalMin / 60);
 ---
 
 <Base
-  title="The Research Lab You Configure"
-  description="An interactive graduate course on running a one-person data science lab with agentic coding tools — Claude Code and Codex, in Python and R. Sixteen lessons on an expedition route from the Harbor to the Printing House."
+  title="Agentic Data Science"
+  description="A graduate course on running a one-person research lab with Claude Code and Codex — in Python and R. Sixteen lessons on an NYC taxi-and-weather expedition, from the Harbor to the Printing House."
   ogSlug="home"
 >
-  <header class="atlas-hero" id="atlas-hero">
-    <div class="hero-plate">
-      <div class="hero-cartouche">
+  <!-- ── Cover plate (≥1 viewport) ──────────────────────────────────────── -->
+  <header class="cover texture-parchment">
+    <div class="cover-plate">
+      <div class="cover-cartouche">
         <span class="cartouche-frame" aria-hidden="true" set:html={cartoucheRaw} />
         <div class="cartouche-text">
-          <p class="cartouche-kicker">An expedition in sixteen lessons</p>
-          <h1 class="cartouche-title">The Research Lab You&nbsp;Configure</h1>
-          <p class="cartouche-sub">Claude Code &amp; Codex for data-science research</p>
+          <p class="cover-kicker">A graduate course</p>
+          <h1 class="cover-title">Agentic Data&nbsp;Science</h1>
+          <p class="cover-sub">
+            Running a one-person research lab with Claude&nbsp;Code &amp; Codex — in Python and R.
+          </p>
         </div>
       </div>
-      <a class="begin-survey" href="#itinerary">Begin the survey ↓</a>
-      <p class="hero-footnote">
-        This map was drawn from the same shapefile your warehouse loads in C3.
-      </p>
-    </div>
-    <div class="hero-map">
-      <WorldMap />
+      <div class="cover-actions">
+        <a class="begin-course" href={withBase('/map/')}>Begin the course</a>
+        <a class="cover-secondary" href={withBase('/map/#itinerary')}>or open the itinerary →</a>
+      </div>
     </div>
   </header>
 
-  <p class="mobile-map-note">
-    <a href="#atlas-hero">View the full map</a> — or take the itinerary below; they are the same
-    route.
-  </p>
-
-  <section class="preface texture-parchment" aria-labelledby="preface-heading">
-    <div class="preface-inner">
-      <h2 id="preface-heading" class="preface-heading">The Preface</h2>
+  <!-- ── What this course is ────────────────────────────────────────────── -->
+  <section class="plate texture-parchment" aria-labelledby="what-heading">
+    <div class="plate-inner">
+      <h2 id="what-heading" class="plate-heading">What this course is</h2>
       <p class="preface-prose">
-        You are a lone researcher chartering a lab to survey how weather moves a city — when the
-        sky turns, who still rides? The staff you cannot hire — the data manager, the
-        methodologist, the RA pool, the referee — you will configure instead: coding agents,
-        taught your project, bound by your rules, auditable to the last row count. The survey runs
-        in order. You hire your first hand at the Harbor and feel the loop work (Unit A). You
-        onboard it at the Library — the lab manual, a reproducible home, the vault rules (Unit B).
-        At the Waterworks you codify the methods until advice becomes physics (Unit C). You scale
-        to a fleet on Grand Central&rsquo;s parallel tracks (Unit D), set the Lighthouse running
-        unattended (Unit E), and bring it all together at the Printing House: a press that runs
-        itself — research orchestrated on a loop, refereed, and shipped as a report (Unit F). Two
-        tools taught side by side, in Python and R — and at the end,
-        honest accounting of the lab you never had to hire.
-      </p>
-
-      <div class="reading-paths">
-        <p class="path-line">
-          <strong class="path-name">The full expedition.</strong> Begin at the Harbor and take the
-          route in order, A through F — each capability arrives the moment the growing lab needs
-          it.
-        </p>
-        <p class="path-line">
-          <strong class="path-name">The working researcher&rsquo;s ferry.</strong> Already fluent
-          with an agent? Skim A–B and board at the Waterworks —
-          <a href="#itinerary">start at C1</a>, where the methods are codified. The dotted ferry
-          line on the map marks the shortcut.
-        </p>
-      </div>
-
-      {/* The whole line is JS-only: the trigger is dead without JS, so the
-          line (button + its dangling hint) ships hidden and drawers.ts
-          reveals it. The roster's content still ships in the page below. */}
-      <p class="preface-roster-line" data-roster-trigger-line hidden>
-        <button class="roster-trigger" type="button" data-roster-trigger>
-          Open the Lab Roster
-        </button>
-        <span class="roster-hint">— the positions this course absorbs, and the running ledger.</span>
+        The staff a research lab runs on — the data manager who guards the raw files, the
+        methodologist who writes the SOPs, the RA pool that does the legwork, the referee who
+        checks the result — are people you cannot hire alone. So you configure them instead. You
+        teach coding agents your project, bind them with rules you write, and audit their work to
+        the last row count. This is a course in staffing a lab out of agents: turning Claude Code
+        and Codex into the colleagues a one-person shop never had, bound by guardrails you can read
+        and reproduce.
       </p>
     </div>
     <div class="deckle-edge" aria-hidden="true"></div>
   </section>
 
-  <div class="home-itinerary">
-    <Itinerary />
-  </div>
+  <!-- ── The case study ─────────────────────────────────────────────────── -->
+  <section class="plate" aria-labelledby="case-heading">
+    <div class="plate-inner">
+      <h2 id="case-heading" class="plate-heading">The case study</h2>
+      <p class="plate-prose">
+        One question runs the length of the course: <em>when the sky turns, who still rides?</em>
+        Every lesson works the same evidence — the NYC yellow-taxi trip records (TLC, 2024) joined
+        to hourly weather (Open-Meteo) — building toward a model of how a storm reshapes a city's
+        demand. It is a real, awkward, multi-source dataset: the kind a team of analysts used to
+        spend a quarter wrangling.
+      </p>
+      <p class="plate-note">
+        <a href={withBase('/get-data/')}>Get the data →</a> — one command pulls the fixed slice,
+        no API keys.
+      </p>
+    </div>
+  </section>
 
-  <Roster />
+  <!-- ── The route (data-driven from lib/course) ────────────────────────── -->
+  <section class="plate texture-parchment" aria-labelledby="route-heading">
+    <div class="plate-inner">
+      <h2 id="route-heading" class="plate-heading">The route</h2>
+      <p class="plate-prose">
+        Six landmarks, sixteen stops. Each capability arrives the moment the growing lab needs it.
+      </p>
+      <ol class="route-ledger">
+        {
+          UNITS.map((unit, i) => (
+            <li class="route-row">
+              <span class="route-unit">Unit {unit.unit.toUpperCase()}</span>
+              <span class="route-body">
+                <span class="route-name">
+                  {unit.landmark} <span class="route-title">— {unit.title}</span>
+                </span>
+                <span class="route-tagline">{unit.tagline}</span>
+              </span>
+              <span class="route-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+    <div class="deckle-edge" aria-hidden="true"></div>
+  </section>
+
+  <!-- ── How it plays ───────────────────────────────────────────────────── -->
+  <section class="plate" aria-labelledby="play-heading">
+    <div class="plate-inner">
+      <h2 id="play-heading" class="plate-heading">How it plays</h2>
+      <ul class="engraved-list">
+        <li>A map you ink as you travel — each stop you finish is stamped onto the parchment.</li>
+        <li>
+          Terminal simulations of real agent sessions — watch Claude Code and Codex work, then
+          take the keys.
+        </li>
+        <li>Quizzes that stamp a wax seal when you pass — the milestone marks on your route.</li>
+        <li>A field journal that keeps your running record: incidents, prompts, notes, hours.</li>
+      </ul>
+      <p class="plate-footnote">It is a course wearing the clothes of an expedition game.</p>
+    </div>
+  </section>
+
+  <!-- ── Time & outcomes ────────────────────────────────────────────────── -->
+  <section class="plate texture-parchment" aria-labelledby="time-heading">
+    <div class="plate-inner">
+      <h2 id="time-heading" class="plate-heading">Time &amp; outcomes</h2>
+      <p class="plate-prose">
+        Sixteen lessons, about {totalHours} hours end to end — the beginner ramps at the Harbor
+        rise to a 2½-hour capstone at the Printing House.
+      </p>
+      <p class="plate-prose">By the last stop you will have built, for your own project:</p>
+      <ul class="engraved-list">
+        <li>a lab manual the agents actually follow;</li>
+        <li>methods that enforce themselves;</li>
+        <li>a parallel fleet of agents working at once;</li>
+        <li>an unattended pipeline that runs overnight;</li>
+        <li>a report that ships itself.</li>
+      </ul>
+    </div>
+    <div class="deckle-edge" aria-hidden="true"></div>
+  </section>
+
+  <!-- ── Closing CTA ────────────────────────────────────────────────────── -->
+  <section class="closing" aria-label="Begin the course">
+    <a class="begin-course" href={withBase('/map/')}>Begin the course</a>
+  </section>
 </Base>
 
 <style>
-  /* ── 100vh atlas hero ─────────────────────────────────────────────────── */
-  .atlas-hero {
-    display: flex;
-    align-items: stretch;
-    gap: 24px;
-    min-height: 100vh;
-    padding: 24px;
-    background: var(--parchment-50);
-    border-bottom: 2px solid var(--ink-700);
-  }
-  .hero-plate {
-    flex: 1 1 360px;
+  /* ── Cover plate ──────────────────────────────────────────────────────── */
+  .cover {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    align-items: center;
-    gap: 28px;
-    padding: 24px 0;
+    min-height: 100vh;
+    padding: 48px 24px;
+    background: var(--parchment-50);
+    border-bottom: 2px solid var(--ink-700);
+    text-align: center;
   }
-  .hero-map {
-    flex: 0 1 auto;
+  .cover-plate {
     display: flex;
+    flex-direction: column;
     align-items: center;
+    gap: 36px;
   }
-  /* The portrait plate fills the viewport height. The component's own
-     curiosities group flows under the map inside this column. */
-  .hero-map :global(.map-frame svg) {
-    width: auto;
-    max-width: 100%;
-    height: min(88vh, 1000px);
-  }
-
-  .hero-cartouche {
+  .cover-cartouche {
     position: relative;
-    width: min(480px, 90%);
+    width: min(560px, 92vw);
   }
   .cartouche-frame :global(svg) {
     display: block;
@@ -141,135 +179,99 @@ import Base from '../layouts/Base.astro';
   }
   .cartouche-text {
     position: absolute;
-    inset: 12%;
+    inset: 13%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    gap: 6px;
+    gap: 8px;
   }
-  .cartouche-kicker {
+  .cover-kicker {
     margin: 0;
     font-family: var(--font-mono);
     font-size: var(--text-chip);
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--ink-700);
   }
-  .cartouche-title {
+  .cover-title {
     margin: 0;
     font-family: var(--font-display);
     font-feature-settings: 'smcp' 1;
     font-weight: 400;
-    font-size: clamp(24px, 3.2vw, 34px);
-    line-height: 1.12;
+    font-size: clamp(30px, 5vw, 48px);
+    line-height: 1.08;
     color: var(--ink-900);
   }
-  .cartouche-sub {
+  .cover-sub {
     margin: 0;
-    max-width: 100%;
+    max-width: 34ch;
     font-family: var(--font-display);
     font-style: italic;
-    font-size: 14.5px;
-    line-height: 1.2;
+    font-size: clamp(14px, 1.8vw, 17px);
+    line-height: 1.3;
     color: var(--ink-700);
   }
-
-  /* Narrow viewports (the :target mobile hero): at ~360px the title wraps to
-     two lines and the kicker + title + subtitle stack overflowed the cartouche
-     frame top and bottom (issue #40). Tighten the type and gap so the whole
-     legend stays inside the engraved inner border. */
-  @media (max-width: 420px) {
+  @media (max-width: 460px) {
     .cartouche-text {
-      inset: 9% 7%;
-      gap: 3px;
+      inset: 10% 8%;
+      gap: 4px;
     }
-    .cartouche-kicker {
-      font-size: 10px;
-      letter-spacing: 0.1em;
-    }
-    .cartouche-title {
-      font-size: 21px;
+    .cover-title {
+      font-size: 26px;
       line-height: 1.05;
     }
-    .cartouche-sub {
-      font-size: 12px;
+    .cover-sub {
+      font-size: 13px;
     }
   }
 
-  .begin-survey {
+  .cover-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .cover-secondary {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 16px;
+    color: var(--rubric);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* The double-rule BEGIN button — the kit's primary action mark. */
+  .begin-course {
     display: inline-block;
-    padding: 10px 26px;
+    padding: 12px 30px;
     border: 3px double var(--ink-700);
     background: var(--paper);
     font-family: var(--font-mono);
     font-size: 14px;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     text-decoration: none;
     color: var(--rubric);
   }
-  .begin-survey:hover {
+  .begin-course:hover {
     background: var(--parchment-100);
   }
-  .hero-footnote {
-    margin: 0;
-    max-width: 38ch;
-    text-align: center;
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: 14px;
-    color: var(--ink-500);
-  }
 
-  /* ── <900px: the map yields to the vertical itinerary ─────────────────── */
-  .mobile-map-note {
-    display: none;
-    margin: 0;
-    padding: 14px 24px;
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: 15px;
-    color: var(--ink-700);
-    border-bottom: 1px solid var(--ink-hairline);
-  }
-  .mobile-map-note a {
-    color: var(--rubric);
-    /* underline so the link is distinguished by more than colour
-       (WCAG 1.4.1 / axe link-in-text-block) */
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  @media (max-width: 899px) {
-    .atlas-hero {
-      display: none;
-      flex-direction: column;
-      min-height: 0;
-    }
-    .atlas-hero:target {
-      display: flex;
-    }
-    .atlas-hero:target .hero-map :global(.map-frame svg) {
-      width: 100%;
-      height: auto;
-    }
-    .mobile-map-note {
-      display: block;
-    }
-  }
-
-  /* ── Parchment preface ────────────────────────────────────────────────── */
-  .preface {
-    background: var(--parchment-100);
-    padding: 56px 24px 0;
+  /* ── Reading plates ───────────────────────────────────────────────────── */
+  .plate {
+    padding: 64px 24px 0;
     border-bottom: 2px solid var(--ink-700);
   }
-  .preface-inner {
+  .plate.texture-parchment {
+    background: var(--parchment-100);
+  }
+  .plate-inner {
     max-width: var(--measure);
     margin-inline: auto;
   }
-  .preface-heading {
+  .plate-heading {
     margin: 0 0 18px;
     font-family: var(--font-display);
     font-feature-settings: 'smcp' 1;
@@ -277,6 +279,8 @@ import Base from '../layouts/Base.astro';
     font-size: 30px;
     color: var(--ink-900);
   }
+
+  /* Drop-cap preface (the "What this course is" plate). */
   .preface-prose {
     margin: 0;
     font-family: var(--font-display);
@@ -292,49 +296,109 @@ import Base from '../layouts/Base.astro';
     color: var(--rubric);
   }
 
-  .reading-paths {
-    margin-top: 28px;
-    border-top: 1px solid var(--ink-hairline);
-    padding-top: 18px;
+  .plate-prose {
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: var(--text-vignette);
+    line-height: var(--leading-vignette);
+    color: var(--ink-900);
   }
-  .path-line {
-    margin: 0 0 10px;
+  .plate-note {
+    margin: 14px 0 0;
     font-family: var(--font-display);
     font-size: 16.5px;
-    line-height: 1.6;
-    color: var(--ink-900);
-  }
-  .path-name {
-    font-feature-settings: 'smcp' 1;
-    font-weight: 500;
-  }
-  .path-line a {
-    color: var(--rubric);
-    text-decoration: underline; /* color alone may not mark a link in prose */
-  }
-
-  .preface-roster-line {
-    margin: 22px 0 0;
-    font-family: var(--font-display);
-    font-size: 15.5px;
     color: var(--ink-700);
   }
-  .roster-trigger {
-    appearance: none;
-    background: var(--paper);
-    border: 1px solid var(--ink-700);
-    padding: 5px 14px;
+  .plate-note a,
+  .plate-prose a {
+    color: var(--rubric);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .plate-footnote {
+    margin: 22px 0 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15.5px;
+    color: var(--ink-500);
+  }
+
+  /* ── The route ledger (echoes the Itinerary unit heads) ───────────────── */
+  .route-ledger {
+    list-style: none;
+    margin: 26px 0 0;
+    padding: 0;
+    border-top: 3px double var(--ink-700);
+  }
+  .route-row {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--ink-hairline);
+  }
+  .route-unit {
     font-family: var(--font-mono);
     font-size: var(--text-chip);
-    letter-spacing: 0.1em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
+    color: var(--ink-500);
+  }
+  .route-body {
+    display: block;
+  }
+  .route-name {
+    display: block;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-size: 22px;
     color: var(--ink-900);
-    cursor: pointer;
   }
-  .roster-trigger:hover {
+  .route-title {
+    color: var(--ink-700);
+  }
+  .route-tagline {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-500);
+  }
+  .route-num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-500);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Engraved bullet lists ────────────────────────────────────────────── */
+  .engraved-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .engraved-list li {
+    position: relative;
+    margin: 0 0 12px;
+    padding-left: 22px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink-900);
+  }
+  .engraved-list li::before {
+    content: '◆';
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 11px;
     color: var(--rubric);
-    border-color: var(--rubric);
   }
+
+  /* ── Deckle-edge divider (matches the map preface) ────────────────────── */
   .deckle-edge {
     height: 28px;
     margin-top: 40px;
@@ -345,7 +409,11 @@ import Base from '../layouts/Base.astro';
     -webkit-mask-size: 100% 100%;
   }
 
-  .home-itinerary {
-    padding: 48px 0 72px;
+  /* ── Closing CTA ──────────────────────────────────────────────────────── */
+  .closing {
+    display: flex;
+    justify-content: center;
+    padding: 72px 24px 96px;
+    background: var(--parchment-50);
   }
 </style>

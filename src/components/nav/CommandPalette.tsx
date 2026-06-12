@@ -255,7 +255,7 @@ export default function CommandPalette({ pages, dev }: CommandPaletteProps) {
       {
         label: 'Resume where I left off',
         note: resume ? `${resume.code.toUpperCase()} — ${resume.title}` : 'no activity yet — opens the map',
-        run: () => navigate(resume?.href ?? withBase('/')),
+        run: () => navigate(resume?.href ?? withBase('/map/')),
       },
       { label: 'Open the Field Journal', run: () => navigate(withBase('/journal/')) },
       { label: 'Open the Playground', run: () => navigate(withBase('/playground/')) },

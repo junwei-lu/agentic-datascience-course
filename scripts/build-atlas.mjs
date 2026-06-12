@@ -256,8 +256,10 @@ console.log(`atlas: wrote ${written.length} files`);
 for (const f of written) console.log('  ' + f);
 
 /* Marginalia inventory check — the map build imports these too. The design
-   (design/02 §The overworld map) calls for 6–8 weather-motif curiosities. */
+   (design/02 §The overworld map) calls for 6–8 weather-motif curiosities; the
+   Manhattan crop (#120) adds two bridge/rail curiosities for the new river
+   crossings, so the kit now carries up to ten. */
 const mgCount = Object.keys(marginalia).length;
-if (mgCount < 6 || mgCount > 8) {
-  throw new Error(`expected 6–8 marginalia glyphs, found ${mgCount}`);
+if (mgCount < 6 || mgCount > 10) {
+  throw new Error(`expected 6–10 marginalia glyphs, found ${mgCount}`);
 }

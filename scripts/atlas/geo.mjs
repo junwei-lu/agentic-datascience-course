@@ -6,7 +6,7 @@
  *
  * The map is a survey-plate illustration, not GIS: a plain equirectangular
  * projection (x scaled by cos of the mid-latitude), a hard crop to the
- * "survey sheet" around the harbor and central city, and aggressive
+ * "survey sheet" zoomed onto the island of Manhattan, and aggressive
  * quantization to integers. Rings clipped by the sheet edge run straight
  * along the neatline — exactly how period plates crop.
  */
@@ -14,12 +14,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The survey sheet: hand-chosen crop (see docs/assets.md "geography liberties"). */
+/** The survey sheet: hand-chosen crop (see docs/assets.md "geography liberties").
+ *  Zoomed onto Manhattan: the Hudson + an NJ sliver on the left, the East River
+ *  + the Brooklyn/Queens waterfront on the right, the Battery up to Inwood. The
+ *  span is ~1.5× the old harbor crop, so the island fills the plate. */
 export const SHEET = {
-  lonMin: -74.075,
-  lonMax: -73.755,
-  latMin: 40.598,
-  latMax: 40.895,
+  lonMin: -74.045,
+  lonMax: -73.835,
+  latMin: 40.69,
+  latMax: 40.886,
   /** Map content box inside the 1200x1400 viewBox: land runs flush into the
    *  inner neatline (inset 28), the period way to crop a survey sheet. */
   px: { x0: 28, y0: 28, x1: 1172, y1: 1372 },
@@ -145,13 +148,13 @@ export function loadGeo(geoDir) {
   };
 }
 
-/** The large parks rendered on #layer-parks (TLC zone names). */
+/** The large parks rendered on #layer-parks (TLC zone names). Trimmed to the
+ *  Manhattan sheet: Prospect Park (off the bottom), Van Cortlandt Park (off the
+ *  top) and Pelham Bay Park (off the right) fall outside the new crop. Central
+ *  Park lands wholly on-sheet (~166×247px) — its rectangle is a feature. */
 export const PARK_ZONES = [
   'Central Park',
-  'Prospect Park',
   'Bronx Park',
-  'Van Cortlandt Park',
-  'Pelham Bay Park',
   'Crotona Park',
   'Flushing Meadows-Corona Park',
   'Forest Park/Highland Park',

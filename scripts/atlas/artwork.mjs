@@ -233,6 +233,51 @@ export const marginalia = {
     art: `<g ${P48}><path d="M5 7l8-3 9 3 4-2v22l-4 2-9-3-8 3z"/><path d="M13 4v22M22 7v22"/></g>
 <g ${D48}><path d="M8 12q3-1 4 1M17 14q3 1 5-1M9 19h2M18 21h3"/><circle cx="9" cy="9.5" r="1.1" fill="${T.ink700}" stroke="none"/><circle cx="25" cy="18" r="1.1" fill="${T.ink700}" stroke="none"/></g>`,
   },
+  'bridge-toll': {
+    title:
+      'The toll-house on the bridge approach — every crossing pays a fare. The demand panel counts those fares: each East-River span is a column in the join, each trip a row that already settled up.',
+    art: `<g ${P48}><path d="M6 30V14h20v16M6 14l10-7 10 7M2 30h28M9 30V20h4v10M19 30V20h4v10"/></g>
+<g ${D48}><path d="M16 11.5v-2M14 9.5h4M11 17h2M21 17h2"/></g>`,
+  },
+  'el-train': {
+    title:
+      'The elevated railway over the waterfront — the line that never touches the street. The agents run on rails like these: dispatched overnight, refereed at the platform, arriving while the city sleeps.',
+    art: `<g ${P48}><path d="M5 13h22v9H5zM7 22v6M25 22v6M9 28v-3M23 28v-3M2 16l3-3M30 16l-3-3"/></g>
+<g ${D48}><path d="M9 16.5h4v2.5h-4zM19 16.5h4v2.5h-4zM16 13v9"/></g>`,
+  },
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+ * BRIDGES — the East-River crossings, engraved as suspension/cantilever
+ * profiles on the 48px grid (drawn small, ~36px wide, set at the river so
+ * they read at map scale). Placed in scripts/atlas/map.mjs #layer-land.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+export const bridges = {
+  brooklyn: {
+    title:
+      'The Brooklyn Bridge — the granite-towered crossing to Brooklyn, the first span on the lower river.',
+    art: `<g ${P48}><path d="M2 30h44M9 30V8M37 30V8M7 12h4M35 12h4"/></g>
+<g ${D48}><path d="M9 12q14 10 28 0M9 18q14 8 28 0M9 8v-2M37 8v-2M15 30v-9M23 30v-7M31 30v-9"/></g>`,
+  },
+  manhattan: {
+    title:
+      'The Manhattan Bridge — the steel suspension span, its towers in line behind the Brooklyn Bridge.',
+    art: `<g ${P48}><path d="M2 28h44M10 28V9M36 28V9"/></g>
+<g ${D48}><path d="M10 11q13 12 26 0M2 19q8-8 8 8M44 19q-8-8-8 8M10 9v-3M36 9v-3M17 28v-7M23 28v-6M29 28v-7"/></g>`,
+  },
+  williamsburg: {
+    title:
+      'The Williamsburg Bridge — the great trussed crossing upriver, the longest of the three lower spans.',
+    art: `<g ${P48}><path d="M2 27h44M11 27V8M35 27V8"/></g>
+<g ${D48}><path d="M11 10q12 11 24 0M11 27l24-17M35 27L11 10M11 8v-2M35 8v-2"/></g>`,
+  },
+  queensboro: {
+    title:
+      'The Queensboro Bridge — the cantilever span out to Queens, vaulting the Lighthouse island midstream.',
+    art: `<g ${P48}><path d="M2 28h44M12 28V9M36 28V9M24 12v16"/></g>
+<g ${D48}><path d="M12 28L24 12l12 16M12 13l12 6 12-6M12 9v-2M36 9v-2"/></g>`,
+  },
 };
 
 /* ════════════════════════════════════════════════════════════════════════

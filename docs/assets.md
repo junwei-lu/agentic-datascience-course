@@ -31,7 +31,7 @@ site-side to retune).
 
 | Group | Files | Size | Notes |
 |---|---|---|---|
-| Map | `world-map.svg` | 1200×1400, ~8.7KB gz (budget 120KB) | layered, see contract below |
+| Map | `world-map.svg` | 1200×1400, ~8.4KB gz (budget 120KB) | zoomed to Manhattan; layered, see contract below |
 | Landmarks | `landmarks/{harbor,library,waterworks,grand-central,lighthouse,printing-house}.svg` + `…-96.svg` | 48px icon · 96px opener crop | crop = same artwork at native stroke scale in a map-vignette ring |
 | Unit openers | `openers/{a,b,c,d,e,f}.svg` | 340×200 plates, ≤14KB raw each | the hub spot illustrations (Harbor arrival · Library · Waterworks · Grand Central concourse · the Lighthouse beacon · the Printing House press-on-a-loop); **stroke-drawable**: every line carries `pathLength="1"` + `data-draw="1\|2"`, fills/accent carry `data-fade` — the `.ink-draw` utility (global.css + `src/scripts/ink-draw.ts`) draws them once on first view; inert without JS |
 | Role emblems | `emblems/{data-manager,methodologist,data-engineer,ra-pool,overnight-ra,adviser,referee,lab-manager,reproducibility-checker}.svg` | 64px ovals, ≤4KB raw each | the Roster's engraved positions — oval frame (`[data-emblem-frame]`) around the instrument glyph (`[data-emblem-glyph]`); Roster CSS re-inks them per state (vacant = dotted POSITION VACANT oval + ghost glyph) |
@@ -47,14 +47,16 @@ site-side to retune).
 #layer-water       parchment-50 sea + pat-hatch at 10%
 #layer-land        boroughs traced from taxi_zones.zip derivatives
                    (#land-manhattan … #land-new-jersey)
-#layer-parks       10 large parks from the zone features (verdigris tint)
+#layer-parks       on-sheet parks from the zone features (verdigris tint);
+                   Central Park lands wholly inside the Manhattan crop
 #layer-route       #route-main > path[data-segment="a".."f"] (dotted 2.5px;
                    ink per-segment for completion states) +
                    #route-ferry[data-route="ferry"] (the C1 shortcut)
 #layer-stops       g[data-lesson="a1".."f1"] — circle + mono code, <title>
 #layer-landmarks   g#lm-*[data-unit="a".."f"] — 48px buildings, <title>
 #layer-labels      EB Garamond real text; g[data-unit-label] per unit
-#layer-marginalia  g[data-curiosity] ×6 — weather curiosities, <title> lore
+#layer-marginalia  g[data-curiosity] — weather + crossing curiosities (eight
+                   weather motifs + bridge-toll/el-train), <title> lore
 #layer-uncharted   HIC SVNT DRACONES fog, g[data-uncharted-for="…"] removed
                    per unit as it ships (D at A5, E+F at A6). All six units
                    are now uncovered, so the layer carries no fog groups and
@@ -70,18 +72,29 @@ are **runtime CSS/JS** on these hooks, not baked into the asset.
 
 ### Geography liberties (documented, deliberate)
 
-- The plate crops to the harbor + central city (lon −74.075…−73.755, lat
-  40.598…40.895): Staten Island enters as a corner fragment, the Rockaways,
-  Coney Island and eastern Queens run off the sheet — period survey plates
-  crop, and the itinerary never goes there. EWR is excluded.
-- New Jersey is a hand-drawn parchment-200 band (no zone data west of the
-  Hudson); the cartouche floats over it, as cartouches do.
+- The plate is zoomed onto the island of Manhattan (lon −74.045…−73.835, lat
+  40.690…40.886, ~1.5× the old harbor crop): the Hudson and an NJ sliver on
+  the left, the East River and the Brooklyn/Queens waterfront on the right,
+  the Battery up to Inwood. Lower Manhattan/the Upper Bay sit at the bottom;
+  the Bronx enters at the top. Staten Island, the Rockaways and outer Queens
+  run off the sheet — period survey plates crop, and the itinerary never goes
+  there. EWR is excluded.
+- New Jersey is a hand-drawn parchment-200 wedge along the left neatline (no
+  zone data west of the Hudson), widening northward as the river narrows; the
+  cartouche floats over it, as cartouches do.
 - Landmarks are *narrative geography*: placed at their real anchors (the
   Battery; Bryant Park; the East-River works at ~E 14th; 42nd St; the
-  Blackwell Island light on Roosevelt Island; Printing-House Square), then
-  nudged a few dozen px apart so six 48px buildings read at map scale.
-  The Library/Grand Central pair is deliberately spread; the E-leg stops
-  ride the river (the expedition boards a boat to the light).
+  Roosevelt Island light; Printing-House Square at Park Row), then nudged a
+  few dozen px apart so six 48px buildings read at map scale. The route runs
+  south at the Battery, up the island's spine through the Library, loops east
+  to the Lighthouse, then takes the long Hudson return down to the Printing
+  House; the E-leg stops ride the river (the expedition boards a boat to the
+  light).
+- Cartographic detail (in-style hairlines on #layer-land): Broadway as one
+  dashed diagonal with a textPath caption; a faint Midtown/UWS/UES street-grid
+  *hint* (opacity .22); the engraved East-River bridges (Brooklyn, Manhattan,
+  Williamsburg on the lower river; Queensboro beside the Lighthouse); a Hudson
+  pier comb. Tasteful, period-correct — a hint, not a survey.
 - Equirectangular projection (x scaled by cos mid-lat), rings clipped at the
   neatline, coordinates quantized to integers. Not for spatial joins — the
   warehouse uses zone IDs, never this geometry (`figures-pipeline` note).

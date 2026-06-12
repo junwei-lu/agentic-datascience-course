@@ -3,7 +3,7 @@
 # pattern of the whole course: a critic in a SEPARATE context, fed only the
 # memo and the findings and never the working conversation, catches the
 # Queens sign flip the in-session analyst rationalized. This is the
-# mechanism that becomes the referee in D4 and the manuscript critic in F1.
+# mechanism that becomes the referee in D4 and the report reviewer in F1.
 # Picks up the fragile claim from d1-eda-fleet-cc. The CX twin runs the same
 # adviser as an isolated thread. Step ids are frozen across the twin.
 schema: tsim/v1
@@ -107,7 +107,7 @@ steps:
     frames:
       - { type: tool_call, text: "Write(journal/d1-adviser.md)" }
       - { type: tool_result, text: "Created: in-session critic endorsed; isolated adviser flagged Queens sign flip as an uncontrolled timing confound; action = report within-hour-of-day estimate in the headline. Filed separate from working notes." }
-      - { type: agent_text, text: "Filed. The difference between the two critics is the whole lesson — and the isolated one is the pattern D4's referee and F1's manuscript critic both inherit.", typing: 45 }
+      - { type: agent_text, text: "Filed. The difference between the two critics is the whole lesson — and the isolated one is the pattern D4's referee and F1's report reviewer both inherit.", typing: 45 }
     fs_effects: [{ op: create, path: journal/d1-adviser.md, badge: new }]
     callouts:
       - {

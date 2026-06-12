@@ -7,7 +7,7 @@ items:
     hint: "Raw-write guard, transform-change validation, session briefing, row-delta bounds."
   - text: "The cleaning pipeline ran across all 24 months under the contract gate"
   - text: "The filter cascade table exists with monotonically non-increasing counts"
-    hint: "Counts surviving each documented filter — the paper's data appendix starts here."
+    hint: "Counts surviving each documented filter — the report's data appendix starts here."
   - text: "The 2023-02 re-ingest was BLOCKED by the contract hook (exit 2), not warned about"
     hint: "The hook must block on failure; a warning is the bug this lesson exists to kill."
   - text: "journal/2023-02-drift.md records cause, detection, and time-to-detection"

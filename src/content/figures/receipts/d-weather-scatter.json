@@ -1,7 +1,7 @@
 {
   "id": "d-weather-scatter",
   "title": "Does rain move the city? A first look",
-  "caption": "Hourly citywide pickups vs precipitation with binned means: demand RISES with rain (dry x\u0304 4,555 vs 7,377 in >5 mm hours, r = 0.10). Snow does the opposite. Raw association only \u2014 the paper's panel does the controlling.",
+  "caption": "Hourly citywide pickups vs precipitation with binned means: demand RISES with rain (dry x\u0304 4,555 vs 7,377 in >5 mm hours, r = 0.10). Snow does the opposite. Raw association only \u2014 the report's panel does the controlling.",
   "script": "src/figures.py",
   "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
   "queries": [

@@ -4,6 +4,10 @@ node_modules/
 # build output
 dist/
 
+# generated OG / social-share cards (rebuilt by `pnpm build:og`, which runs
+# as the first step of `pnpm build`; deterministic, never hand-edited)
+public/og/
+
 # Lighthouse CI reports (generated)
 .lighthouseci/
 

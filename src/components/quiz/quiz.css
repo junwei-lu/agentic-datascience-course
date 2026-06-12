@@ -157,6 +157,11 @@ html[data-tool='cx'] .cyb-q[data-qtool='cc'] .cyb-dialect {
 }
 .cyb-row-text {
   max-width: var(--measure);
+  /* Flex item must be allowed to shrink below its min-content width, and long
+     unbreakable tokens (e.g. data/processed/panel.parquet) must wrap, or the
+     order-row's move buttons get pushed past the viewport at 360px. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Visually hidden real inputs (fieldset/radio semantics stay intact). */

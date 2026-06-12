@@ -128,9 +128,16 @@ import Base from '../layouts/Base.astro';
     height: min(88vh, 1000px);
   }
 
+  /* The legend must scale with the FRAME, not the viewport: the frame is
+     min(480px, 90%) of its column while vw tracks the whole window, so at
+     mid-size windows (narrow plate column, wide viewport) viewport-sized type
+     outgrew the engraved border (owner report; supersedes the ≤420px patch
+     from issue #40). container-type + cqw units tie every size to the
+     cartouche's own width, so the legend stays inside at every width. */
   .hero-cartouche {
     position: relative;
     width: min(480px, 90%);
+    container-type: inline-size;
   }
   .cartouche-frame :global(svg) {
     display: block;
@@ -139,19 +146,19 @@ import Base from '../layouts/Base.astro';
   }
   .cartouche-text {
     position: absolute;
-    inset: 12%;
+    inset: 11% 8%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    gap: 6px;
+    gap: clamp(2px, 1.2cqw, 6px);
   }
   .cartouche-kicker {
     margin: 0;
     font-family: var(--font-mono);
-    font-size: var(--text-chip);
-    letter-spacing: 0.14em;
+    font-size: clamp(9px, 2.7cqw, 12.5px);
+    letter-spacing: clamp(0.08em, 0.03em + 0.2cqw, 0.14em);
     text-transform: uppercase;
     color: var(--ink-700);
   }
@@ -160,7 +167,7 @@ import Base from '../layouts/Base.astro';
     font-family: var(--font-display);
     font-feature-settings: 'smcp' 1;
     font-weight: 400;
-    font-size: clamp(24px, 3.2vw, 34px);
+    font-size: clamp(20px, 7cqw, 34px);
     line-height: 1.12;
     color: var(--ink-900);
   }
@@ -169,31 +176,9 @@ import Base from '../layouts/Base.astro';
     max-width: 100%;
     font-family: var(--font-display);
     font-style: italic;
-    font-size: 14.5px;
+    font-size: clamp(11px, 3.1cqw, 14.5px);
     line-height: 1.2;
     color: var(--ink-700);
-  }
-
-  /* Narrow viewports (the :target mobile hero): at ~360px the title wraps to
-     two lines and the kicker + title + subtitle stack overflowed the cartouche
-     frame top and bottom (issue #40). Tighten the type and gap so the whole
-     legend stays inside the engraved inner border. */
-  @media (max-width: 420px) {
-    .cartouche-text {
-      inset: 9% 7%;
-      gap: 3px;
-    }
-    .cartouche-kicker {
-      font-size: 10px;
-      letter-spacing: 0.1em;
-    }
-    .cartouche-title {
-      font-size: 21px;
-      line-height: 1.05;
-    }
-    .cartouche-sub {
-      font-size: 12px;
-    }
   }
 
   .begin-survey {

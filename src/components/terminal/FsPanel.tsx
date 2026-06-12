@@ -59,8 +59,11 @@ function Branch({ node }: { node: TreeNode }) {
 }
 
 export default function FsPanel({ fs }: { fs: FsView[] }) {
+  // tabIndex 0: .ft-fs is overflow-y:auto, so the scroll region must be
+  // keyboard-reachable (axe scrollable-region-focusable). It already has an
+  // accessible name via aria-label.
   return (
-    <aside className="ft-fs" aria-label="Project files (simulated)">
+    <aside className="ft-fs" aria-label="Project files (simulated)" tabIndex={0}>
       <h3 className="ft-fs-title">Project tree</h3>
       <Branch node={buildTree(fs)} />
     </aside>

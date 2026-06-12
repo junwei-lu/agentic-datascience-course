@@ -51,7 +51,11 @@ jobs:
             curl -sf http://localhost:4321/agentic-datascience-course/ >/dev/null && break
             sleep 1
           done
-          npx linkinator http://localhost:4321/agentic-datascience-course/ --recurse --skip "github.com"
+          # Skip github.com and the production origin: OG/twitter/canonical meta
+          # tags are absolute production URLs (built from Astro.site) that aren't
+          # reachable over the localhost preview; their targets are verified to
+          # exist in dist separately. All navigable internal links stay relative.
+          npx linkinator http://localhost:4321/agentic-datascience-course/ --recurse --skip "github\.com|junwei-lu\.github\.io"
 
       - name: Upload dist artifact (PR review)
         if: github.event_name == 'pull_request'

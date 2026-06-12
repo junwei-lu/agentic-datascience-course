@@ -143,6 +143,7 @@ python3 get_data.py</code></pre>
   }
   .routes { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
   .route {
+    min-width: 0; /* let the grid track shrink; commands wrap rather than push the page wide */
     border: 1px solid var(--ink-hairline);
     border-left: 3px solid var(--ink-700);
     background: var(--paper);
@@ -188,12 +189,14 @@ python3 get_data.py</code></pre>
     background: var(--paper-2);
     border: 1px solid var(--ink-hairline);
     border-radius: var(--radius-code);
-    overflow-x: auto;
     font-family: var(--font-mono);
     font-size: var(--text-code);
     line-height: 1.55;
     color: var(--ink-900);
-    white-space: pre;
+    /* wrap commands instead of a horizontal scroll: avoids page overflow AND
+       the axe scrollable-region-focusable finding at narrow widths. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .cmd.ask {
     white-space: pre-wrap;
@@ -241,6 +244,10 @@ python3 get_data.py</code></pre>
     font-size: 13.5px;
     color: var(--ink-500);
   }
-  .getdata a { color: var(--rubric); }
+  /* In-text links must be distinguishable by more than colour (WCAG 1.4.1 /
+     axe link-in-text-block): underline them. The kicker back-link stands alone
+     (not inside a text block), so it keeps its clean look. */
+  .getdata a { color: var(--rubric); text-decoration: underline; text-underline-offset: 2px; }
+  .getdata .kicker a { text-decoration: none; }
   code { font-family: var(--font-mono); }
 </style>

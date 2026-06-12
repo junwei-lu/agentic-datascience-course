@@ -1,0 +1,11 @@
+# Milestone checklist mirroring `make check-e2`.
+code: "E2"
+command: "make check-e2"
+feeds: "E3 packages the cadence so a new lab inherits it in one command"
+items:
+  - text: "The monthly refresh runs unattended against the latest real TLC drop — check CDN, download, C2 contracts, re-estimate"
+    hint: "Designed for a self-contained world: public CDN in, repository out — no local files or MCP servers reachable."
+  - text: "The run stops at a human-approval gate (a PR or a report) and never publishes estimate-changing numbers itself"
+    hint: "Auto-merging an estimate-changing PR is how one bad month becomes the published result."
+  - text: "The unattended agent runs under a dedicated, narrower profile with a spend cap — never the interactive profile"
+  - text: "journal/ logs both runs' behavior and cost: what each did autonomously, where each stopped, token + wall-clock spend"

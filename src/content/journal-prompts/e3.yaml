@@ -1,0 +1,3 @@
+# Journal prompt for E3 — data copy of the inline <JournalPrompt>; feeds /journal/.
+lesson: e3
+prompt: "File the smoke test: the one install command, the one prompt, what fired without configuration — and one thing the kit forgot the first time you ran it in a truly empty repo."

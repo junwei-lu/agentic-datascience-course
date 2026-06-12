@@ -1,0 +1,6 @@
+# Lab-roster row for E1 (one row per lesson).
+lesson: e1
+role: "reproducibility checker"
+feature: "headless invocation + the fresh-clone replication self-test + CI gates"
+humanTime: "a clean-room rebuild every few weeks — dull, exacting, and the first thing dropped at submission"
+agentTime: "~20 min to wire scripts/replicate.sh and the gate workflow; the verdict returns in one headless run thereafter"

@@ -232,6 +232,10 @@ export function buildMap(geoDir) {
     'pigeon-post': [566, 470],
     'ticker-tape': [206, 806],
     'survey-balloon': [382, 498],
+    // The barometer sits over the Sound (clear NE water); the pilot chart
+    // tucks into the lower Hudson/NJ water column under the scale bar.
+    barometer: [1020, 470],
+    'pilot-chart': [110, 690],
   };
   const mgGroups = Object.entries(MG)
     .map(

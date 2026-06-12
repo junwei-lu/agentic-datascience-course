@@ -1,0 +1,64 @@
+# film/v1 — F7 "A Month in the Life" (design/04 §film library: E2; the
+# rescoped vision in syllabus/curriculum/unit-e-autopilot.md §E2). The
+# lab-that-runs-itself cadence made visible: TLC publishes monthly, so a
+# scheduled routine wakes unattended, runs the C2 contracts on the new
+# month, re-estimates the headline specs, and opens a PR — which STOPS at
+# a human-approval gate. The payoff is the gate: the routine reports the
+# updated estimates, it never merges them ("report, don't act"). Embedded
+# in E2's Mechanics section. Active ids are proven against the diagram's
+# data-node/data-edge contract by scripts/validate-content.ts at build.
+schema: film/v1
+id: f7-month-in-the-life
+title: A Month in the Life
+lesson: e2
+svg: src/assets/diagrams/f7-month-in-the-life.svg
+steps:
+  - caption_md: >-
+      The lab is no longer something you sit at. TLC publishes new taxi
+      data **every month** — with a ~2-month lag — so a static analysis
+      rots on contact with the next drop. The fix is a **cadence**: a
+      routine set on a cron, waiting for a date that hasn't come yet.
+    active: [n-calendar]
+
+  - caption_md: >-
+      Drop day arrives. The new month **lands on the CDN** — a fresh
+      parquet, real work, not a simulation. Nothing on your laptop runs;
+      nothing needs to. The event itself is the trigger.
+    active: [e-drop-lands, n-drop]
+
+  - caption_md: >-
+      The new month **wakes the routine**. It runs in the cloud on a
+      schedule — no human at the keyboard — and deliberately under a
+      *narrower* permission profile than your interactive one, with a hard
+      spend cap. Unattended is a different risk class, so it gets a
+      different profile.
+    active: [e-routine-wake, n-routine]
+
+  - caption_md: >-
+      First thing it does is **run the C2 contracts** against the new
+      month — the same validation gate every commit faces. The fresh data
+      has to pass before it earns a place in the warehouse; a bad month
+      gets caught here, not three steps later in a published number.
+    active: [e-run-contracts, n-contracts]
+
+  - caption_md: >-
+      The month **passes**, appends to the warehouse, and the routine
+      **re-estimates the headline specifications** on the now-larger panel.
+      This is the point of the whole exercise: the estimates that go in the
+      paper, refreshed automatically — and the numbers may genuinely move.
+    active: [e-reestimate, n-reestimate]
+
+  - caption_md: >-
+      With new estimates in hand it **drafts a pull request** — updated
+      specs, updated exhibits, a diff against last month. Everything a
+      reviewer needs is assembled. But notice what it has *not* done: it
+      has not merged.
+    active: [e-open-pr, n-pr]
+
+  - caption_md: >-
+      And here is the payoff. The PR **stops at a human gate**. Anything
+      that changes an estimate is a substantive decision, and substantive
+      decisions wait for a person. The routine did a month of standing
+      work unattended — then **reported, and refused to act**. That last
+      refusal is what makes it safe to let it run at all.
+    active: [e-gate, n-approval]

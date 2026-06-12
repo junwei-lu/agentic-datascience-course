@@ -1,0 +1,79 @@
+# film/v1 — F8 "The Research Loop" (design/04 §film library: F1, the
+# capstone centerpiece; syllabus/curriculum/unit-f-automatic-research.md
+# §F1). One full `/loop` iteration drawn as a CLOSED CYCLE: the estimation
+# + robustness fleet runs under the D4 results contract, an isolated
+# referee reviews the results and the report draft, findings are triaged
+# by severity (one high finding routed to a human gate, one low one
+# auto-fixed), specs/cleaning/report are revised in D2 worktrees, only the
+# affected work re-runs headless (E1), the report is regenerated, and
+# convergence is scored — if the worst severity is still over the bar the
+# loop-back edge returns to the top, else it stops. The closed cycle is
+# the point. Embedded in F1's Mechanics section. Active ids are proven
+# against the diagram's data-node/data-edge contract by
+# scripts/validate-content.ts at build.
+schema: film/v1
+id: f8-research-loop
+title: The Research Loop
+lesson: f1
+svg: src/assets/diagrams/f8-research-loop.svg
+steps:
+  - caption_md: >-
+      This is the whole lab as one machine. `/loop` opens an iteration by
+      running the **estimation + robustness fleet** — every specification
+      fanned out under the D4 results contract, each writing to its own
+      `results/{spec_id}/estimates.json`. Twelve clean answers, no write
+      race. That is the input to everything that follows.
+    active: [n-fleet]
+
+  - caption_md: >-
+      The fresh results, plus the current **report draft**, go to an
+      **isolated referee** — the D1/D4 cold reviewer. It reads the
+      artifacts and the prose, never the working conversation that produced
+      them, and it demands evidence. It is the one judge in the system the
+      loop *cannot satisfy by cheating*.
+    active: [e-fleet-referee, n-referee]
+
+  - caption_md: >-
+      The referee files findings, and the loop **triages them by
+      severity**. Two land this round: a **high** one — a post-treatment
+      control quietly biasing a headline spec — and a **low** one, a stale
+      rename map in an exhibit. Severity is what decides who handles each.
+    active: [e-referee-triage, n-triage]
+
+  - caption_md: >-
+      Here the path forks on a principle. The **high-severity finding is a
+      judgment call** — dropping a specification changes a claim — so it
+      routes to a **human gate** and waits. This is E2's *report, don't
+      act* discipline, turned on the loop itself: substantive decisions
+      pause for a person.
+    active: [e-human-gate, n-triage]
+
+  - caption_md: >-
+      The mechanical fixes proceed on their own. Each revision — the
+      dropped control, the report section, the rename map — happens in
+      **its own D2 worktree**, isolated so the edits never collide. The
+      loop fans its repairs out the same way it fanned out the estimates.
+    active: [e-triage-revise, n-revise]
+
+  - caption_md: >-
+      Then it **re-runs only the affected work, headlessly** — E1's
+      callable agent, `claude -p` / `codex exec`, no human at the keyboard.
+      Untouched specs are not recomputed; the loop spends its hard budget
+      cap only where something actually changed.
+    active: [e-revise-rerun, n-rerun]
+
+  - caption_md: >-
+      With new artifacts in hand it **regenerates the report** — `make
+      report`, rebuilt from the results behind it, so the document can
+      never drift from the numbers it cites. The report is no longer the
+      deliverable; it is the loop's most legible output.
+    active: [e-rerun-report, n-report]
+
+  - caption_md: >-
+      Finally the loop **scores convergence**: is the worst remaining
+      severity below the referee's bar, and is there budget left? If it
+      has **cleared the bar, it stops** — converged. If not, the **loop-back
+      edge** carries it to the top and the fleet runs again. That closing
+      edge — the cycle, repeating until the research clears a check it
+      cannot game — *is* the capstone.
+    active: [e-report-score, n-score, e-stop, e-loop-back]

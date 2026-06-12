@@ -433,11 +433,11 @@ const cards = [
   }
   .locator-map :global(svg) {
     display: block;
-    width: auto;
-    max-width: 100%;
+    /* Landscape strip-map (downtown left → uptown right): fill the drawer's
+       width — that is the point of the horizontal layout. Height tracks the
+       460:150 viewBox (~a third of the width), so no max-height cap needed. */
+    width: 100%;
     height: auto;
-    /* Keep the locator a glanceable thumbnail rather than a full panel. */
-    max-height: 320px;
   }
   /* Completed stops ink (scripts/map.ts sets data-state) — match the world
      map's gilt fill so the two read the same. */

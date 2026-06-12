@@ -503,43 +503,76 @@ ${sloop}
  * `data-current` for the pulsing halo (Roster.astro / its CSS).
  */
 
-/** Mini viewBox + the world-plate content window we crop to (px in 1200x1400).
- *  The expedition lives in roughly x:200–660, y:690–1310 of the plate; we fit
- *  that window into the mini box with a small inset so dots never touch edges. */
+/** Mini viewBox for the roster locator — LANDSCAPE (owner request): the
+ *  drawer is wide, so the island lies horizontally, downtown on the left,
+ *  uptown on the right. `rot` turns the plate clockwise so the island's spine
+ *  (the Battery → the park, ~21° off vertical on the world plate) runs flat
+ *  along the x-axis — a strip-map, the Hudson reading along the top. The fit
+ *  window is COMPUTED from the route + landmarks (padded), so future world-
+ *  plate re-layouts re-fit automatically. */
 const RM = {
-  vb: { w: 300, h: 350 },
-  inset: 14,
-  // World-plate crop window (content bbox of route + landmarks, padded).
-  src: { x0: 170, y0: 400, x1: 835, y1: 1245 },
+  vb: { w: 460, h: 150 },
+  inset: 12,
+  rot: 69, // degrees clockwise: world-plate spine → horizontal
+  pad: 46, // world-px breathing room around the route/landmark bbox
 };
 
-/** Uniform affine map: world-plate px → mini viewBox px (round to 0.1). */
+/** Rotation + uniform-scale affine: world-plate px → mini viewBox px.
+ *  `map` transforms points; `mapDelta` transforms relative path deltas
+ *  (rotation + scale, no translation). Deterministic; rounds to 0.1. */
 function rosterTransform() {
-  const { vb, inset, src } = RM;
-  const sw = src.x1 - src.x0;
-  const sh = src.y1 - src.y0;
-  const s = Math.min((vb.w - inset * 2) / sw, (vb.h - inset * 2) / sh);
-  const tx = inset + ((vb.w - inset * 2) - sw * s) / 2 - src.x0 * s;
-  const ty = inset + ((vb.h - inset * 2) - sh * s) / 2 - src.y0 * s;
+  const { vb, inset, rot, pad } = RM;
   const r1 = (n) => Math.round(n * 10) / 10;
-  return { s, map: ([x, y]) => [r1(x * s + tx), r1(y * s + ty)] };
+  const phi = (rot * Math.PI) / 180;
+  const c = Math.cos(phi);
+  const sn = Math.sin(phi);
+  const rotate = ([x, y]) => [x * c - y * sn, x * sn + y * c];
+
+  // Rotated content bbox of every route point + landmark, padded.
+  const pts = [...ROUTE.map((r) => r.p), ...Object.values(LM).map(({ x, y }) => [x, y])].map(
+    rotate,
+  );
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs) - pad;
+  const x1 = Math.max(...xs) + pad;
+  const y0 = Math.min(...ys) - pad;
+  const y1 = Math.max(...ys) + pad;
+
+  const s = Math.min((vb.w - inset * 2) / (x1 - x0), (vb.h - inset * 2) / (y1 - y0));
+  const tx = inset + ((vb.w - inset * 2) - (x1 - x0) * s) / 2 - x0 * s;
+  const ty = inset + ((vb.h - inset * 2) - (y1 - y0) * s) / 2 - y0 * s;
+
+  return {
+    s,
+    map: (p) => {
+      const [rx, ry] = rotate(p);
+      return [r1(rx * s + tx), r1(ry * s + ty)];
+    },
+    mapDelta: ([dx, dy]) => {
+      const [rx, ry] = rotate([dx, dy]);
+      return [r1(rx * s), r1(ry * s)];
+    },
+  };
 }
 
 export function buildRosterMap(geoDir) {
   const { boroughs } = loadGeo(geoDir);
-  const { s, map } = rosterTransform();
+  const { map, mapDelta } = rosterTransform();
 
   /* Manhattan silhouette only (the borough the crop is zoomed onto), reusing
      the projected island path from geo.mjs then affine-scaled into the mini
      box. A coarser min-area cull (the world map uses 8) at this small size. */
   const manhattan = boroughs.find((f) => f.properties.borough === 'Manhattan');
-  // Keep only the main island ring; drop the small bay islets (next ring is
-  // ~7.6k px², the island is ~209k) so the locator reads as one clean shape.
-  const worldD = manhattan ? featureToPath(manhattan, 9000) : null;
+  // Keep only the main island ring; drop the bay/river islets (Randall's and
+  // Roosevelt survive a 9k cull at the downtown-sheet scale and read as stray
+  // blobs in the strip) so the locator stays one clean shape.
+  const worldD = manhattan ? featureToPath(manhattan, 40000) : null;
   // Re-express the world-plate path `d` in mini coords by transforming each
   // absolute/relative command's numbers. featureToPath emits only M/h/v/l/Z,
-  // so a light tokenizer suffices and stays deterministic.
-  const landD = worldD ? scalePathD(worldD, map, s) : '';
+  // so a light tokenizer suffices and stays deterministic. Under rotation the
+  // h/v deltas become 2-D, so relative commands are re-emitted as `l`.
+  const landD = worldD ? scalePathD(worldD, map, mapDelta) : '';
 
   /* Route: reuse the SAME per-segment catmull-rom as the world map, but mapped
      into mini coords. One smooth path through every route point. */
@@ -563,9 +596,9 @@ export function buildRosterMap(geoDir) {
     })
     .join('\n');
 
-  return `${header('roster locator (300x350)', 'none')}
+  return `${header(`roster locator (${RM.vb.w}x${RM.vb.h}, landscape)`, 'none')}
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${RM.vb.w} ${RM.vb.h}" width="${RM.vb.w}" height="${RM.vb.h}" fill="none" stroke-linejoin="round" role="img" aria-labelledby="rmap-title">
-<title id="rmap-title">A compact locator of the island of Manhattan with the expedition route and its sixteen lesson stops.</title>
+<title id="rmap-title">A compact strip-map of the island of Manhattan, downtown at the left and uptown at the right, with the expedition route and its sixteen lesson stops.</title>
 <g id="rlayer-land" fill="${T.p200}" stroke="${T.ink700}" stroke-width="${W.detail48}" stroke-linejoin="round">
 <path d="${landD}"/>
 </g>
@@ -580,36 +613,32 @@ ${lmTicks}
 `;
 }
 
-/** Transform every coordinate in a featureToPath() `d` (M/h/v/l/Z only) by the
- *  affine `map`; `s` scales the relative h/v/l deltas. Deterministic, no regex
- *  state. Returns mini-coord `d`. */
-function scalePathD(d, map, s) {
-  const r1 = (n) => Math.round(n * 10) / 10;
+/** Transform every coordinate in a featureToPath() `d` (M/h/v/l/Z only):
+ *  absolute M through `map`, relative h/v/l through `mapDelta` (rotation +
+ *  scale, so axis-aligned h/v become 2-D and are re-emitted as `l`).
+ *  Deterministic, no regex state. Returns mini-coord `d`. */
+function scalePathD(d, map, mapDelta) {
   const tokens = d.match(/[MmHhVvLlZz]|-?\d+(?:\.\d+)?/g) ?? [];
   let out = '';
   let i = 0;
-  let cur = [0, 0]; // current absolute point in WORLD coords (for h/v/l tracking)
   while (i < tokens.length) {
     const cmd = tokens[i++];
     if (cmd === 'M') {
       const x = Number(tokens[i++]);
       const y = Number(tokens[i++]);
-      cur = [x, y];
-      const [mx, my] = map(cur);
+      const [mx, my] = map([x, y]);
       out += `M${mx} ${my}`;
     } else if (cmd === 'h') {
-      const dx = Number(tokens[i++]);
-      cur = [cur[0] + dx, cur[1]];
-      out += `h${r1(dx * s)}`;
+      const [rx, ry] = mapDelta([Number(tokens[i++]), 0]);
+      out += `l${rx} ${ry}`;
     } else if (cmd === 'v') {
-      const dy = Number(tokens[i++]);
-      cur = [cur[0], cur[1] + dy];
-      out += `v${r1(dy * s)}`;
+      const [rx, ry] = mapDelta([0, Number(tokens[i++])]);
+      out += `l${rx} ${ry}`;
     } else if (cmd === 'l') {
       const dx = Number(tokens[i++]);
       const dy = Number(tokens[i++]);
-      cur = [cur[0] + dx, cur[1] + dy];
-      out += `l${r1(dx * s)} ${r1(dy * s)}`;
+      const [rx, ry] = mapDelta([dx, dy]);
+      out += `l${rx} ${ry}`;
     } else if (cmd === 'Z' || cmd === 'z') {
       out += 'Z';
     }

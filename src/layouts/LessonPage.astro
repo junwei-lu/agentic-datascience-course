@@ -57,6 +57,7 @@ import JournalDots from '../components/journal/JournalDots';
 import TerminalScenario from '../components/terminal/TerminalScenario.astro';
 import SystemPlayer from '../components/player/SystemPlayer.astro';
 import LedgerToc from '../components/nav/LedgerToc.astro';
+import InstrumentPlate from '../components/nav/InstrumentPlate.astro';
 import Roster from '../components/furniture/Roster.astro';
 import LabCharter from '../components/charter/LabCharter.astro';
 import RosterTotaling from '../components/charter/RosterTotaling.astro';
@@ -177,13 +178,22 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
       <article class="lesson-body">
         <Content components={COMPONENTS} />
       </article>
-      {
-        Astro.slots.has('marginalia') && (
-          <aside class="marginalia-rail" aria-label="Marginalia">
-            <slot name="marginalia" />
-          </aside>
-        )
-      }
+      {/* Right rail (always present ≥1280px so the Instrument Plate gets its
+          own column and can never overlap the prose). The plate sticks at the
+          rail top; any marginalia stacks below it. At <1280px the rail is
+          display:none — the static narrow plate lives inside Mechanics. */}
+      <aside class="lesson-rail">
+        <div class="lesson-rail-plate">
+          <InstrumentPlate />
+        </div>
+        {
+          Astro.slots.has('marginalia') && (
+            <div class="marginalia-rail" aria-label="Marginalia">
+              <slot name="marginalia" />
+            </div>
+          )
+        }
+      </aside>
     </div>
 
     <!-- Prev/next route strip from collection order -->
@@ -345,12 +355,92 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     word-break: break-word;
   }
 
-  /* ── Body + marginalia rail ────────────────────────────────────────── */
+  /* ── In-section subheadings (R4) ───────────────────────────────────────
+     Authors write `### …` / `#### …` inside the six sections (e.g. a1 "Ask in
+     Python, then in R"). They render unstyled by default; ink them as a clear
+     SUBLEVEL — below the §-section h2 (26–28px), above body — in the display
+     serif with small caps and a short rubric fleuron. :global because the
+     headings come from MDX and don't carry this layout's scope attribute.
+     NOTE: intentionally NOT added to the Ledger (LedgerToc is a fixed
+     6-section list — left as-is). */
+  .lesson-body :global(h3),
+  .lesson-body :global(h4) {
+    max-width: var(--measure);
+    margin: 36px auto 12px;
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--ink-900);
+    overflow-wrap: anywhere;
+  }
+  .lesson-body :global(h3) {
+    font-size: 20px;
+  }
+  /* The rubric fleuron: a short accent rule before the heading text. */
+  .lesson-body :global(h3)::before {
+    content: '';
+    display: inline-block;
+    width: 18px;
+    height: 0;
+    margin-right: 10px;
+    vertical-align: middle;
+    border-top: 2px solid var(--rubric);
+  }
+  .lesson-body :global(h4) {
+    font-size: 17px;
+    color: var(--ink-700);
+  }
+
+  /* ── Markdown tables in lessons (R8) ───────────────────────────────────
+     Bare `|…|` tables (F1, C1, C2, C3, D3, B1, E3) get the site's canonical
+     ledger-table dress: double-rule frame, mono small-caps head, hairline
+     row rules. Cells wrap (overflow-wrap:anywhere) so they never overflow at
+     360px. :global — the tables are MDX-rendered. */
+  .lesson-body :global(table) {
+    width: 100%;
+    max-width: var(--measure);
+    margin: 24px auto;
+    border-collapse: collapse;
+    border-top: 3px double var(--ink-700);
+    border-bottom: 3px double var(--ink-700);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .lesson-body :global(thead th) {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-700);
+    border-bottom: 1px solid var(--ink-700);
+  }
+  .lesson-body :global(th),
+  .lesson-body :global(td) {
+    text-align: left;
+    vertical-align: top;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--ink-hairline);
+    /* wrap rather than overflow — verified at 360px (F1, C1). */
+    overflow-wrap: anywhere;
+  }
+  .lesson-body :global(tbody th) {
+    font-weight: 600;
+    color: var(--ink-900);
+  }
+
+  /* ── Body + right rail (Instrument Plate + optional marginalia) ──────── */
   .lesson-grid {
     display: block;
   }
+  /* <1280px: no rail column — the plate is the static copy inside Mechanics,
+     and marginalia (rare) would crowd the single column. Hide the rail
+     entirely; the wide layout below switches it back on. */
+  .lesson-rail {
+    display: none;
+  }
   .marginalia-rail {
-    padding: 0 24px;
     font-family: var(--font-display);
     font-style: italic;
     font-size: 15px;
@@ -359,11 +449,25 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
   @media (min-width: 1280px) {
     .lesson-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 220px; /* right rail */
+      grid-template-columns: minmax(0, 1fr) 220px; /* prose + right rail */
       gap: 24px;
+      align-items: start;
+    }
+    /* The rail is its OWN grid column, so the plate sits beside the prose and
+       can never overlap it. */
+    .lesson-rail {
+      display: block;
+      min-width: 0;
+    }
+    /* The plate sticks to the rail top as the reader scrolls the prose. */
+    .lesson-rail-plate {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      justify-content: flex-end;
     }
     .marginalia-rail {
-      padding: 0;
+      margin-top: 24px;
       border-left: 1px solid var(--ink-hairline);
       padding-left: 16px;
     }

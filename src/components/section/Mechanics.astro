@@ -1,14 +1,22 @@
 ---
 /**
- * §3 Mechanics — the technical zone. The Instrument Plate docks sticky
- * top-right INSIDE this zone (≥1280px; stacked static row below). Tier-1
- * tabbed panels / Tier-2/3 spotlights live in the slot; the plate and every
- * tab bar in here write the same global atoms.
+ * §3 Mechanics — the technical zone. Tier-1 tabbed panels / Tier-2/3
+ * spotlights live in the slot; every tab bar in here writes the same global
+ * atoms as the Instrument Plate.
+ *
+ * The plate itself is rendered by LessonPage: STATIC inside this zone for the
+ * narrow layout (<1280px) so it can never cover prose on scroll, and in the
+ * sticky right rail for the wide layout (≥1280px). This component only carries
+ * the narrow copy; LessonPage's media query toggles which copy shows. Both
+ * copies write the same atoms — having two in the DOM is harmless.
  */
 import InstrumentPlate from '../nav/InstrumentPlate.astro';
 ---
 
 <section class="section-mechanics" data-section="mechanics" id="mechanics">
+  <!-- Narrow-layout plate: static, in normal flow, never sticky/floating —
+       it cannot scroll over the prose. Hidden ≥1280px, where the rail copy
+       takes over (LessonPage). -->
   <div class="mechanics-dock">
     <InstrumentPlate />
   </div>
@@ -36,21 +44,18 @@ import InstrumentPlate from '../nav/InstrumentPlate.astro';
     font-weight: 600;
     color: var(--ink-900);
   }
+  /* Static, right-aligned, in flow — no sticky/z-index, so it never covers
+     text on scroll (the owner's complaint). */
   .mechanics-dock {
-    position: sticky;
-    top: 16px;
-    z-index: 20;
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
     margin-block-end: 20px;
+    padding-inline: 24px;
   }
   @media (min-width: 1280px) {
-    /* Dock top-right of the zone without displacing the column. */
+    /* The rail copy (LessonPage) owns the wide layout — hide the narrow one. */
     .mechanics-dock {
-      height: 0;
-      margin-block-end: 0;
-      justify-content: flex-end;
-      padding-inline-end: 16px;
+      display: none;
     }
   }
 </style>

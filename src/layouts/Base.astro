@@ -175,6 +175,34 @@ const palettePages: PageItem[] = [
     <script>
       import '../scripts/tabs';
     </script>
+    <!--
+      StatCounter analytics (owner). Base.astro is the single master template —
+      every page renders through it, so this tracks the whole site. Both tags
+      are is:inline: Astro must ship them verbatim (the globals must be set
+      before counter.js loads), not bundle/hoist them. External https:// URLs —
+      exempt from the base-path lint and the internal-only linkinator.
+    -->
+    <!-- Default Statcounter code for Agentic Data Science
+    https://junwei-lu.github.io/agentic-datascience-course/ -->
+    <script is:inline type="text/javascript">
+      var sc_project = 13294043;
+      var sc_invisible = 1;
+      var sc_security = 'f84e97ff';
+    </script>
+    <script is:inline type="text/javascript" src="https://www.statcounter.com/counter/counter.js" async
+    ></script>
+    <noscript
+      ><div class="statcounter">
+        <a title="Web Analytics" href="https://statcounter.com/" target="_blank"
+          ><img
+            class="statcounter"
+            src="https://c.statcounter.com/13294043/0/f84e97ff/1/"
+            alt="Web Analytics"
+            referrerpolicy="no-referrer-when-downgrade"
+          /></a>
+      </div></noscript
+    >
+    <!-- End of Statcounter Code -->
   </body>
 </html>
 

@@ -36,7 +36,7 @@
       <path stroke-width="1.4" d="M8 9c0 1.8 3.8 3.2 8.5 3.2S25 10.8 25 9M10 17h13M10 23h13"/>
     </g>
     <text class="card-label" x="84" y="32" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9" letter-spacing="0.8">MANIFEST</text>
-    <text class="card-sub" x="84" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.4">specifications.csv</text>
+    <text class="card-sub" x="84" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">specifications.csv</text>
   </g>
 
   <!-- the fleet: a train of spec agents (train glyph per design/02) -->

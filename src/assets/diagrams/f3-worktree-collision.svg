@@ -63,7 +63,7 @@
       <path stroke-width="2.5" d="M11 5h19l7 7v31H11z"/>
       <path stroke-width="1.5" d="M30 5v7h7M17 18h14M17 24h11"/>
     </g>
-    <text class="card-label" x="70" y="78" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="1.2">SHARED WORKING TREE</text>
+    <text class="card-label" x="70" y="78" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.6">SHARED WORKING TREE</text>
   </g>
 
   <!-- the corrupt verdict card -->
@@ -72,7 +72,7 @@
     <rect class="card-wash" width="140" height="50" fill="var(--gilt, #c9a227)" opacity="0"/>
     <path stroke="var(--rubric, #9e2b25)" stroke-width="2.5" d="m20 18 11 11m0-11-11 11"/>
     <text x="86" y="26" text-anchor="middle" fill="var(--rubric, #9e2b25)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="12" font-weight="600" letter-spacing="1.5">CORRUPT</text>
-    <text class="card-sub" x="72" y="41" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.4">HALF-WRITTEN · OVERWRITTEN</text>
+    <text class="card-sub" x="72" y="41" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">OVERWRITTEN, HALF-DONE</text>
   </g>
 
   <!-- ══ BOTTOM BRANCH: replay with worktrees ═══════════════════════ -->

@@ -47,11 +47,12 @@ jobs:
             curl -sf http://localhost:4321/agentic-datascience-course/ >/dev/null && break
             sleep 1
           done
-          # Skip github.com and the production origin: OG/twitter/canonical meta
-          # tags are absolute production URLs (built from Astro.site) that aren't
-          # reachable over the localhost preview; their targets are verified to
-          # exist in dist separately. All navigable internal links stay relative.
-          npx linkinator http://localhost:4321/agentic-datascience-course/ --recurse --skip "github\.com|junwei-lu\.github\.io"
+          # Check INTERNAL links exhaustively; skip every non-localhost URL.
+          # External links (attribution: nyc.gov, duckdb.org, open-meteo.com)
+          # and the absolute production OG/canonical meta URLs are out of scope
+          # for a preview-server link check — gating deploy on third-party
+          # uptime is flaky, and our generated assets are verified in dist.
+          npx linkinator http://localhost:4321/agentic-datascience-course/ --recurse --skip "^https?://(?!localhost)"
 
       - uses: actions/upload-pages-artifact@v3
         with:

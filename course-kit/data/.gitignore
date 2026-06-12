@@ -1,0 +1,4 @@
+# The course dataset is downloaded, never committed (it's ~170 MB of public
+# data). `python3 get_data.py` repopulates it identically and verifies hashes.
+*
+!.gitignore

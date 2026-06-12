@@ -17,7 +17,7 @@
     "preview": "astro preview",
     "check": "astro check && tsc --noEmit",
     "test": "vitest run",
-    "lint:base": "node scripts/lint-base-paths.mjs",
+    "lint:base": "node scripts/lint-base-paths.mjs && node scripts/check-kit-sync.mjs",
     "validate:content": "tsx scripts/validate-content.ts",
     "check:css": "node scripts/check-css-budget.mjs",
     "lhci": "lhci autorun --config=lighthouserc.cjs",

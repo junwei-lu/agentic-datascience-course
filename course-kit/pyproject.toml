@@ -1,0 +1,12 @@
+[project]
+name = "agentic-ds-course-kit"
+version = "1.0.0"
+description = "Starter kit for the Agentic Data Science course — fetch the NYC taxi dataset and follow along."
+requires-python = ">=3.9"
+# get_data.py needs NOTHING beyond the standard library. These extras are only
+# for the analysis itself — install with `uv sync` (or `pip install duckdb`)
+# when you start querying. DuckDB alone covers most of the course.
+dependencies = []
+
+[project.optional-dependencies]
+analysis = ["duckdb>=1.0", "pandas>=2.0", "pyarrow>=15.0"]

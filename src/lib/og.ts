@@ -68,8 +68,14 @@ const lessonCards: OgCard[] = LESSONS.map((l) => {
   };
 });
 
-/** Four standalone reference pages. */
+/** Standalone reference pages. */
 const pageCards: OgCard[] = [
+  {
+    slug: 'get-data',
+    kicker: 'Start Here · The Field Kit',
+    title: 'Get the Data',
+    subtitle: 'One command pulls the NYC taxi slice every lesson is built on — no API keys.',
+  },
   {
     slug: 'cheatsheet',
     kicker: 'Reference · The Dialect',

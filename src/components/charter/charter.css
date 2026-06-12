@@ -399,8 +399,10 @@
 /* ── Print: the certificate alone, ink on white ───────────────────────────── */
 @media print {
   /* Hide everything, then re-show the charter document — the learner prints a
-     clean certificate, not the page chrome. */
-  body :global(*) {
+     clean certificate, not the page chrome. (Plain CSS: `:global()` is an
+     Astro/CSS-module token that ships literally and is dropped as invalid, so
+     use a standard universal selector.) */
+  body * {
     visibility: hidden;
   }
   .charter,

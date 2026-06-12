@@ -157,7 +157,12 @@ export default function LabCharter({ inputs }: Props) {
             <p className="charter-loop-line">
               The research loop ran <strong>{c.loop.iterations}</strong>{' '}
               {c.loop.iterations === 1 ? 'iteration' : 'iterations'} unattended; referee severity
-              fell from <strong>{c.loop.severityStart}</strong> to{' '}
+              {c.loop.severityEnd < c.loop.severityStart
+                ? ' fell'
+                : c.loop.severityEnd > c.loop.severityStart
+                  ? ' rose'
+                  : ' held'}{' '}
+              from <strong>{c.loop.severityStart}</strong> to{' '}
               <strong>{c.loop.severityEnd}</strong>; a human was gated{' '}
               <strong>{c.loop.humanGated}</strong>{' '}
               {c.loop.humanGated === 1 ? 'time' : 'times'}.

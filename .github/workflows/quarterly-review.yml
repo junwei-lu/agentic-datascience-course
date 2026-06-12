@@ -1,0 +1,64 @@
+name: Quarterly parity review
+
+# Operationalizes the dated-claims policy (syllabus/02-parallel-coverage-policy,
+# src/schemas/parity.ts): every parity/cheatsheet claim is dated "as of YYYY-MM"
+# and revisited quarterly. This cron opens a tracking issue so the matrix and the
+# "watch this space" notes never silently go stale. workflow_dispatch lets a
+# maintainer fire it on demand (and test it).
+
+on:
+  schedule:
+    # 08:00 UTC on the 1st of Jan, Apr, Jul, Oct — the quarterly cadence.
+    - cron: '0 8 1 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+# Never run two reviews at once (manual dispatch on top of a scheduled run).
+concurrency:
+  group: quarterly-review
+  cancel-in-progress: false
+
+jobs:
+  open-review-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open parity-refresh issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          quarter="$(date -u +'%Y-Q'$(( ($(date -u +'%-m') - 1) / 3 + 1 )))"
+          title="Parity matrix + watch-this-space review due (${quarter})"
+
+          # Idempotent: if an open issue with this exact title already exists
+          # (e.g. a manual dispatch after the scheduled run), don't duplicate.
+          existing="$(gh issue list --state open --search "in:title \"${title}\"" --json title --jq "map(select(.title == \"${title}\")) | length")"
+          if [ "${existing}" != "0" ]; then
+            echo "An open review issue for ${quarter} already exists — skipping."
+            exit 0
+          fi
+
+          gh issue create \
+            --title "${title}" \
+            --label parity \
+            --body "$(cat <<'EOF'
+          Quarterly review of the dated cross-tool claims (the dated-claims policy).
+
+          Every row in the parity matrix carries an **as of `YYYY-MM`** date and the
+          version-sensitive ones carry a **watch this space** note. This issue is the
+          quarterly checkpoint to keep them honest.
+
+          ### Checklist
+          - [ ] Re-verify each row in `src/content/parity/*.yaml` against the current
+                Claude Code and Codex releases; bump `date:` on any that still hold.
+          - [ ] Resolve or refresh every `watchThisSpace:` note (model tiers,
+                experimental features, and version-gated hooks move fastest).
+          - [ ] Confirm `/parity-matrix` and `/cheatsheet` still render correctly and
+                that every "Taught in" chip links to a live lesson route (no 404s).
+          - [ ] Update `syllabus/02-parallel-coverage-policy` if a tier assignment moved.
+
+          Opened automatically by `.github/workflows/quarterly-review.yml`.
+          EOF
+          )"

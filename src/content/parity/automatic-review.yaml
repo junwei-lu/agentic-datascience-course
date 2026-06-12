@@ -1,0 +1,10 @@
+# Parity-matrix row: automatic PR review agent (Tier 3 — one-sided, CX owns).
+feature: automatic PR review
+tier: 3
+owner: cx
+cc: "nearest equivalent: a review subagent / agent-based gate inside the GitHub Action (claude-code-action)"
+cx: "`@codex` on a PR/issue · the Automatic Review Agent reviews every PR"
+date: "2026-06"
+notes: "Codex ships a first-class reviewer you summon with an `@codex` mention (and its Automatic Review Agent runs on every PR). CC reaches the same outcome by wiring a review subagent or an agent-based judgment gate into its GitHub Action. Taught in E1 (headless reruns + merge gates). Translation: an `@codex` PR review ≈ a CC review subagent invoked from claude-code-action."
+watchThisSpace: "No first-party `@mention` PR-reviewer bot on the CC side as of 2026-06; it composes one from the Action + a subagent — recheck quarterly."
+lessons: [E1]

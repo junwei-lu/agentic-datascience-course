@@ -27,6 +27,7 @@ import type { CollectionEntry } from 'astro:content';
 
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/paths';
+import { publishedLessonCodes } from '../lib/published-lessons';
 
 type Row = CollectionEntry<'parity'>['data'];
 
@@ -36,7 +37,11 @@ const byFeature = new Map(rows.map((r) => [r.feature, r]));
 // Stable lesson route + #mechanics anchor (every lesson renders that section).
 const lessonHref = (code: string): string =>
   withBase(`/units/${code[0].toLowerCase()}/${code.toLowerCase()}/#mechanics`);
-const launched = (code: string): boolean => /^[A-C]/.test(code);
+// DATA-DRIVEN live-link gate (mirrors route-data.ts): a chip links iff its
+// lesson has actually shipped — D-codes link now, E/F chips light up when
+// their lesson MDX merges, never a 404 in between. Not a hardcoded range.
+const launchedCodes = await publishedLessonCodes();
+const launched = (code: string): boolean => launchedCodes.has(code.toUpperCase());
 
 const codeify = (s: string): string =>
   s
@@ -103,12 +108,13 @@ const groups: { id: string; title: string; features: string[] }[] = [
       'massively parallel fan-out',
       'spawn_agents_on_csv',
       'scheduled autonomous work',
+      'automatic-research orchestration',
     ],
   },
   {
     id: 'headless',
     title: 'Headless, SDK & CI',
-    features: ['headless run', 'SDK', 'CI integration'],
+    features: ['headless run', 'SDK', 'CI integration', 'automatic PR review'],
   },
   {
     id: 'distribution',
@@ -156,21 +162,21 @@ const commandRef: {
   },
   {
     unit: 'D',
-    label: 'Orchestration (after launch)',
+    label: 'Orchestration',
     cc: '.claude/agents/*.md · /loop · Dynamic Workflows · git worktree',
     cx: '.codex/agents/*.toml · Goal Mode · spawn_agents_on_csv · cloud tasks',
   },
   {
     unit: 'E',
-    label: 'Automation (after launch)',
+    label: 'Automation',
     cc: 'claude -p --output-format json · Routines · claude-code-action',
     cx: 'codex exec --json · cloud tasks · @codex · Codex GitHub Action',
   },
   {
     unit: 'F',
-    label: 'Automatic research (after launch)',
-    cc: 'output styles · agent teams (exp.) · cost/effort tuning',
-    cx: 'AGENTS.md style directives · multiple cloud tasks · effort tuning',
+    label: 'Automatic research',
+    cc: '/loop orchestration · output styles · agent teams (exp.) · cost/effort tuning',
+    cx: 'Goal Mode loop · AGENTS.md style directives · multiple cloud tasks · effort tuning',
   },
 ];
 
@@ -261,10 +267,12 @@ const today = '2026-06';
                                 {code}
                               </a>
                             ) : (
-                              // Unshipped (Units D–F): plain chip, never a link.
+                              // Not yet shipped: plain chip, never a link (A–D
+                              // are live, so this only catches E/F until their
+                              // lessons land).
                               <span
                                 class="lesson-chip future"
-                                title={`${code} — the expedition continues (ships after launch)`}
+                                title={`${code} — the expedition continues (ships when its lesson lands)`}
                               >
                                 {code}
                               </span>
@@ -283,8 +291,8 @@ const today = '2026-06';
     <section class="group commands" id="commands" aria-labelledby="commands-h">
       <h2 id="commands-h">Command quick-ref by unit</h2>
       <p class="group-sub">
-        The verbs you reach for at each stage of the expedition. Units D–F ship after
-        launch — listed here so the field log is complete.
+        The verbs you reach for at each stage of the expedition. Units A–D are live; E–F
+        ship as their lessons land — listed here so the field log is complete.
       </p>
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="commands-h">
         <table class="ledger-grid cmd-grid" role="table">

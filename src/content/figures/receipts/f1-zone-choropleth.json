@@ -1,0 +1,36 @@
+{
+  "id": "f1-zone-choropleth",
+  "title": "Where the city hails: demand by taxi zone",
+  "caption": "Mean yellow-cab pickups per hour by NYC taxi zone over the course's 2024 slice, traced on the simplified TLC zone geometry. Demand spans 0.00 to 216 pickups/hour across 263 zones; the busiest is Midtown Center (Manhattan, 216/hr). Warm sequential ramp (paper-ochre-ink), consistent with the panel heat map. The F1 report's headline map exhibit. Illustrative run on the course's data slice.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "zone_mean_demand",
+      "sql": "SELECT location_id, any_value(borough) AS borough, avg(pickups) AS mean_pickups, count(*) AS n_hours FROM panel_zone_hour GROUP BY location_id",
+      "rows": 265
+    },
+    {
+      "label": "geometry",
+      "sql": "out/geo/taxi_zones_simplified.geojson (simplified TLC taxi_zones; A3 map export; presentation join on LocationID, never a spatial join)",
+      "rows": 263
+    },
+    {
+      "label": "demand_range",
+      "result": {
+        "vmin_pickups_per_hr": 0.0,
+        "vmax_pickups_per_hr": 215.96,
+        "n_zones_with_demand": 263,
+        "busiest_zone": "Midtown Center",
+        "busiest_borough": "Manhattan",
+        "busiest_mean_pickups": 215.96
+      }
+    }
+  ],
+  "honesty_notes": "Illustrative run on the course's 2024-02/03/06 slice: per-zone mean pickups/hour from panel_zone_hour (zero cells kept, so a quiet zone reads low, not missing). The map traces the simplified zone geometry exported for the A3 overworld map (out/geo/taxi_zones_simplified.geojson) and joins it to the warehouse on LocationID \u2014 a presentation join only; the warehouse never joins on geometry. Airport / outside-NYC lookup rows have no panel demand and draw as empty paper, not zero. The ramp is gamma-compressed (0.5) for legibility, so color encodes rank-ish magnitude, not a linear scale; the legend ticks are the real pickup values.",
+  "files": {
+    "svg_720": "f1-zone-choropleth-720.svg",
+    "svg_1000": "f1-zone-choropleth-1000.svg",
+    "png": "f1-zone-choropleth.png"
+  }
+}

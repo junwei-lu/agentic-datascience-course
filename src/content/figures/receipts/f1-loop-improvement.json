@@ -1,0 +1,74 @@
+{
+  "id": "f1-loop-improvement",
+  "title": "The loop, converging",
+  "caption": "Referee findings by severity across four iterations of the F1 research loop: max severity falls high \u2192 high \u2192 medium \u2192 low as findings are triaged and fixed, and the report's headline precipitation \u03b2 recovers from +0.004 to +0.009 once the loop drops the endogenous, post-treatment same-hour demand control (the real D4 fix). A stylized teaching exhibit \u2014 the severity trajectory is illustrative, the \u03b2 endpoints are real.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "loop_iterations",
+      "result": [
+        {
+          "iter": 1,
+          "high": 2,
+          "med": 3,
+          "low": 4,
+          "max_severity": "high",
+          "report_beta_precip": 0.0038,
+          "n_specs": 13,
+          "n_surviving": 7,
+          "note": "draft conditions on same-hour citywide demand (s13): post-treatment control; referee files endogeneity (HIGH)"
+        },
+        {
+          "iter": 2,
+          "high": 1,
+          "med": 3,
+          "low": 5,
+          "max_severity": "high",
+          "report_beta_precip": 0.0087,
+          "n_specs": 13,
+          "n_surviving": 11,
+          "note": "loop drops the endogenous control; \u03b2 recovers. One HIGH remains: missing storm-onset pre-trend check"
+        },
+        {
+          "iter": 3,
+          "high": 0,
+          "med": 2,
+          "low": 4,
+          "max_severity": "medium",
+          "report_beta_precip": 0.0087,
+          "n_specs": 14,
+          "n_surviving": 12,
+          "note": "event-study pre-trend added (flat); FE tightened to zone+hod+date. No HIGH; mediums on sample filters"
+        },
+        {
+          "iter": 4,
+          "high": 0,
+          "med": 0,
+          "low": 2,
+          "max_severity": "low",
+          "report_beta_precip": 0.0087,
+          "n_specs": 14,
+          "n_surviving": 13,
+          "note": "robustness filters reconciled; referee files no HIGH/MED. Loop converges below the severity bar; report regenerated"
+        }
+      ]
+    },
+    {
+      "label": "real_anchor_endogenous_control",
+      "result": {
+        "endogenous_spec": "s13 (same-hour citywide demand control; post-treatment)",
+        "report_beta_before": 0.0038,
+        "clean_spec": "s02 (identical FE, no demand control)",
+        "report_beta_after": 0.0087,
+        "source": "figures_d D4 spec curve (real warehouse estimation)"
+      }
+    }
+  ],
+  "honesty_notes": "STYLIZED LOOP EXHIBIT \u2014 a teaching illustration, not a claim about a specific recorded run. The per-iteration severity counts (high/medium/low) are an illustrative convergence trajectory for the F1 loop on the course slice; they are NOT a log of an actual referee session. What IS real: the loop's headline fix and its two \u03b2 endpoints. Iteration 1's report conditions on same-hour citywide demand (D4 spec s13), an endogenous / post-treatment control that collapses the precipitation coefficient to +0.0038; the loop drops that control and the coefficient recovers to +0.0087 (clean spec s02, identical fixed effects). Both numbers come from the same warehouse estimation that produces the D4 specification curve. The exhibit illustrates how an adversarial referee drives the loop below a severity bar; it does not assert these exact counts occurred.",
+  "files": {
+    "svg_720": "f1-loop-improvement-720.svg",
+    "svg_1000": "f1-loop-improvement-1000.svg",
+    "png": "f1-loop-improvement.png"
+  }
+}

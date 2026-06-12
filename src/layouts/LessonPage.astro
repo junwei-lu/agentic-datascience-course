@@ -218,6 +218,14 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     padding: 10px 24px;
     border-bottom: 1px solid var(--ink-hairline);
     background: var(--paper);
+    /* CLS guard (#74): the Ledger/Roster trigger buttons ship `hidden`
+       (zero height) and are revealed by drawers.ts after first paint;
+       the JournalDots island hydrates from a 7px placeholder to its full
+       line-box. Both grow .strip-right, which would tax the whole tall
+       lesson-grid below with a ~9px downward shift. Reserve the settled
+       row height up front so the reveal/hydration fills space that is
+       already there — no reflow. (48px = 28px control row + 2×10px pad.) */
+    min-height: 48px;
   }
   .strip-left,
   .strip-right {
@@ -295,6 +303,10 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     .top-strip {
       padding: 8px 12px;
       gap: 8px;
+      /* the trigger buttons keep their 31px box at this breakpoint, so the
+         settled row is 8 + 31 + 8 + 1(border) ≈ 48px — reserve the same
+         height the wide layout does so revealing them never reflows (#74). */
+      min-height: 48px;
     }
     .strip-left,
     .strip-right {

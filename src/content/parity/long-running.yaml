@@ -5,5 +5,5 @@ owner: null
 cc: "`/loop` (recurring self-paced prompt) + background agents"
 cx: "Goal Mode (objective-driven multi-hour run)"
 date: "2026-06"
-notes: "Same job — keep an agent working toward a goal over a long horizon. CC composes a recurring prompt; Codex runs an objective-framed Goal Mode. Translation: frame a `/loop` prompt as an objective and it approximates Goal Mode. Taught in D3."
-lessons: [D3]
+notes: "Same job — keep an agent working toward a goal over a long horizon. CC composes a recurring prompt; Codex runs an objective-framed Goal Mode. Translation: frame a `/loop` prompt as an objective and it approximates Goal Mode. First taught in D3 (overnight work); the F1 capstone rescopes `/loop` as the orchestration loop that drives the whole automatic-research system to convergence."
+lessons: [D3, F1]

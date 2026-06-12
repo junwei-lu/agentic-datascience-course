@@ -1,0 +1,102 @@
+# Check Your Bearings — E3 checkpoint bank (quiz/v1).
+# Policy (authoring §5): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4:
+# match, what_next, spot_flaw); every option carries feedback_md;
+# source_anchor → real E3 heading/section anchors. E3 is Tier-1 (packaging as
+# parity), so the dialect questions test the bundle/distribution surface, not
+# surface syntax. Tags: skills.anatomy (the reusable unit) + project.replication.
+id: e3
+lesson: "E3"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: what's in the box, by the lesson that produced it ─────────
+  - id: e3-q1
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [skills.anatomy, project.replication]
+    stem_md: "Match each course artifact to what it carries into lab-kit. Four install as configuration; the conventions install as documentation."
+    pairs:
+      - { left_md: "The skill library + the referee (C1)", right_md: "The cleaning procedure and the cold critic, as invocable skills — the reusable unit at the kit's center" }
+      - { left_md: "The hook suite (C2)", right_md: "The contract gates that block silent corruption at write time" }
+      - { left_md: "The agent definitions (D1)", right_md: "The RA subagents with their report contracts" }
+      - { left_md: "The worktree + contract conventions (D2/D4)", right_md: "Isolation and provenance discipline — shipped as documentation, because a convention is taught, not dropped in" }
+    explanation_md: "The kit is the course, inventoried — nothing in the box is new. The skill is the reusable unit at the center: its anatomy (a trigger, an instruction body, the scripts it calls) is what makes the cleaning procedure portable across labs."
+    source_anchor: "/units/e/e3/#whats-in-the-box"
+
+  # ── shared #2: the smoke test is the spec ────────────────────────────────
+  - id: e3-q2
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [project.replication]
+    stem_md: "Your lab-kit installs cleanly in a scratch repo and its manifest lists every artifact. What is the only honest test that the methodology is actually portable?"
+    options:
+      - id: a
+        text_md: "A fresh empty repo, one install, one prompt — *clean the latest month and profile the relationship* — runs clean with zero further setup"
+        feedback_md: "Correct. The smoke test is the spec, not a courtesy. A kit can install and *look* complete yet fail the one prompt because a skill quietly depends on a file the bundle forgot. The empty-repo one-prompt run is the only honest check that the box is whole."
+      - id: b
+        text_md: "The manifest lists every skill, hook, agent, and MCP server — a complete manifest means a complete kit"
+        feedback_md: "A complete manifest names the parts; it does not prove they cohere. A skill listed in the manifest can still reach for a file the bundle never included — which only the one-prompt run in an empty repo exposes."
+      - id: c
+        text_md: "It installs without error on your own machine, where you built it"
+        feedback_md: "Your machine is exactly where a missing dependency hides, because your machine already has it. The kit must be tested where a stranger would run it — an empty repo with none of your config — not where it was assembled."
+    answer: [a]
+    explanation_md: "The empty-repo one-prompt run is the spec for a methodology distribution: not that the box contains the right files, but that an empty repo plus the box plus one sentence reproduces the lab's way of working."
+    source_anchor: "/units/e/e3/#the-payoff"
+
+  # ── CC dialect: the plugin/marketplace bundle (what_next) ────────────────
+  - id: e3-q3
+    type: what_next
+    tool: cc
+    difficulty: core
+    concept_tags: [skills.anatomy]
+    stem_md: "A new lab member adds your marketplace and installs the lab-kit plugin. They type one prompt — clean the latest month and profile demand against weather — and nothing they configured runs it. What happens, and why?"
+    transcript_md: |
+      ```text
+      > /plugin install lab-kit@1.0.0   (from the lab marketplace)
+        installed: 3 skills, hook suite, 1 agent, 1 MCP server
+
+      > Clean the latest TLC month and profile the demand–weather relationship.
+      ```
+    options:
+      - id: a
+        text_md: "It works — the cleaning skill fires, the contract hooks guard the writes, the warehouse MCP server answers, the EDA subagent profiles — all installed by the one plugin, none configured by hand"
+        feedback_md: "Correct. The plugin is the envelope; the parts inside are the same C1 skills, C2 hooks, D1 agents, and C3 MCP config, bundled rather than copied. Six weeks of onboarding collapses into one install and one prompt — that is the payoff scene."
+      - id: b
+        text_md: "It fails — a plugin can bundle skills but never hooks or MCP servers, so the writes go unguarded"
+        feedback_md: "A plugin bundles all of them — skills, hooks, agents, and MCP config — in one manifest. That is precisely what makes the one-prompt run work with no further setup; bundling only skills would not be a methodology kit."
+      - id: c
+        text_md: "It works, but only after the member manually re-adds the hooks and the MCP server"
+        feedback_md: "If the member had to re-add anything by hand, the kit would have failed its own smoke test. The whole point is one install, one prompt, zero configuration — the plugin carries the hooks and the MCP server with it."
+    answer: [a]
+    explanation_md: "A plugin bundles skills, hooks, agents, and MCP config into one installable package; the new member installs it in one command and the whole apparatus arrives. The envelope is new; nothing in the box is."
+    source_anchor: "/units/e/e3/#packaging"
+
+  # ── CX dialect: the open skill standard + credential leak (spot_flaw) ─────
+  - id: e3-q4
+    type: spot_flaw
+    tool: cx
+    difficulty: core
+    concept_tags: [skills.anatomy, project.replication]
+    stem_md: "You package lab-kit as a bundle plus layered team config and publish the standalone skills to the agentskills.io standard. Reading the bundle as a stranger on a clean machine, which line means the kit ships your laptop instead of your methodology?"
+    code_md: |
+      ```toml
+      name = "lab-kit"
+      version = "1.0.0"
+      skills = ["clean-trips", "paper-summary", "demanding-adviser"]
+      warehouse_url = "duckdb:////Users/you/lab/warehouse.duckdb"
+      tlc_cdn = "https://d37ci6vzurychx.cloudfront.net/trip-data/"
+      ```
+    options:
+      - id: a
+        text_md: "`warehouse_url = duckdb:////Users/you/lab/warehouse.duckdb`"
+        feedback_md: "Correct. A machine-specific absolute path (/Users/you/) resolves on exactly one machine — yours. It turns a portable kit into one that works nowhere but where it was built. Bundling machine-specific paths ships your laptop, not your methodology."
+      - id: b
+        text_md: "`version = \"1.0.0\"`"
+        feedback_md: "A version is required, not a flaw — an unversioned kit drifts exactly like the un-codified methodology it replaced. Release the kit like software; the version is the cure, not the disease."
+      - id: c
+        text_md: "`tlc_cdn = https://d37ci6vzurychx.cloudfront.net/trip-data/`"
+        feedback_md: "A public CDN URL resolves the same on any machine — that is a legitimate, portable dependency. The flaw is the path that only exists on your laptop, not the public source every install can reach."
+    answer: [a]
+    explanation_md: "Bundling credentials or machine-specific paths ships your laptop, not your methodology. Read the kit as a stranger on a clean machine would — anything that only makes sense from your seat does not belong in the box. The open standard (agentskills.io) makes the skills portable; a hard-coded local path un-does it."
+    source_anchor: "/units/e/e3/#packaging"

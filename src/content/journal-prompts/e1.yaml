@@ -1,0 +1,3 @@
+# Journal prompt for E1 — data copy of the inline <JournalPrompt>; feeds /journal/.
+lesson: e1
+prompt: "Record your first headless replication run: the verdict, the run cost, and the one dependency the fresh clone exposed that your laptop had been supplying silently."

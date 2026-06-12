@@ -1,0 +1,6 @@
+# Lab-roster row for E3 (one row per lesson).
+lesson: e3
+role: "the onboarding the lab never has to repeat"
+feature: "lab-kit — the whole methodology packaged as a one-command install"
+humanTime: "six weeks of per-member onboarding, rediscovered from scratch every time the lab turns over"
+agentTime: "~half a day to package and smoke-test the kit once; each new member is one install and one prompt"

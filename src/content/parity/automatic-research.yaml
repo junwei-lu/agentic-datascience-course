@@ -1,0 +1,10 @@
+# Parity-matrix row: orchestrated automatic-research system (Tier 2 — same job, different primitive).
+feature: automatic-research orchestration
+tier: 2
+owner: null
+cc: "`/loop` orchestration over subagents + worktrees + headless reruns (compose A–E locally)"
+cx: "Goal Mode + cloud tasks + best-of-N (managed cloud orchestration)"
+date: "2026-06"
+notes: "Same job — a research system that runs itself: estimate, refer, triage, revise in isolation, re-run headlessly, regenerate the report, repeat to convergence under 'report, don't act' guardrails. CC composes the loop from local primitives (`/loop` + subagent referee + worktrees + headless reruns); Codex frames it as Goal Mode driving cloud tasks with best-of-N. The capstone (F1) is exactly this composition. Translation: a CC `/loop` orchestrating worktree reruns ≈ a Codex Goal Mode driving parallel cloud tasks."
+watchThisSpace: "End-to-end self-improving research loops are bleeding-edge on both sides as of 2026-06 — recheck quarterly."
+lessons: [F1]

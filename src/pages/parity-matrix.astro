@@ -22,6 +22,7 @@ import type { CollectionEntry } from 'astro:content';
 
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/paths';
+import { publishedLessonCodes } from '../lib/published-lessons';
 
 type Row = CollectionEntry<'parity'>['data'];
 
@@ -32,13 +33,17 @@ const rows = (await getCollection('parity'))
 const tier = (n: 1 | 2 | 3): Row[] => rows.filter((r) => r.tier === n);
 
 // Lesson code (e.g. "C2") → its route + a stable #mechanics anchor (every
-// lesson renders the Mechanics section with id="mechanics"). Deep links are
-// built per the route scheme even when the parallel-authored lesson route is
-// not yet merged (linkinator resolves them once those PRs land).
+// lesson renders the Mechanics section with id="mechanics").
 const lessonHref = (code: string): string =>
   withBase(`/units/${code[0].toLowerCase()}/${code.toLowerCase()}/#mechanics`);
 
-const launched = (code: string): boolean => /^[A-C]/.test(code);
+// A chip is a LIVE link iff its lesson has actually shipped — DATA-DRIVEN off
+// the published lessons collection (mirrors route-data.ts / getStaticPaths),
+// not a hardcoded `/^[A-C]/`. So a D-code links now (D shipped), and an E/F
+// chip lights up automatically the moment its lesson MDX merges — with zero
+// 404 risk in between (the A4 dead-link class).
+const launchedCodes = await publishedLessonCodes();
+const launched = (code: string): boolean => launchedCodes.has(code.toUpperCase());
 
 // Light inline-code rendering for the dialect strings (`x` → <code>x</code>).
 const codeify = (s: string): string =>
@@ -139,11 +144,13 @@ const tierMeta = {
                                 {code}
                               </a>
                             ) : (
-                              // Unshipped (Units D–F): plain chip, never a link —
-                              // the route 404s until that lesson ships.
+                              // Not yet shipped: plain chip, never a link — the
+                              // route 404s until that lesson's MDX merges. With
+                              // A–D shipped this only ever catches E/F chips,
+                              // and only until those lessons land.
                               <span
                                 class="lesson-chip future"
-                                title={`${code} — the expedition continues (ships after launch)`}
+                                title={`${code} — the expedition continues (ships when its lesson lands)`}
                               >
                                 {code}
                               </span>
@@ -165,10 +172,12 @@ const tierMeta = {
     <section class="expedition" aria-labelledby="expedition-h">
       <h2 id="expedition-h">The expedition continues</h2>
       <p>
-        The site ships <strong>Units A–C</strong> at launch. Rows tagged to lessons
-        <code>D1</code>–<code>F1</code> are dated and tracked here so the matrix is
-        complete and honest, but the lessons that teach them arrive after launch — their
-        <span class="future-key">chips</span> are drawn faint until the route exists.
+        Lessons light up their <span class="future-key">chips</span> as they ship.
+        <strong>Units A–D</strong> are live, so every row tagged to them deep-links to the
+        lesson that teaches it. Rows tagged to <strong>Units E–F</strong> are already
+        dated and tracked here so the matrix is complete and honest — their chips are
+        drawn faint until each lesson's route exists, then become live links
+        automatically (the gate reads published state, never a hardcoded range).
       </p>
       <p class="revisit">
         Every claim above is dated <code>YYYY-MM</code> and revisited quarterly via the

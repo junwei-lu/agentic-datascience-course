@@ -1,0 +1,6 @@
+# Lab-roster row for E2 (one row per lesson).
+lesson: e2
+role: "lab manager's standing chores"
+feature: "scheduled/cloud agents — the monthly-ingest routine, stopping at a human-approved PR"
+humanTime: "a recurring monthly chore nobody owns — check the CDN, pull, contract, append, re-estimate — reliably skipped"
+agentTime: "~30 min to define the routine + guardrails once; each month runs unattended and stops at the approval gate"

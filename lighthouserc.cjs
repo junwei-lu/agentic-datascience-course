@@ -14,7 +14,7 @@
  *   - cumulative-layout-shift  < 0.05            (error — the CLS budget)
  *   - largest-contentful-paint ≤ 1.8s            (warn — supporting signal)
  *
- * Per-page (≤30KB gz) and aggregate (≤36KB gz) CSS budgets are enforced
+ * Per-page (≤31KB gz) and aggregate (≤36KB gz) CSS budgets are enforced
  * separately and byte-exactly by scripts/check-css-budget.mjs in the workflow.
  *
  * Throttling: applied devtools throttling (not the default 'simulate' Lantern

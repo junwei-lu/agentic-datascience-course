@@ -123,10 +123,12 @@ renv::restore()
 ### Raw data by plain shell
 
 Twenty-four months of yellow and green trips arrive by the simplest
-tool that works — a download script and a checksum manifest. This is a
-deliberate lesson: fetching files needs no protocol, no server, no
-integration; richer plumbing earns its keep in C3, when the agent
-needs live systems, not files.
+tool that works — a download script and a checksum manifest. (To just
+*have* the fixed course slice on disk, run the kit's `python3 get_data.py`
+— see [Get the data](/get-data/); here we build the fetch ourselves to
+learn the pattern.) This is a deliberate lesson: fetching files needs no
+protocol, no server, no integration; richer plumbing earns its keep in
+C3, when the agent needs live systems, not files.
 
 ```bash title="scripts/download_trips.sh"
 #!/usr/bin/env bash

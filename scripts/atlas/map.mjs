@@ -240,14 +240,14 @@ export function buildMap(geoDir) {
     )
     .join('\n');
 
-  /* uncharted fog (units E, F still unshipped; D uncovered at A5 — Grand
-     Central + its four stops render as shipped and the route inks to D).
-     The optional last entry shifts the caption east so it clears the
-     "UNIT F" landmark label (f). */
-  const fog = [
-    ['e', 530, 580, 66, 32],
-    ['f', 302, 860, 64, 31, 4],
-  ]
+  /* uncharted fog. D uncovered at A5; E (The Lighthouse) and F (The Printing
+     House) uncovered at A6 — all six landmarks, their stops and the full
+     route now render, the route inks to the end. The E/F lessons are still
+     in preparation, so their landmark/stop groups stay non-link engravings
+     (the anchors gate on published state in lib/map-inline.ts, proven at D)
+     until those lessons publish. No units remain fogged; the array is empty.
+     The optional 6th tuple entry shifts a caption east to clear a label. */
+  const fog = []
     .map(
       ([u, x, y, rx, ry, tdx = 0]) =>
         `<g data-uncharted-for="${u}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${T.p100}" opacity=".92"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${T.ink500}" stroke-width="${W.detail48}" stroke-dasharray="5 4"/><text x="${x + tdx}" y="${y + 4}" text-anchor="middle" font-family="${T.fontDisplay}" font-style="italic" font-size="11.5" letter-spacing="1.2" fill="${T.rubric}">HIC SVNT DRACONES</text></g>`,

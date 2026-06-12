@@ -276,10 +276,126 @@ const grandCentralD = {
 </g>`,
 };
 
-/** unit id → opener plate (launch wave: A, B, C; D ships at A5; E–F wave 3). */
+/* ════════════════════════════════════════════════════════════════════════
+ * E — THE LIGHTHOUSE. Autopilot: the beacon that keeps its own watch — the
+ * tower on its rocks throwing its beam out to sea (= the headless/CI run, E1),
+ * the keeper's schedule clock on the wall (the scheduled routine, E2), and the
+ * lamp mechanism on its bench — the Fresnel lens being trued (the lab-kit
+ * lamp-design, E3). Accent: gilt (the lit lamp in the lantern room).
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* The tower: a tapered shaft on the rocks, lantern room + gallery on top. */
+const TOWER = 'M62 150 70 70h28l8 80z';
+const LANTERN = 'M68 70V52h32v18z';
+const ROCKS = 'M30 168q14-16 30-12t34-2 32 8 24-2';
+
+const lighthouseE = {
+  accent: 'gilt (the lit lamp in the lantern room)',
+  title:
+    'Unit E opener — The Lighthouse. The beacon keeps its own watch: the tower throws its beam out to sea, the keeper’s schedule-clock hangs on the wall, and the lamp mechanism is trued on the bench — the run that needs no keeper.',
+  patterns: ['hatch'],
+  art: `
+<g data-fade="1" stroke="none">
+  <path d="${TOWER}" fill="${T.p100}"/>
+  <path d="M62 150 70 70h28l8 80z" fill="none"/>
+  <path d="M70 70 74 44h20l4 26z" fill="url(#pat-hatch)"/>
+  <path d="${LANTERN}" fill="${T.p50}"/>
+  <path d="M106 58 320 36v8L106 70z" fill="${T.p100}" opacity=".55"/>
+  <path d="M106 60 320 72v8L106 78z" fill="${T.p100}" opacity=".55"/>
+  <path d="M234 100h54v52h-54z" fill="${T.p200}"/>
+  <path d="M234 100h54v12h-54z" fill="url(#pat-hatch)"/>
+</g>
+<g data-fade="1" stroke="none">
+  <circle cx="84" cy="61" r="6.5" fill="${T.gilt}"/>
+  <circle cx="84" cy="61" r="3.2" fill="${T.p50}"/>
+</g>
+<g ${P}>
+  ${dp(1, 'M6 168h328')}
+  ${dp(1, TOWER)}
+  ${dp(1, LANTERN)}
+  ${dp(1, 'M64 70h40M66 52h36M70 44h28l-4-8H74z')}
+  ${dp(1, 'M76 36V24h16v12')}
+  ${dp(1, 'M106 56 320 34M106 64 320 86')}
+  ${dp(1, ROCKS)}
+  ${dp(1, 'M234 100h54v52h-54z')}
+  ${dc(1, 261, 132, 17)}
+  ${dp(1, 'M252 168h18l-3-16h-12z')}
+</g>
+<g ${D}>
+  ${dp(2, 'M72 88h24M74 108h22M76 128h20')}
+  ${dp(2, 'M84 52v-8M80 40h8')}
+  ${dp(2, 'M110 50 318 22M110 70 318 98')}
+  ${dc(2, 261, 132, 13)}
+  ${dp(2, 'M261 121v11l8 5M261 119v-3M261 145v3M250 132h-3M275 132h3')}
+  ${dp(2, 'M240 100v-6h42v6')}
+  ${dp(2, 'M255 152h12')}
+  ${dp(2, 'M36 158q9-5 18 0t18 0t18 0t18 0M30 166q8-5 16 0t16 0')}
+  ${dp(2, 'M70 90q10-4 20 0M72 110q9-4 18 0M74 130q8-4 16 0')}
+</g>`,
+};
+
+/* ════════════════════════════════════════════════════════════════════════
+ * F — THE PRINTING HOUSE. The payoff: the press that runs itself. A platen
+ * press with its great fly-wheel, a belt looping back on itself off a second
+ * wheel (the research loop — the system feeding its own output back in, F1),
+ * and a proof / ticker sheet running off the cylinder. Accent: rubric (the
+ * fresh impression — the proof mark on the sheet).
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* The cast-iron press frame: twin side posts under a top cap, the platen bar
+ * across the bed. The fly-wheel is the drive; a belt loops down and back
+ * through a smaller idler — the visible feedback loop. A proof sheet runs out
+ * to the right carrying the struck impression. */
+const FRAME = 'M40 150V52h70v98z';
+const PLATEN = 'M50 132h50v14H50z';
+
+const printingHouseF = {
+  accent: 'rubric (the fresh impression on the proof sheet)',
+  title:
+    'Unit F opener — The Printing House. The press that runs itself: the platen press driven by its fly-wheel, a belt looping back through an idler — the research loop that feeds its own output in again — and the proof sheet running off the bed, the impression already struck.',
+  patterns: ['hatch'],
+  art: `
+<g data-fade="1" stroke="none">
+  <path d="${FRAME}" fill="${T.p100}"/>
+  <path d="M40 52h70v14H40z" fill="url(#pat-hatch)"/>
+  <path d="M50 78h50v40H50z" fill="${T.p50}"/>
+  <path d="${PLATEN}" fill="${T.p200}"/>
+  <path d="M232 100h96v52h-96z" fill="${T.p50}"/>
+  <path d="M232 100h96v8h-96z" fill="url(#pat-hatch)"/>
+</g>
+<g data-fade="1" stroke="none">
+  <path d="M252 116l3.2 7.2 7.8.6-6 5 1.9 7.6-6.9-4.2-6.9 4.2 1.9-7.6-6-5 7.8-.6z" fill="${T.rubric}"/>
+</g>
+<g ${P}>
+  ${dp(1, 'M6 168h328')}
+  ${dp(1, FRAME)}
+  ${dp(1, 'M36 52h78M40 150h70M50 78h50v40H50z')}
+  ${dp(1, PLATEN)}
+  ${dp(1, 'M56 150v18M94 150v18')}
+  ${dc(1, 158, 96, 30)}
+  ${dc(1, 206, 138, 14)}
+  ${dp(1, 'M232 100h96v52h-96z')}
+  ${dp(1, 'M110 118h28l24 20')}
+</g>
+<g ${D}>
+  ${dc(2, 158, 96, 24)}
+  ${dc(2, 158, 96, 5)}
+  ${dp(2, 'M158 71v6M158 115v6M133 96h6M177 96h6M141 79l4 4M171 109l4 4M141 113l4-4M171 83l4-4')}
+  ${dc(2, 206, 138, 9)}
+  ${dc(2, 206, 138, 3)}
+  ${dp(2, 'M132 84 196 132M184 90 218 150')}
+  ${dp(2, 'M75 78V60h12v18')}
+  ${dp(2, 'M62 132h26v8H62z')}
+  ${dp(2, 'M244 116h76M244 126h60M244 136h80M244 146h52')}
+</g>`,
+};
+
+/** unit id → opener plate (launch wave: A, B, C; D ships at A5; E–F at A6). */
 export const openers = {
   a: harborA,
   b: libraryB,
   c: waterworksC,
   d: grandCentralD,
+  e: lighthouseE,
+  f: printingHouseF,
 };

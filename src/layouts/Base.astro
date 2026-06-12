@@ -45,7 +45,8 @@ const paletteUnits = (await getCollection('units', published)).sort((a, b) =>
 );
 
 const palettePages: PageItem[] = [
-  { kind: 'meta', title: 'The Map — home', href: withBase('/') },
+  { kind: 'meta', title: 'The Cover — home', href: withBase('/') },
+  { kind: 'meta', title: 'The Map — Atlas of Agents', href: withBase('/map/') },
   ...paletteUnits.map(
     (u): PageItem => ({
       kind: 'unit',

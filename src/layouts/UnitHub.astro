@@ -85,7 +85,7 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
     <!-- ── The parchment opener ──────────────────────────────────────── -->
     <header class="hub-opener texture-parchment" data-unit-progress={hub.unit}>
       <p class="hub-breadcrumb">
-        <a href={withBase('/')}>The map</a>
+        <a href={withBase('/map/')}>The map</a>
         <span aria-hidden="true">·</span>
         <span aria-current="page">Unit {hub.unit.toUpperCase()}</span>
         <!-- hidden until drawers.ts wires it (dead without JS). -->

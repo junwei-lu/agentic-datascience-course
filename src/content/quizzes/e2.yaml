@@ -57,7 +57,7 @@ questions:
       ```
     options:
       - id: a
-        text_md: "The routine runs in the cloud with your laptop closed, so a local-only MCP server simply isn't reachable — its world is self-contained"
+        text_md: "The routine runs in the cloud with your laptop closed, so a local-only MCP server is not reachable — its world is self-contained"
         feedback_md: "Correct. A routine runs in a managed cloud environment; local files and local MCP servers are out of reach because your laptop is asleep. Design the routine's world to be self-contained: public source in, repository out."
       - id: b
         text_md: "The cron fired at the wrong time, so the data wasn't ready"

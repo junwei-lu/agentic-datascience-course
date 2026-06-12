@@ -59,6 +59,7 @@ export default function RosterTotaling({ rows }: Props) {
         these one at a time; here they ink in together.
       </p>
 
+      <div className="rtotal-scroll">
       <table className="rtotal-table">
         <thead>
           <tr>
@@ -109,6 +110,7 @@ export default function RosterTotaling({ rows }: Props) {
           </tr>
         </tfoot>
       </table>
+      </div>
 
       <p className="rtotal-honest">
         The honest column:{' '}

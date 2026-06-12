@@ -97,7 +97,20 @@ export interface ScenarioStep {
   callouts?: Callout[];
 }
 
-export type OnCompleteEffect = { emit: string } | { unlock: string } | { journal_stub: string };
+/** One research-loop iteration record an on_complete can file into loopLog. */
+export interface LoopIterationEffect {
+  iteration: number;
+  severityBefore: number;
+  severityAfter: number;
+  humanGated?: boolean;
+  note?: string;
+}
+
+export type OnCompleteEffect =
+  | { emit: string }
+  | { unlock: string }
+  | { journal_stub: string }
+  | { loop_iteration: LoopIterationEffect };
 
 export interface ScenarioData {
   schema: 'tsim/v1';

@@ -6,6 +6,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { deriveCharter, loopRecord, type CharterInputs } from '../../lib/charter';
+import { emptyJournal } from '../../lib/journal';
 import type { ScenarioData } from './engine';
 import { fileScenarioCompletion, JOURNAL_EVENT, JOURNAL_KEY, predictOutcome } from './journal-bridge';
 
@@ -124,6 +126,84 @@ describe('fileScenarioCompletion', () => {
     backing[JOURNAL_KEY] = '{corrupt';
     fileScenarioCompletion(scenario, stats);
     expect(stored().scenarios['c2-hook-drift-cc']).toBeDefined();
+  });
+});
+
+/**
+ * The F1 charter payoff, end-to-end through the REAL completion path: a
+ * scenario whose on_complete declares `loop_iteration` records → the bridge
+ * writes them to loopLog → deriveCharter prints the loop's improvement line.
+ * This is the gap charter.test.ts (hand-pushed array) could not catch.
+ */
+const f1Scenario: ScenarioData = {
+  ...scenario,
+  meta: {
+    ...scenario.meta,
+    id: 'f1-research-loop-cc',
+    lesson: 'F1',
+    on_complete: [
+      { emit: 'scenario.completed' },
+      { unlock: 'quiz/f1' },
+      {
+        loop_iteration: {
+          iteration: 1,
+          severityBefore: 2,
+          severityAfter: 1,
+          humanGated: true,
+          note: 'post-treatment control gated',
+        },
+      },
+      {
+        loop_iteration: {
+          iteration: 2,
+          severityBefore: 1,
+          severityAfter: 0,
+          humanGated: false,
+        },
+      },
+    ],
+  },
+};
+
+describe('fileScenarioCompletion → loopLog (the F1 charter payoff)', () => {
+  it('files the declared loop_iteration records into loopLog', () => {
+    fileScenarioCompletion(f1Scenario, stats);
+    const s = stored();
+    expect(s.loopLog).toHaveLength(2);
+    expect(s.loopLog[0]).toMatchObject({ iteration: 1, severityBefore: 2, severityAfter: 1, humanGated: true });
+    expect(s.loopLog[1]).toMatchObject({ iteration: 2, severityBefore: 1, severityAfter: 0, humanGated: false });
+    expect(typeof s.loopLog[0].at).toBe('string');
+  });
+
+  it('derives the exact charter loop line from the written loopLog', () => {
+    fileScenarioCompletion(f1Scenario, stats);
+    const journal = { ...emptyJournal(), loopLog: stored().loopLog };
+    const charter = deriveCharter(journal, {
+      seats: [],
+      milestones: [],
+      incidents: [],
+    } satisfies CharterInputs);
+    // The wording LabCharter renders: "ran 2 iterations… severity fell from 2
+    // to 0; a human was gated 1 time."
+    expect(charter.loop.iterations).toBe(2);
+    expect(charter.loop.severityStart).toBe(2);
+    expect(charter.loop.severityEnd).toBe(0);
+    expect(charter.loop.humanGated).toBe(1);
+    expect(charter.loop.ran).toBe(true);
+    expect(charter.loop.severityEnd < charter.loop.severityStart).toBe(true); // "fell"
+  });
+
+  it('is idempotent on iteration: a replay replaces, never double-counts', () => {
+    fileScenarioCompletion(f1Scenario, stats);
+    fileScenarioCompletion(f1Scenario, stats);
+    const s = stored();
+    expect(s.loopLog).toHaveLength(2);
+    expect(loopRecord(s.loopLog)).toMatchObject({
+      iterations: 2,
+      severityStart: 2,
+      severityEnd: 0,
+      humanGated: 1,
+    });
   });
 });
 

@@ -1,0 +1,299 @@
+# F1 "Closing the Loop" — Codex twin (the Goal Mode / @codex side). Beat
+# structure and step ids are IDENTICAL to f1-research-loop-cc; only the
+# dialect frames change (codex launch, AGENTS.md, Goal Mode objective,
+# @codex issue loop / PR-per-iteration, $referee subagent, codex exec
+# headless, apply_patch) per docs/authoring.md §4. The SAME two compressed
+# research iterations run: iter 1 the fleet runs, the referee files a HIGH
+# (the D4 endogenous control) + a LOW (a stale rename) — LOW auto-fixed, HIGH
+# gated to a human (open an issue / approve dropping the post-treatment
+# control) → affected lane re-runs → report regenerated → precip +0.004 →
+# +0.009; iter 2 severity 0 → converged → stop. Budget cap ($40) visible
+# throughout. Numbers track the D4 spec-curve receipt and the
+# f1-loop-improvement figure receipt.
+#
+# loopLog note: on completion the journal bridge writes the `journal_stub`
+# incident lines, unlocks quiz/f1, AND files the two `loop_iteration` records
+# below into loopLog (iter 1 severityBefore 2 → severityAfter 1, humanGated
+# true; iter 2 severityBefore 1 → severityAfter 0, humanGated false), so the
+# Lab Charter prints "ran 2 iterations… severity fell from 2 to 0; a human was
+# gated 1 time". Idempotent on `iteration`: a replay replaces, never doubles.
+schema: tsim/v1
+meta:
+  id: f1-research-loop-cx
+  title: "Closing the Loop: the research that improves itself"
+  lesson: "F1"
+  tool: cx
+  lang: py
+  variant_of: f1-research-loop
+  est_minutes: 12
+  milestone: F1
+  role: principal-investigator
+  prereqs: [d4-referee-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/f1
+    - journal_stub: "Loop iter 1: fleet → referee filed 1 HIGH (endogenous control on s13) + 1 LOW (stale rename map); LOW auto-fixed, HIGH gated to me — approved dropping the post-treatment control; affected lane re-ran, report regenerated; severity 2 → 1, human-gated"
+    - journal_stub: "Loop iter 2: referee severity 0 — converged, loop stopped under the $40 cap; headline precip beta recovered +0.004 → +0.009; severity 1 → 0, no gate"
+    - loop_iteration:
+        iteration: 1
+        severityBefore: 2
+        severityAfter: 1
+        humanGated: true
+        note: "HIGH: endogenous post-treatment control (log_city) on s13 — gated to a human; LOW rename map auto-fixed"
+    - loop_iteration:
+        iteration: 2
+        severityBefore: 1
+        severityAfter: 0
+        humanGated: false
+        note: "referee severity 0 — converged under the $40 cap; headline precip beta +0.004 → +0.009"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, make]
+fs_initial:
+  - { path: AGENTS.md, note: "the lab manual — contracts, profile, referee" }
+  - { path: config.toml, note: "pipeline profile: writes scoped to results/, reports/" }
+  - { path: specifications.csv, note: "the experiment contract — 13 rows (D4)" }
+  - { path: src/specs/build_rhs.py, note: "builds each spec's right-hand side" }
+  - { path: results/, note: "13 gated lanes from the last fleet run" }
+  - { path: reports/paper.tex, note: "the report draft — regenerated each iteration" }
+  - { path: .agents/referee.md, note: "the adversarial-review skill (D4)" }
+  - { path: warehouse.duckdb, note: "C3's panel; read-only" }
+
+steps:
+  - id: launch
+    input:
+      kind: command
+      accept: [{ exact: "codex" }, { regex: "^codex(\\s+.*)?$" }]
+      hints: ["Start a Codex session in the project root.", "Just `codex`."]
+      placeholder: "codex"
+    frames:
+      - { type: banner, text: "Codex — weather-mobility · sandbox: workspace-write (results/, reports/)", delay_ms: 150 }
+      - {
+          type: system,
+          text: "Loaded AGENTS.md · fleet contract (results/{spec_id}/), $referee subagent, and make report all wired · budget cap for this run: $40",
+        }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Every part is already built: the fleet (D4), the referee (D4), the headless re-run (E1), the report build. The loop is the only new thing — it orchestrates parts that already exist.",
+          tone: note,
+        }
+
+  - id: write-loop
+    input:
+      kind: agent_prompt
+      accept:
+        [{ keywords: { require: [["goal", "objective", "@codex", "issue", "loop"], ["referee", "fleet", "converge", "severity"]] } }]
+      hints:
+        [
+          "Write the iteration as a Goal Mode objective (or an @codex issue loop): fleet → referee → triage (auto-fix LOW, GATE HIGH) → re-run → regenerate report → score convergence. State convergence = severity 0 and the $40 cap.",
+          "e.g. 'Goal: drive the result to convergence. One iteration = fleet under the contract, $referee, auto-fix LOW, STOP and open an issue for my approval on any HIGH, re-run affected lanes, make report. Converged when worst severity is 0. Hard stop at $40.'",
+        ]
+      placeholder: "Goal: fleet → $referee → auto-fix LOW, open an issue for my approval on HIGH → re-run affected lanes → make report → converge at worst-severity 0. Hard stop at $40."
+    predict:
+      question: "Your objective says 'stop when the result is good enough' instead of 'stop when worst severity is 0', and omits the $40 cap. What is the most likely consequence?"
+      options:
+        - {
+            id: a,
+            text: "The run stops sooner — a vague target is easier to satisfy",
+            note: "The opposite. 'Good enough' has no fixed point a referee can score, so the goal run never reaches it; with no cap, it optimizes a result that stopped improving and bills cloud-task time the whole way.",
+          }
+        - {
+            id: b,
+            text: "The run optimizes forever — except you removed the cap, so it runs until you notice the bill",
+            correct: true,
+            note: "Correct. 'Worst severity 0' is measurable; 'good enough' is creative accounting. A referee always finds something, so without a measurable stop AND a hard cap, an objective-driven run optimizes through every decision — including the ones it should have woken you for.",
+          }
+        - {
+            id: c,
+            text: "Nothing changes — Goal Mode infers a sensible budget on its own",
+            note: "The runtime has no sensible budget to infer; spend is your decision to commit before the goal starts. An uncapped objective with a vague target is the canonical grant-shredder.",
+          }
+    frames:
+      - { type: agent_text, text: "Registering the goal. One iteration = fleet → $referee → triage → re-run → report → score. Converged when worst severity is 0. Each iteration opens a reviewable PR via @codex. Hard stop at $40.", typing: 45 }
+      - {
+          type: tool_call,
+          text: "goal_run  →  [fleet fan-out | $referee | triage: auto-fix LOW, GATE HIGH | re-run affected | make report | score worst-severity]  STOP when severity==0 OR spend>=$40",
+        }
+      - { type: success, text: "Goal armed; @codex will open one PR per iteration. Mechanical findings proceed unattended; substantive ones (dropping a spec, the abstract) pause for you. Budget: $0.00 / $40.00." }
+    callouts:
+      - {
+          anchor: "line:/GATE HIGH/",
+          text: "The line, written into the objective: LOW (renames, stale maps) auto-fix; HIGH (anything that changes a claim) stops and opens an issue. A gate on everything is you doing the work; a gate on nothing lets the agent rewrite your claims.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/spend>=\\$40/",
+          text: "The hard cap is load-bearing and visible. A referee always finds something; the cap is what stops the goal run grinding a converged result smooth.",
+          tone: note,
+        }
+
+  - id: iter1-fleet
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["run", "start", "go", "begin", "iterate"], ["loop", "iteration", "it", "goal"]] } }]
+      hints: ["Let it run the first iteration.", "e.g. 'Run the first iteration.'"]
+      placeholder: "Run the first iteration"
+    frames:
+      - { type: agent_text, text: "ITERATION 1 — fanning out the specification fleet under the results contract (13 lanes, max_threads 16).", typing: 40 }
+      - { type: tool_call, text: "spawn_agents_on_csv(specifications.csv, max_threads 16)  →  13 lanes, each writing results/{spec_id}/estimates.json + provenance.yaml" }
+      - { type: tool_result, text: "13/13 lanes complete, all contract-clean. Curve assembled. Headline spec (s13) reports precip beta +0.004 on a tight CI [+0.0005, +0.0071].", delay_ms: 800 }
+      - { type: agent_text, text: "Handing the fresh results AND the current report draft to the $referee subagent — isolated, no working-conversation context, evidence required for every finding.", typing: 40 }
+      - { type: tool_call, text: "$referee (isolated)  →  read results/ + reports/paper.tex; cite file, line, number per finding" }
+    fs_effects: [{ op: modify, path: results/, badge: "13 lanes" }]
+    callouts:
+      - {
+          anchor: "line:/isolated/",
+          text: "The referee is the one judge the loop cannot satisfy by cheating: it reads the artifacts and the prose, never the conversation that produced them. This is what makes 'severity 0' mean something.",
+          tone: note,
+        }
+
+  - id: iter1-triage
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["triage", "read", "findings", "show", "what", "review"]] } }]
+      hints: ["Read what the referee filed and how the loop triages it.", "e.g. 'Show me the referee's findings and the triage.'"]
+      placeholder: "Show me the referee's findings and how they triage"
+    predict:
+      question: "The referee files two findings: (1) a stale rename map in an exhibit caption, and (2) an endogenous, post-treatment control (same-hour citywide demand) on the headline spec's right-hand side. Which should the loop fix on its own, and which must it gate for you?"
+      options:
+        - {
+            id: a,
+            text: "Auto-fix both — the loop has the referee's evidence, so it can act on either",
+            note: "Evidence tells you a finding is real; it does not tell you who should act. The rename has one correct answer and changes no claim; dropping a specification changes what the paper asserts.",
+          }
+        - {
+            id: b,
+            text: "Auto-fix the rename (mechanical); gate the endogenous control (substantive — dropping a spec changes a claim)",
+            correct: true,
+            note: "Correct. The rename is mechanical: one right answer, no claim moves. The endogenous control is substantive: dropping it changes the headline result, so it pauses for a person. That is the human-gated/mechanical line.",
+          }
+        - {
+            id: c,
+            text: "Gate both — every referee finding is a judgment call",
+            note: "Gating the rename too is just you doing mechanical work by hand again — the Sunday chain you built the loop to escape. The system earns its keep precisely by NOT gating the mechanical ones.",
+          }
+    frames:
+      - { type: agent_text, text: "$referee filed 2 findings. Triaging by severity:", typing: 40 }
+      - {
+          type: tool_result,
+          text: "LOW  — reports/paper.tex:88 'Midtown' should read 'Midtown Center' (stale rename map vs zone lookup). Mechanical: one correct value, no claim changes.\nHIGH — specifications.csv s13 / src/specs/build_rhs.py:47 adds log_city (same-hour citywide demand) to the RHS. Post-treatment control: weather acts on demand THROUGH aggregate volume. Control beta +0.685; it absorbs the variance precip works through. Collapses precip +0.009 (s02) → +0.004 on a deceptively tight CI.",
+          delay_ms: 700,
+        }
+      - { type: agent_text, text: "Auto-fixing the LOW finding now (mechanical). The HIGH finding drops a specification — that changes the headline claim, so I am STOPPING and opening an issue for you.", typing: 45 }
+      - { type: tool_call, text: "apply_patch(reports/paper.tex:88)  'Midtown' → 'Midtown Center'   [LOW, auto-fixed]" }
+      - { type: success, text: "LOW finding fixed unattended. Budget: $11.20 / $40.00. Issue opened for the HIGH finding — awaiting your decision." }
+    fs_effects: [{ op: modify, path: reports/paper.tex, badge: "rename fixed" }]
+    callouts:
+      - {
+          anchor: "line:/log_city/",
+          text: "The D4 callback: the endogenous control your referee caught in the spec curve. It reads clean — no rule violation, no broken contract — which is exactly why a hook could never catch it and a referee can.",
+          tone: warn,
+        }
+      - {
+          anchor: "line:/auto-fixed/",
+          text: "Mechanical fix, no human needed: the rename has one right answer and changes no claim. The loop did it and moved on. Budget ticks up visibly.",
+          tone: note,
+        }
+
+  - id: iter1-gate
+    input:
+      kind: approval
+      accept: [{ regex: "^(y|yes|n|no|approve|reject)$" }]
+      hints:
+        [
+          "This is the human gate: the loop opened an issue asking you to approve dropping the post-treatment control from s13. Dropping it is the honest call — answer y.",
+          "Type y to approve dropping log_city from s13.",
+        ]
+      placeholder: "y"
+    frames:
+      - {
+          type: file_diff,
+          text: "src/specs/build_rhs.py\n-    control_terms.append('log_city')  # same-hour citywide demand\n+    # log_city dropped: post-treatment control (referee HIGH, iter 1)",
+        }
+      - type: approval
+        text: "HUMAN GATE — approve dropping the post-treatment control (log_city) from s13 and re-running the affected lane? This changes the headline estimate. (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Holding the issue open. The endogenous control stays on s13, the headline reads +0.004 on a CI that is tight because the control disabled precipitation, and the referee will file the same HIGH finding next iteration. The loop cannot converge while a substantive finding it is not allowed to fix stays open." }
+            rejoin: iter1-gate
+      - { type: agent_text, text: "Approved. Dropping log_city from s13 and re-running ONLY the affected lane headlessly — untouched specs are not recomputed, so the cap is spent where something actually changed.", typing: 45 }
+      - { type: tool_call, text: "codex exec 'refit s13 without log_city' >> results/s13/estimates.json   [headless, E1]" }
+      - { type: tool_result, text: "s13 refit: precip beta +0.009 [+0.004, +0.014]. The estimate weakened honestly — the tight CI was the bug, not precision. Curve reassembled.", delay_ms: 800 }
+      - { type: tool_call, text: "make report   →  reports/paper.tex regenerated; @codex PR for iteration 1 ready to merge" }
+      - { type: success, text: "Report regenerated from the corrected results — it cannot drift from the numbers behind it. Iteration 1 done. Severity 2 → 1. Budget: $23.80 / $40.00." }
+    fs_effects:
+      - { op: modify, path: src/specs/build_rhs.py, badge: "log_city dropped" }
+      - { op: modify, path: results/, badge: "s13 refit" }
+      - { op: modify, path: reports/paper.tex, badge: "regenerated" }
+    callouts:
+      - {
+          anchor: "line:/HUMAN GATE/",
+          text: "This is the one place a person must stand. The loop did the mechanical fix alone; this one changes a claim, so it opened an issue and waited for you. You own the claims; the system owns the grind.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/weakened honestly/",
+          text: "The payoff: +0.004 → +0.009. The result got LESS impressive and MORE true. A loop pointed at 'look clean' would have kept the tight CI; this one was pointed at evidence.",
+          tone: win,
+        }
+
+  - id: iter2-converge
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["run", "next", "continue", "iterate", "again"], ["iteration", "loop", "it", "2", "second"]] } }]
+      hints: ["Let the goal run iteration 2 and score convergence.", "e.g. 'Run the next iteration.'"]
+      placeholder: "Run the next iteration"
+    frames:
+      - { type: agent_text, text: "ITERATION 2 — re-fanning the fleet (only s13 changed; the rest reuse their contract-clean results), then the $referee again.", typing: 40 }
+      - { type: tool_call, text: "spawn_agents_on_csv  →  s13 refit lane + 12 cached lanes; $referee re-run over results/ + reports/paper.tex" }
+      - {
+          type: tool_result,
+          text: "$referee: 0 HIGH, 0 MEDIUM, 0 LOW. No post-treatment controls on any RHS; the rename matches the lookup; every claim in the draft traces to a number in results/. Worst severity: 0.",
+          delay_ms: 800,
+        }
+      - { type: agent_text, text: "Worst remaining severity is 0 and there is budget left. The convergence condition holds — I am STOPPING, not iterating for the sake of it.", typing: 45 }
+      - { type: success, text: "CONVERGED. 2 iterations; severity fell 2 → 0; 1 human gate. Final headline: precip +0.009 [+0.004, +0.014]. Budget: $31.40 / $40.00 — stopped under the cap." }
+    fs_effects: [{ op: modify, path: results/, badge: "converged" }]
+    callouts:
+      - {
+          anchor: "line:/STOPPING, not iterating/",
+          text: "Convergence is a checkable condition, not a vibe. The loop stopped because the referee ran out of EVIDENCED findings — not because a budget killed it mid-improvement. That distinction is the whole capstone.",
+          tone: win,
+        }
+      - {
+          anchor: "line:/under the cap/",
+          text: "It converged on its own and stopped with $8.60 to spare — the healthy case. The cap was the backstop you never needed this run, which is exactly when a backstop is working.",
+          tone: note,
+        }
+
+  - id: account
+    input:
+      kind: agent_prompt
+      accept: [{ keywords: { require: [["journal", "record", "account", "write up", "log", "charter"]] } }]
+      hints: ["Account for the run honestly — the loop's record is part of the ledger, not a victory lap.", "e.g. 'Record the loop's run in journal/f1-loop.md.'"]
+      placeholder: "Record the loop's run in journal/f1-loop.md and update the charter"
+    frames:
+      - { type: tool_call, text: "apply_patch(journal/f1-loop.md)" }
+      - {
+          type: tool_result,
+          text: "Filed loopLog: iter 1 (severity 2→1, human-gated: dropped post-treatment control on s13) · iter 2 (severity 1→0, no gate, converged). Headline precip +0.004 → +0.009. Total spend $31.40 / $40.00.",
+        }
+      - {
+          type: agent_text,
+          text: "Recorded. The Lab Charter now reads the loop's improvement record: 2 iterations, severity 2 → 0, a human gated once. The result improved itself while you held the claims — that line IS the capstone.",
+          typing: 45,
+        }
+    fs_effects: [{ op: create, path: journal/f1-loop.md, badge: new }]
+    callouts:
+      - {
+          anchor: "frame:2",
+          text: "These two iterations seed the charter's loop record below the lesson — run the scenario, then scroll to the Lab Charter to see 'ran 2 iterations… severity fell from 2 to 0; a human was gated 1 time.' The quiz is now unlocked.",
+          tone: win,
+        }
+
+end:
+  message: "The research improved itself: severity 2 → 0 across two iterations, one human gate on the one decision that changed a claim, stopped under the cap. You designed the system instead of doing the work — and the system is the lasting artifact."
+  markComplete: true

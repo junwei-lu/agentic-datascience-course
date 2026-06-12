@@ -10,6 +10,8 @@
  *                              "hintsUsed": n, "predictCorrect": bool|null } },
  *     "journal":   [ { "at": ISO, "lesson": "c2", "kind": "incident",
  *                      "text": "…" } ],
+ *     "loopLog":   [ { "iteration": 1, "severityBefore": 2, "severityAfter": 1,
+ *                      "humanGated": true, "note": "…", "at": ISO } ],
  *     …other slices owned by other widgets are preserved untouched… }
  *
  * After writing it dispatches `ads:journal` (CustomEvent) so consumers
@@ -43,10 +45,22 @@ export interface JournalEntryRecord {
   text: string;
 }
 
+/** One research-loop iteration record (the F1 charter's improvement record). */
+export interface LoopLogRecord {
+  iteration: number;
+  severityBefore: number;
+  severityAfter: number;
+  humanGated?: boolean;
+  note?: string;
+  at?: string;
+  [other: string]: unknown;
+}
+
 interface JournalStore {
   version: number;
   scenarios: Record<string, ScenarioCompletionRecord>;
   journal: JournalEntryRecord[];
+  loopLog: LoopLogRecord[];
   [other: string]: unknown; // slices owned by other widgets — preserved
 }
 
@@ -75,6 +89,7 @@ function readStore(): JournalStore {
         ? (base.scenarios as Record<string, ScenarioCompletionRecord>)
         : {},
     journal: Array.isArray(base.journal) ? (base.journal as JournalEntryRecord[]) : [],
+    loopLog: Array.isArray(base.loopLog) ? (base.loopLog as LoopLogRecord[]) : [],
   };
 }
 
@@ -86,6 +101,9 @@ export const predictOutcome = (predictions: Record<string, PredictionRecord>): b
 
 const journalStubs = (effects: OnCompleteEffect[]): string[] =>
   effects.flatMap((e) => ('journal_stub' in e ? [e.journal_stub] : []));
+
+const loopIterations = (effects: OnCompleteEffect[]): LoopLogRecord[] =>
+  effects.flatMap((e) => ('loop_iteration' in e ? [{ ...e.loop_iteration }] : []));
 
 /**
  * File a scenario completion: write `scenarios.<id>`, append the
@@ -113,6 +131,17 @@ export function fileScenarioCompletion(scenario: ScenarioData, stats: Completion
       store.journal.push({ at: new Date().toISOString(), lesson, kind: 'incident', text });
     }
   }
+
+  // Loop-iteration records → loopLog (the F1 charter's improvement record).
+  // Idempotent on `iteration`: re-filing the same iteration REPLACES it rather
+  // than appending a duplicate, so a page reload + replay never double-counts.
+  for (const iter of loopIterations(scenario.meta.on_complete)) {
+    const record: LoopLogRecord = { at: new Date().toISOString(), ...iter };
+    const i = store.loopLog.findIndex((e) => e.iteration === iter.iteration);
+    if (i >= 0) store.loopLog[i] = { ...store.loopLog[i], ...record };
+    else store.loopLog.push(record);
+  }
+  store.loopLog.sort((a, b) => a.iteration - b.iteration);
 
   try {
     localStorage.setItem(JOURNAL_KEY, JSON.stringify(store));

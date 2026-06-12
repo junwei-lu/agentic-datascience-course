@@ -1,0 +1,20 @@
+# Milestone checklist mirroring `make replicate` (from the F1 exercise) — the
+# capstone gate. It passes only when the loop converged, the report
+# regenerated from the artifacts, and the package rebuilds the result from a
+# fresh clone. This is the course's last milestone.
+code: "F1"
+command: "make replicate"
+feeds: "the end of the route — the lasting artifact is the system that keeps producing clean tables on a loop, refereed, after you have gone home"
+items:
+  - text: "The research loop is wired in your primary tool — fleet → referee → triage → re-run → regenerate report → score convergence — with the convergence condition (worst severity 0), the human gate on HIGH findings, and a hard budget cap all stated explicitly"
+    hint: "/loop running the whole iteration as a recurring prompt, or Goal Mode / an @codex issue loop with the same stages. The cap is a number you commit to before the loop starts."
+  - text: "The loop ran to convergence: the referee's HIGH finding (the endogenous control from D4) STOPPED the loop and routed to you; you approved dropping the post-treatment control and the affected lane re-ran headlessly"
+    hint: "The mechanical LOW finding (a rename) auto-fixed; only the claim-changing HIGH paused for a person. Severity fell 2 → 0 across the iterations."
+  - text: "The headline precipitation coefficient recovered from a biased +0.004 to an honest +0.009 once the post-treatment control came off — the estimate weakened honestly"
+    hint: "The tight CI was the bug, not precision: the same-hour demand control absorbed the variance precip works through."
+  - text: "The report regenerated from the current artifacts — `make report`, one component rebuilt every iteration, so the prose can never drift from the numbers it cites; you own the abstract and the claims"
+    hint: "The headline map and the elasticity table are exhibits the build pulls in, not prose you retype."
+  - text: "The replication package self-tested: `make replicate` ran the analysis headlessly from a clean checkout and reproduced the result"
+    hint: "The E1 fresh-clone self-test, now gating the whole paper."
+  - text: "The lab is accounted for: the roster totaled, the failure log read (including the loop's human gate), and the Lab Charter printed with the loop's improvement record"
+    hint: "The honest column is the one that earns trust — a role whose lesson you have not finished prints as an OPEN POSITION, not a filled seat."

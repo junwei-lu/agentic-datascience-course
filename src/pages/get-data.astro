@@ -1,0 +1,241 @@
+---
+/**
+ * /get-data/ — the Field Kit. The one-page answer to "how do I get the data so
+ * I can follow along?" Three paths (one-command script, zero-install DuckDB,
+ * let-the-agent-do-it), what the slice contains, and attribution.
+ *
+ * The download script is the canonical copy mirrored from course-kit/get_data.py
+ * into public/get_data.py (a CI guard asserts they're byte-identical), so the
+ * live site serves it directly — students need no clone:
+ *   curl -O <site>/get_data.py && python3 get_data.py
+ *
+ * Standalone page (like /cheatsheet, /playground) — not a lesson, so it is
+ * outside the MDX section-order contract. Static, no island.
+ */
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/paths';
+
+const scriptUrl = new URL(withBase('/get_data.py'), Astro.site).href;
+
+// The fixed course slice (mirrors course-kit/get_data.py FILES + README).
+const files: { name: string; what: string; used: string }[] = [
+  { name: 'yellow_tripdata_2024-02.parquet', what: 'trips · Feb 2024', used: 'Unit A cleaning · Unit C drift pair' },
+  { name: 'yellow_tripdata_2024-03.parquet', what: 'trips · Mar 2024', used: 'Unit C drift pair · the zone-hour panel' },
+  { name: 'yellow_tripdata_2024-06.parquet', what: 'trips · Jun 2024', used: 'a clean summer month (Units D–F)' },
+  { name: 'taxi_zone_lookup.csv', what: 'LocationID → zone/borough', used: 'the C3 warehouse join' },
+  { name: 'taxi_zones.zip', what: 'zone geometry (shapefile)', used: 'the Expedition Atlas map' },
+  { name: 'weather_hourly_nyc.json', what: 'Open-Meteo hourly weather', used: 'the demand model' },
+];
+
+const duckUrl =
+  "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-03.parquet";
+---
+
+<Base
+  title="Get the data"
+  description="The easiest way to download the course dataset — the fixed NYC yellow-taxi + weather slice every lesson is built on. One command, no API keys; or query it in place with DuckDB; or let your agent fetch it."
+  ogSlug="get-data"
+>
+  <div class="getdata">
+    <p class="kicker"><a href={withBase('/')}>← The map</a></p>
+    <h1>Get the data</h1>
+    <p class="lede">
+      Every lesson analyses one fixed slice of <strong>NYC yellow-taxi trips + NYC weather</strong>
+      (~170&nbsp;MB, all public, no API keys). Get it three ways — pick whichever suits you.
+    </p>
+
+    <ol class="routes">
+      <li class="route">
+        <div class="route-h"><span class="route-n">1</span><h2>One command <span class="route-tag">recommended</span></h2></div>
+        <p>Python&nbsp;3.9+, nothing to <code>pip install</code>. Downloads the slice into <code>./data/</code> and
+          verifies every file against the pinned course checksums, so you have byte-for-byte the data the
+          figures were drawn from. Safe to re-run.</p>
+        <pre class="cmd"><code>curl -O {scriptUrl}
+python3 get_data.py</code></pre>
+        <p class="route-foot">Already have the <a href={withBase('/get_data.py')}>script</a>? Just <code>python3 get_data.py</code>.
+          Verify an existing copy with <code>python3 get_data.py --check</code>.</p>
+      </li>
+
+      <li class="route">
+        <div class="route-h"><span class="route-n">2</span><h2>No download — query it in place</h2></div>
+        <p>If you have <a href="https://duckdb.org" rel="noopener">DuckDB</a>, read the Parquet straight from its
+          public URL. DuckDB range-reads, pulling only the columns and rows it needs — perfect for the
+          read-only exploration lessons (and exactly the C3 warehouse idea).</p>
+        <pre class="cmd"><code>duckdb -c "SELECT count(*) FROM '{duckUrl}'"</code></pre>
+      </li>
+
+      <li class="route">
+        <div class="route-h"><span class="route-n">3</span><h2>Let the agent do it</h2></div>
+        <p>The course's own subject. The <a href={withBase('/')}>starter kit</a> ships a
+          <code>CLAUDE.md</code> / <code>AGENTS.md</code> that already knows this dataset. Open the folder in
+          Claude&nbsp;Code or Codex and ask:</p>
+        <pre class="cmd ask"><code>Set up the course data, then verify it's intact.</code></pre>
+      </li>
+    </ol>
+
+    <section class="what" aria-labelledby="what-h">
+      <h2 id="what-h">What lands in <code>./data/</code></h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="what-h">
+        <table class="ledger-grid">
+          <thead>
+            <tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">Used by</th></tr>
+          </thead>
+          <tbody>
+            {files.map((f) => (
+              <tr>
+                <th scope="row"><code>{f.name}</code></th>
+                <td>{f.what}</td>
+                <td>{f.used}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        ~10.1&nbsp;M raw trip rows. One detail is a real lesson, not a trap: the <code>airport_fee</code> column
+        is lower-case in February but <code>Airport_fee</code> from March on — any query spanning months must
+        normalise the casing. Unit&nbsp;C walks through catching it.
+      </p>
+    </section>
+
+    <p class="attrib">
+      Sources: <a href="https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page" rel="noopener">NYC&nbsp;TLC
+      Trip Record Data</a> (public, redistributable); weather by
+      <a href="https://open-meteo.com" rel="noopener">Open-Meteo.com</a> (CC&nbsp;BY&nbsp;4.0).
+      The kit is part of the course materials.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .getdata {
+    max-width: 64ch;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 56px) 20px 96px;
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 18px;
+  }
+  .kicker a { color: var(--ink-500); text-decoration: none; }
+  .kicker a:hover { color: var(--rubric); }
+  .getdata h1 {
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: clamp(30px, 6vw, 44px);
+    color: var(--ink-900);
+    margin: 0 0 12px;
+  }
+  .lede {
+    font-size: var(--text-vignette);
+    line-height: var(--leading-vignette);
+    color: var(--ink-700);
+    margin: 0 0 40px;
+  }
+  .routes { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+  .route {
+    border: 1px solid var(--ink-hairline);
+    border-left: 3px solid var(--ink-700);
+    background: var(--paper);
+    padding: 16px 18px 18px;
+  }
+  .route-h { display: flex; align-items: baseline; gap: 12px; }
+  .route-n {
+    flex: none;
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    align-self: center;
+    border: 1.5px solid var(--ink-700);
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-700);
+  }
+  .route h2 {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--ink-900);
+    margin: 0;
+  }
+  .route-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--success);
+    border: 1px solid var(--success);
+    padding: 1px 7px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .route p { margin: 10px 0 0; line-height: 1.6; color: var(--ink-900); }
+  .route-foot { font-size: 14.5px; color: var(--ink-700); }
+  .cmd {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    background: var(--paper-2);
+    border: 1px solid var(--ink-hairline);
+    border-radius: var(--radius-code);
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-code);
+    line-height: 1.55;
+    color: var(--ink-900);
+    white-space: pre;
+  }
+  .cmd.ask {
+    white-space: pre-wrap;
+    font-style: italic;
+    color: var(--ink-700);
+    border-left: 3px solid var(--rubric);
+  }
+  .cmd code { font-family: inherit; background: none; padding: 0; }
+  .what { margin-top: 44px; }
+  .what h2 {
+    font-family: var(--font-display);
+    font-feature-settings: 'smcp' 1;
+    font-weight: 400;
+    font-size: 26px;
+    color: var(--ink-900);
+    margin: 0 0 14px;
+  }
+  .table-scroll { overflow-x: auto; }
+  .ledger-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .ledger-grid th, .ledger-grid td {
+    text-align: left;
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--ink-hairline);
+    vertical-align: top;
+  }
+  .ledger-grid thead th {
+    font-family: var(--font-mono);
+    font-size: var(--text-chip);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-500);
+    border-bottom: 3px double var(--ink-700);
+  }
+  .ledger-grid tbody th { font-weight: 400; }
+  .ledger-grid code { font-size: 0.86em; background: var(--paper-2); padding: 0 4px; }
+  .note { margin: 16px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-700); }
+  .attrib {
+    margin: 40px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink-hairline);
+    font-size: 13.5px;
+    color: var(--ink-500);
+  }
+  .getdata a { color: var(--rubric); }
+  code { font-family: var(--font-mono); }
+</style>

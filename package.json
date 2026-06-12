@@ -18,6 +18,10 @@
     "test": "vitest run",
     "lint:base": "node scripts/lint-base-paths.mjs",
     "validate:content": "tsx scripts/validate-content.ts",
+    "check:css": "node scripts/check-css-budget.mjs",
+    "lhci": "lhci autorun --config=lighthouserc.cjs",
+    "lhci:collect": "lhci collect --config=lighthouserc.cjs",
+    "lhci:assert": "lhci assert --config=lighthouserc.cjs",
     "build:atlas": "node scripts/build-atlas.mjs && svgo -q -rf src/assets/atlas && svgo -q public/favicon.svg && node scripts/check-asset-budgets.mjs",
     "render:textures": "node scripts/render-textures.mjs",
     "astro": "astro"
@@ -42,6 +46,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.0",
+    "@lhci/cli": "^0.15.1",
     "@types/mdast": "^4.0.4",
     "@types/node": "^22.0.0",
     "github-slugger": "2.0.0",

@@ -1,0 +1,65 @@
+name: Lighthouse CI
+
+# Performance-budget enforcement (issue #99 / A7).
+#
+# On pull_request: WARN — runs the full LHCI collect+assert and the CSS-byte
+#   budget, uploads the HTML/JSON report as an artifact, but does NOT fail the
+#   PR on a budget violation (reviewers see the numbers; the gate informs).
+# On push to main: ENFORCE — the same checks fail the job on any budget breach.
+#
+# Independent of ci.yml / deploy.yml; touches none of their jobs.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: lhci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (astro build + pagefind)
+        run: pnpm build
+
+      - name: CSS byte budget (per-page ≤30KB gz, aggregate ≤36KB gz)
+        # The CSS budget is byte-exact and deterministic, so it ENFORCES on
+        # both PRs and main (it never produces environment-flaky failures).
+        run: pnpm check:css
+
+      - name: Lighthouse CI — enforce (main)
+        if: github.event_name == 'push'
+        run: pnpm lhci
+
+      - name: Lighthouse CI — report only (pull_request)
+        if: github.event_name == 'pull_request'
+        # Warn mode: surface the budget numbers without blocking the PR.
+        continue-on-error: true
+        run: pnpm lhci
+
+      - name: Upload Lighthouse report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: .lighthouseci
+          if-no-files-found: ignore

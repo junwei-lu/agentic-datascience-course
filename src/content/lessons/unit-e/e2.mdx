@@ -83,8 +83,10 @@ environment with no laptop involved, and it goes back to sleep. You
 define it declaratively — when it fires, what profile it runs under,
 what it does — and the cloud keeps the clock.
 
-The project's routine is the monthly ingest. It fires after the TLC's
-usual drop date and walks the cadence end to end:
+The project's routine is the monthly ingest — it keeps current the same
+fixed slice you first fetched with the kit's `python3 get_data.py`
+([Get the data](/get-data/)), extending it as new months land. It fires
+after the TLC's usual drop date and walks the cadence end to end:
 
 ```text title="the monthly-ingest routine, in its own brief"
 Trigger: cron, the 5th of each month, 06:00 ET.

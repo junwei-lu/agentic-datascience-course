@@ -174,7 +174,9 @@ invocation differ.
 
 #### `/clean-trips` — a procedure with rationales
 
-The cleaning SOP is where the methodologist's judgment is densest. The
+The cleaning SOP is where the methodologist's judgment is densest. It
+runs on the raw monthly trip parquet — the fixed course slice you fetched
+with the kit's `python3 get_data.py` ([Get the data](/get-data/)). The
 SKILL.md does not say "drop fast trips"; it says *which* speed, *why*
 that number, and demands the dropped count be reported — so the filter
 cascade becomes the report's data appendix instead of a forgotten

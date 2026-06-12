@@ -246,15 +246,21 @@ and green taxi trips joined to weather; the deliverable is a reproducible
 estimate of how rain, snow, and heat move demand across the city's zones. The
 messy file you just cleaned is one sample month of it.
 
-Clone the starter repo and you have the project's skeleton — the directory
+Clone the starter kit and you have the project's skeleton — the directory
 contract every later lesson assumes, an empty `journal/` for the receipts you
 are about to start keeping, and a `Makefile` whose `make check-a1 … check-f1`
-targets are the milestones you will tick off one unit at a time.
+targets are the milestones you will tick off one unit at a time. The one
+command `python3 get_data.py` then fetches the fixed course slice into
+`./data/`: the 2024 yellow-taxi parquet months, the zone lookup, and the NYC
+hourly weather every later lesson is built on.
 
-```bash title="clone the starter"
-git clone https://github.com/weather-mobility/starter weather-mobility
-cd weather-mobility
+```bash title="clone the kit, then fetch the data"
+git clone https://github.com/junwei-lu/agentic-datascience-course-kit.git
+cd agentic-datascience-course-kit && python3 get_data.py
 ```
+
+No clone needed? The same slice is available zero-install over DuckDB-over-HTTP,
+or by curling just the script — see [Get the data](/get-data/) for every path.
 
 </Mechanics>
 

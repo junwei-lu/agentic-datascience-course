@@ -16,3 +16,8 @@ dist/
 
 # macOS
 .DS_Store
+
+# stray QA scratch (never commit)
+/probe*.mjs
+/lh*.mjs
+/c[0-9]*.mjs

@@ -76,7 +76,7 @@ export const UNITS: readonly UnitInfo[] = [
     title: 'The Payoff',
     landmark: 'The Printing House',
     landmarkId: 'lm-printing-house',
-    tagline: 'The paper typeset, refereed, published.',
+    tagline: 'The press that runs itself — research orchestrated on a loop, refereed, shipped as a report.',
   },
 ] as const;
 
@@ -96,7 +96,7 @@ export const LESSONS: readonly LessonInfo[] = [
   { code: 'E1', unit: 'e', title: 'Agents as Functions: Headless & CI', level: 'advanced', duration: 45, absorbs: 'the reproducibility checker' },
   { code: 'E2', unit: 'e', title: 'The Lab That Runs Itself', level: 'advanced', duration: 45, absorbs: 'the lab manager’s standing chores' },
   { code: 'E3', unit: 'e', title: 'Methodology in a Box', level: 'advanced', duration: 30, absorbs: 'the onboarding the lab never has to repeat' },
-  { code: 'F1', unit: 'f', title: 'From Artifacts to Manuscript', level: 'capstone', duration: 150, absorbs: 'co-author, referee, and the lab roster totaled' },
+  { code: 'F1', unit: 'f', title: 'Automatic Research: Closing the Loop', level: 'capstone', duration: 150, absorbs: 'the whole lab, orchestrated — the PI who designs the system instead of doing the work' },
 ] as const;
 
 /** Survey-difficulty marks (LessonChips vocabulary, reused on the routes). */

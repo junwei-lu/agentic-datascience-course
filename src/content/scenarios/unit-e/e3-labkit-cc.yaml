@@ -1,0 +1,127 @@
+# E3 "Methodology in a Box" — Claude Code variant (tsim/v1). The onboarding the
+# lab never repeats: package the whole course as a plugin (skills + hooks +
+# agents + MCP), publish to a marketplace, then install lab-kit in a FRESH
+# scratch repo and prove one prompt — clean-and-profile — works with zero
+# further setup. CX twin: e3-labkit-cx (plugin-bundle + agentskills.io dialect).
+schema: tsim/v1
+meta:
+  id: e3-labkit-cc
+  title: "Methodology in a Box"
+  lesson: "E3"
+  tool: cc
+  lang: any
+  variant_of: e3-labkit
+  est_minutes: 6
+  milestone: E3
+  role: onboarding
+  prereqs: [e2-routine-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/e3
+    - journal_stub: "lab-kit installed in a scratch repo; one-prompt clean-and-profile ran with zero further setup"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, git, make]
+fs_initial:
+  - { path: lab-kit/, note: "the course, inventoried" }
+  - { path: lab-kit/.claude-plugin/plugin.json, note: "the manifest" }
+
+steps:
+  - id: assemble
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["plugin", "bundle", "package", "manifest"], ["skill", "hook", "agent", "kit"]] } }
+      hints:
+        - "Assemble lab-kit as a plugin: the manifest bundling the C1 skills, C2 hooks, D1 agents, and C3 MCP config."
+      placeholder: "Assemble lab-kit as a plugin bundling the C1 skills, C2 hooks, D1 agents, C3 MCP config"
+    frames:
+      - { type: banner, text: "lab-kit — the course, packaged; nothing in the box is new", delay_ms: 150 }
+      - {
+          type: file_diff,
+          text: "lab-kit/.claude-plugin/plugin.json\n+ \"name\": \"lab-kit\", \"version\": \"1.0.0\",\n+ \"skills\": [\"clean-trips\", \"paper-summary\", \"demanding-adviser\"],\n+ \"hooks\": \"hooks/settings.json\",\n+ \"agents\": [\"agents/eda-borough.md\"],\n+ \"mcpServers\": \"mcp/.mcp.json\"",
+        }
+      - { type: success, text: "Manifest complete and versioned 1.0.0. The plugin is the envelope; the parts inside are the course." }
+    callouts:
+      - {
+          anchor: "line:/1.0.0/",
+          text: "Release the kit like software. An unversioned kit just relocates the drift it was meant to stop.",
+          tone: note,
+        }
+
+  - id: scratch-clean
+    input:
+      kind: command
+      accept:
+        - { regex: "^.*scan|read|inspect|grep.*" }
+        - { regex: "^grep\\b.*" }
+        - { regex: "^cat\\b.*plugin.*" }
+      hints:
+        - "Before publishing, read the kit as a stranger would — confirm no credentials or machine-specific paths."
+      placeholder: "grep -rE '/Users/|api[_-]?key|secret' lab-kit/"
+    frames:
+      - { type: tool_result, text: "no matches — no absolute /Users/ paths, no embedded keys. the kit ships the methodology, not your laptop.", delay_ms: 500 }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Bundling credentials or machine-specific paths ships your laptop, not your methodology. The kit must resolve on a clean machine.",
+          tone: note,
+        }
+
+  - id: install
+    input:
+      kind: command
+      accept:
+        - { regex: "^.*plugin (install|marketplace|add).*lab-kit.*" }
+        - { regex: "^.*install.*lab-kit.*" }
+      hints:
+        - "In a fresh scratch repo, add the marketplace and install the plugin in one command."
+      placeholder: "/plugin install lab-kit@1.0.0"
+    frames:
+      - { type: system, text: "scratch repo: empty, none of your config present", delay_ms: 200 }
+      - {
+          type: tool_result,
+          text: "installed lab-kit@1.0.0 from the lab marketplace: 3 skills, hook suite, 1 agent, 1 MCP server. zero further setup.",
+          delay_ms: 700,
+        }
+    fs_effects: [{ op: create, path: .claude/plugins/lab-kit/, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/zero further setup/",
+          text: "Six weeks of onboarding collapses into one install. The skills, hooks, agents, and MCP server all arrived together.",
+          tone: win,
+        }
+
+  - id: smoke-test
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["clean", "profile"], ["month", "demand", "weather", "relationship"]] } }
+      hints:
+        - "Run the smoke test: the single prompt — clean the latest month and profile demand against weather."
+      placeholder: "Clean the latest TLC month and profile the demand–weather relationship"
+    predict:
+      question: "Nothing was configured in this scratch repo beyond the one install. What happens when you type the single prompt?"
+      options:
+        - { id: a, text: "It fails — a one-prompt run can't work without manually wiring the hooks and MCP server first", note: "If anything needed manual wiring, the kit failed its own smoke test. One install, one prompt, zero configuration is the whole spec." }
+        - { id: b, text: "It works — the cleaning skill fires, the hooks guard, the MCP server answers, the EDA subagent profiles — all from the kit", correct: true, note: "The empty-repo one-prompt run is the only honest proof the box is whole. This is the payoff scene the lesson exists for." }
+        - { id: c, text: "It works, but only the cleaning step — plugins can't bundle hooks or MCP servers", note: "A plugin bundles skills, hooks, agents, AND MCP config; that is exactly what makes the full run work with no setup." }
+    frames:
+      - { type: tool_call, text: "Skill(clean-trips) — filter cascade across the latest month" }
+      - { type: hook_event, text: "PostToolUse contract hook: 18/18 PASS — the C2 gate, installed by the kit.", delay_ms: 500 }
+      - { type: tool_call, text: "Task(eda-borough) — profiling demand vs precipitation via the warehouse MCP server" }
+      - {
+          type: tool_result,
+          text: "cleaned 2024-02 (3.01M → 2.94M after documented filters); profile written: demand rises +0.0089 per mm precip (JFK).",
+          delay_ms: 800,
+        }
+      - { type: success, text: "One install, one prompt, a clean profile. make check-e3 is satisfiable: the methodology is portable." }
+    fs_effects: [{ op: create, path: reports/eda/profile.md, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/methodology is portable/",
+          text: "Not that the box contains the right files — that an empty repo plus the box plus one sentence reproduces the lab's way of working.",
+          tone: win,
+        }
+
+end: { message: "The methodology ships like software now — the next student inherits the whole lab in one command.", markComplete: true }

@@ -1,0 +1,11 @@
+# Milestone checklist mirroring `make check-e1`.
+code: "E1"
+command: "make check-e1"
+feeds: "E2 schedules the headless rebuild; F1 ships it as `make replicate`"
+items:
+  - text: "scripts/replicate.sh rebuilds the analysis in a genuinely fresh clone (no cached warehouse)"
+    hint: "The clone is the clean room — it must trust nothing the laptop was supplying by hand."
+  - text: "The headless run emits a parseable structured envelope and a `pass` replication verdict"
+    hint: "Pin the fields your harness reads — structured output without a schema is parsing roulette."
+  - text: ".github/workflows/gates.yml runs the C2 contract suite and the D4 referee headlessly on any PR touching src/"
+  - text: "A deliberate contract break turns the gate red — a gate you have not watched fail is a gate you do not have"

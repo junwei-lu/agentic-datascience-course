@@ -1,0 +1,99 @@
+# Check Your Bearings — E2 checkpoint bank (quiz/v1).
+# Policy (authoring §5): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4:
+# match, what_next, predict_output); every option carries feedback_md;
+# source_anchor → real E2 heading/section anchors. E2 is Tier-2 (Routines vs
+# cloud delegation), so the dialect questions test each primitive's world and
+# stopping point, not surface syntax.
+id: e2
+lesson: "E2"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: schedule vs delegate — the lesson's central distinction ──
+  - id: e2-q1
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [automation.routines, safety.unattended]
+    stem_md: "Match each property of an unattended monthly refresh to the guardrail it demands. Every row is shared discipline, regardless of which primitive runs the chore."
+    pairs:
+      - { left_md: "The agent runs while your laptop is closed", right_md: "A dedicated, narrower profile — never the interactive one; the blast radius is whatever you granted while no one was watching" }
+      - { left_md: "A scheduled loop has no human to stop a runaway", right_md: "Spend caps — a run that blows its token/wall-clock ceiling stops and reports, not pushes through" }
+      - { left_md: "A new month can shift the published elasticities", right_md: "Human approval on the estimate-changing PR — report, don't act; a person decides whether the numbers belong" }
+    explanation_md: "An unattended agent is a different risk class: every guardrail you lean on interactively — 'I'll just glance at it' — is gone. The discipline is identical across both tools because the laptop being closed, not the vendor, is what demands it."
+    source_anchor: "/units/e/e2/#guardrails-for-unattended-agents"
+
+  # ── shared #2: the stop is the point ─────────────────────────────────────
+  - id: e2-q2
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [safety.unattended]
+    stem_md: "The monthly refresh checks the CDN, downloads, runs the C2 contracts, appends, and re-estimates — all unattended. Why is opening a PR and *stopping* the most important step, not the cron?"
+    options:
+      - id: a
+        text_md: "Publishing an estimate-changing result is the one irreversible step — 'report, don't act' keeps that decision with a human, so one bad TLC drop can't become the headline alone"
+        feedback_md: "Correct. The mechanical steps are reversible; the publish is not. Auto-merging an estimate-changing PR is how a schema drift or a half-published month becomes your published elasticity with no one in the loop."
+      - id: b
+        text_md: "The cron is unreliable, so a human must trigger every run anyway"
+        feedback_md: "The cron is fine; the point is not that scheduling fails but that the *irreversible* step needs judgment. The routine does every reversible step autonomously and stops precisely at the one that doesn't."
+      - id: c
+        text_md: "Stopping saves tokens, which is the main risk of an unattended run"
+        feedback_md: "Spend caps handle cost. The stop is about a one-way door, not a bill: it protects the published result from a month no human looked at, which no cost ceiling addresses."
+    answer: [a]
+    explanation_md: "Report, don't act on anything irreversible. The estimate-changing PR is the gate; auto-merging it automates the one decision that needed a human."
+    source_anchor: "/units/e/e2/#guardrails-for-unattended-agents"
+
+  # ── CC dialect: a routine's world is the cloud (predict) ─────────────────
+  - id: e2-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [automation.routines]
+    stem_md: "Your monthly-ingest routine works perfectly when you test it interactively. You schedule it on a cron, and at 06:00 it fails — it can't reach the warehouse to re-estimate. What is the most likely cause?"
+    code_md: |
+      ```text
+      Trigger: cron, the 5th of each month, 06:00 ET.
+      Step 4: append to the warehouse via the local warehouse MCP server, re-estimate.
+      ```
+    options:
+      - id: a
+        text_md: "The routine runs in the cloud with your laptop closed, so a local-only MCP server is not reachable — its world is self-contained"
+        feedback_md: "Correct. A routine runs in a managed cloud environment; local files and local MCP servers are out of reach because your laptop is asleep. Design the routine's world to be self-contained: public source in, repository out."
+      - id: b
+        text_md: "The cron fired at the wrong time, so the data wasn't ready"
+        feedback_md: "A timing slip would mean 'no new month, exit quietly,' not a failure reaching the warehouse. The symptom is unreachability, which points at where the routine runs, not when."
+      - id: c
+        text_md: "The interactive test must have been wrong; routines and interactive runs share the same world"
+        feedback_md: "They do not share a world — that's the whole trap. The interactive run had your laptop and its local servers; the scheduled run has neither, which is exactly why the local MCP server vanished."
+    answer: [a]
+    explanation_md: "A routine runs in the cloud: local-only MCP servers and files on your laptop are not reachable. Design the routine's world to be self-contained, or it fails at 6 a.m. reaching for something only your sleeping laptop has."
+    source_anchor: "/units/e/e2/#mechanics"
+
+  # ── CX dialect: delegated cloud task stops at a report (what_next) ────────
+  - id: e2-q4
+    type: what_next
+    tool: cx
+    difficulty: core
+    concept_tags: [safety.unattended, automation.routines]
+    stem_md: "You file an issue assigning the refresh to the cloud agent: 'check for a new TLC month, run the contracts, and report what the estimates would become — do NOT append or open a PR yet.' The agent finds a new month that passes its contract. What does it do next, by design?"
+    transcript_md: |
+      ```text
+      Issue #212 — Monthly refresh — is there a new TLC month?
+      assigned to the cloud agent
+
+      … investigates in an isolated environment …
+      new month: 2024-04, 3.34M rows, contract: PASS
+      ```
+    options:
+      - id: a
+        text_md: "Posts a comment on the issue with the month, the contract verdict, and the would-be estimates — and stops, because you told it to report, not act"
+        feedback_md: "Correct. Delegated cloud work stops by default at a report rather than an action. The chore becomes an auditable conversation in the issue tracker; you ask for the PR in a follow-up if the report looks right. The irreversible step stays yours."
+      - id: b
+        text_md: "Appends the month and opens the PR, since the contract passed and the data is clearly good"
+        feedback_md: "The brief explicitly forbade appending or opening a PR — and even without that, 'report, don't act' is the unattended default. A clean contract is not permission to take the irreversible step."
+      - id: c
+        text_md: "Merges the change directly, because a passing contract is the only gate that matters"
+        feedback_md: "The contract gate guards data quality; it is not the publish gate. Whether an estimate-changing month belongs in the published result is a human decision, which is why the agent reports and waits."
+    answer: [a]
+    explanation_md: "Assign, investigate, report, await your word on anything that writes. The cloud agent posts findings back to the issue and stops at the human-approval gate — report, don't act on the irreversible."
+    source_anchor: "/units/e/e2/#mechanics"

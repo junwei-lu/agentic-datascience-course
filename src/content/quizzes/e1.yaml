@@ -1,0 +1,100 @@
+# Check Your Bearings — E1 checkpoint bank (quiz/v1).
+# Policy (authoring §5): 2 shared + 1 CC + 1 CX; ≥40% non-plain-MCQ (here 3/4:
+# order, predict_output, what_next); every option carries feedback_md;
+# source_anchor → real E1 heading/section anchors. E1 is Tier-1 (headless +
+# CI as parity), so the dialect questions test the structured-result contract
+# and the merge-gate, not surface flags.
+id: e1
+lesson: "E1"
+pass_threshold: 0.8
+questions:
+  # ── shared #1: what makes an agent a callable function ──────────────────
+  - id: e1-q1
+    type: order
+    tool: both
+    difficulty: core
+    concept_tags: [headless.invocation, project.replication]
+    stem_md: "Order the steps of the fresh-clone reproducibility self-test, from the property that makes it possible to the verdict it returns."
+    items:
+      - { id: clone, text_md: "Clone the repo into an empty directory — a clean room that has none of your laptop's state" }
+      - { id: rebuild, text_md: "Headlessly rebuild the warehouse from the committed scripts alone (no cached warehouse exists here)" }
+      - { id: compare, text_md: "Compare the rebuilt numbers against the published estimates" }
+      - { id: verdict, text_md: "Emit a structured pass/fail verdict and exit non-zero on `fail`" }
+    answer: [clone, rebuild, compare, verdict]
+    explanation_md: "The verdict is a function of the clean room, not of your memory. A script that reaches for a warehouse only your laptop has fails loudly in the fresh clone — weeks before a reviewer finds it. This is F1's `make replicate`."
+    source_anchor: "/units/e/e1/#the-reproducibility-self-test"
+
+  # ── shared #2: why CI gates must block, not warn ─────────────────────────
+  - id: e1-q2
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [headless.ci, enforcement-vs-prompting]
+    stem_md: "Your CI runs the C2 contract suite and the D4 referee headlessly on every PR touching src/, but posts their findings as a comment without ever failing the check. What is the predictable result?"
+    options:
+      - id: a
+        text_md: "Contributors read the comment once, then learn to ignore it — exactly C2's warning-vs-blocking lesson, one level up"
+        feedback_md: "Correct. A referee comment that never blocks a merge is read once and then never; a check that goes red and stops the button is read every time. Integrity gates block — the exit code is the verdict."
+      - id: b
+        text_md: "It is strictly safer, because a comment can never break a contributor's PR by mistake"
+        feedback_md: "A gate that cannot block cannot protect. The whole value of running the suite headlessly on every PR is the authority to stop a bad merge; remove that and you have an automated comment, not a gate."
+      - id: c
+        text_md: "It is equivalent to a blocking gate, since the findings are identical either way"
+        feedback_md: "The findings are identical; the consequence is not. A warning is advice weighed against the urge to merge; a red check is law. The course's central distinction — prompted versus enforced — applies to CI exactly as it did to hooks."
+    answer: [a]
+    explanation_md: "CI gates that only warn train contributors to ignore them. The exit code is the merge gate; a gate that cannot turn red is not a gate."
+    source_anchor: "/units/e/e1/#ci-gates-the-function-as-a-merge-gate"
+
+  # ── CC dialect: the structured-output contract (predict) ─────────────────
+  - id: e1-q3
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [headless.invocation]
+    stem_md: "You run the rebuild headlessly and ask for JSON. Your harness then reads `result.verdict` from the envelope. On a run that succeeds AND on a run where the agent gets confused and apologizes in prose, what does a *schema-less* 'return JSON' actually guarantee?"
+    code_md: |
+      ```bash
+      claude -p "Rebuild and report the replication verdict as JSON" \
+        --output-format json | jq -r .verdict
+      ```
+    options:
+      - id: a
+        text_md: "Nothing reliable — the success run returns the field, but the confused run can return a different shape, so `.verdict` may be null and your harness reads a non-verdict as a pass"
+        feedback_md: "Correct. Structured output without a schema is parsing roulette: 'return JSON' returns *a* JSON shape, a different one when the run goes sideways. Pin the fields, validate them, and fail closed when the shape is wrong."
+      - id: b
+        text_md: "A `verdict` field on every run, because asking for JSON fixes the schema"
+        feedback_md: "Asking for JSON fixes the format, not the schema. A run that loses the thread can emit perfectly valid JSON with none of the fields you need — and a missing verdict read as a pass is the worst failure mode here."
+      - id: c
+        text_md: "An exit code, which is all a caller ever needs"
+        feedback_md: "The exit code is a determinate signal, but here the harness reads a *field* — and an unpinned field is exactly what goes missing on the run you most needed to catch."
+    answer: [a]
+    explanation_md: "Pin the fields your harness reads and validate them; a replication verdict you cannot parse is a replication you did not run."
+    source_anchor: "/units/e/e1/#a-function-has-a-contract"
+
+  # ── CX dialect: resume is not a fresh run (what_next) ─────────────────────
+  - id: e1-q4
+    type: what_next
+    tool: cx
+    difficulty: core
+    concept_tags: [headless.invocation, project.replication]
+    stem_md: "You ran the replication self-test once and the verdict looked wrong. You want to re-run it so it trusts nothing. Should you resume the prior run by its id, and why?"
+    transcript_md: |
+      ```text
+      $ codex exec "run the replication self-test" --json
+      … thread_id: th_8c04 …  verdict: pass  (but you suspect it cached a warehouse)
+
+      $ # you want a clean re-run that trusts nothing
+      ```
+    options:
+      - id: a
+        text_md: "No — start a NEW run in a NEW clone. Resume continues the prior run's state, so it would inherit exactly the cached warehouse you suspect"
+        feedback_md: "Correct. Resuming inherits the prior run's state, not a clean slate — it is for continuing an interrupted job, never for re-asking a question you want answered fresh. A self-test that must trust nothing starts over."
+      - id: b
+        text_md: "Yes — resuming by thread id is the cheapest way to re-run, and it gives the same clean-room guarantee"
+        feedback_md: "Resume is cheap precisely because it reuses state — which is the opposite of what a clean-room re-run needs. The run that already saw the answer is the run you must not resume."
+      - id: c
+        text_md: "Yes — resume, because the thread id proves the run was reproducible"
+        feedback_md: "A thread id is a handle for continuation, not a proof of reproducibility. Proof comes from a fresh clone that regenerates the result, not from reattaching to the run that produced the suspect one."
+    answer: [a]
+    explanation_md: "A resumed run inherits the prior run's state. Resuming continues an interrupted job; the clean-room self-test starts fresh in a fresh clone, trusting nothing it cannot regenerate."
+    source_anchor: "/units/e/e1/#a-function-has-a-contract"

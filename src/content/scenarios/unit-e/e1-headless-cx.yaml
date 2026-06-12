@@ -1,0 +1,217 @@
+# E1 "The Clean Room" — Codex variant (tsim/v1). Twin of e1-headless-cc; the
+# beat structure is identical, only the dialect frames change (codex exec /
+# --json / exec resume / the Codex Action). The reproducibility checker made
+# mechanical: a headless run rebuilds in a fresh clone and emits a structured
+# verdict, then the same function becomes a CI merge gate.
+schema: tsim/v1
+meta:
+  id: e1-headless-cx
+  title: "The Clean Room"
+  lesson: "E1"
+  tool: cx
+  lang: any
+  variant_of: e1-headless
+  est_minutes: 7
+  milestone: E1
+  role: reproducibility-checker
+  prereqs: [c2-hook-drift-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/e1
+    - journal_stub: "Headless fresh-clone replication returned `pass`; CI gate wired on the C2 contracts + D4 referee"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, git, make]
+fs_initial:
+  - { path: scripts/replicate.sh, note: "the clean-room rebuild" }
+  - { path: scripts/rebuild_warehouse.sh }
+  - { path: scripts/check_replication.py }
+  - { path: scripts/validate_contracts.py, note: "the C2 suite, reused headlessly" }
+  - { path: results/published_estimates.json, note: "the numbers you shipped" }
+  - { path: .github/workflows/, note: "no gates yet" }
+
+steps:
+  - id: headless-run
+    input:
+      kind: command
+      accept:
+        - { regex: "^codex exec\\b.*" }
+      hints:
+        - "Invoke the rebuild headlessly — a prompt in, a structured result out."
+        - "Use the exec subcommand and ask for JSON output."
+      placeholder: 'codex exec "run scripts/replicate.sh and report the verdict" --json'
+    frames:
+      - { type: banner, text: "headless run — no session UI, a function call", delay_ms: 150 }
+      - { type: tool_call, text: "shell(bash scripts/replicate.sh)" }
+      - {
+          type: tool_result,
+          text: "cloned file://./.git → /tmp/tmp.k9f2 (fresh, depth 1) — no warehouse cached here",
+          delay_ms: 700,
+        }
+    callouts:
+      - {
+          anchor: "line:/no warehouse cached/",
+          text: "The clean room: an empty clone with none of your laptop's state. A script that needs your local warehouse fails here, loudly.",
+          tone: note,
+        }
+
+  - id: rebuild
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["rebuild", "build", "regenerate"], ["warehouse", "analysis", "scripts"]] } }
+      hints:
+        - "Ask the agent to rebuild the warehouse from the committed scripts alone."
+      placeholder: "Rebuild warehouse.duckdb from scripts/ in the clone, trusting nothing cached"
+    frames:
+      - { type: agent_text, text: "Rebuilding from scripts/ in the fresh clone — no cached artifacts to lean on.", typing: 45 }
+      - { type: tool_call, text: "shell(bash scripts/rebuild_warehouse.sh)" }
+      - {
+          type: tool_result,
+          text: "ingested 24 months → trips_raw: 69,804,771 rows. warehouse.duckdb built from scratch.",
+          delay_ms: 800,
+        }
+      - { type: success, text: "Warehouse rebuilt in the clone. Now the comparison." }
+    fs_effects: [{ op: create, path: results/replication_verdict.json, badge: new }]
+
+  - id: verdict
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["compare", "check", "verdict"], ["published", "estimate", "replicat"]] } }
+      hints:
+        - "Compare the rebuilt numbers against results/published_estimates.json and emit the structured verdict."
+      placeholder: "Compare rebuilt estimates against the published ones and emit the pass/fail verdict"
+    predict:
+      question: "The rebuild used only committed scripts and a fresh clone. What should the structured verdict read?"
+      options:
+        - { id: a, text: "pass — every published number falls out of the clean-room rebuild", correct: true, note: "The verdict is a function of the clean room, not your memory. Matching numbers from nothing cached is the whole proof." }
+        - { id: b, text: "fail — a fresh clone can never reproduce anything", note: "A fresh clone is exactly what SHOULD reproduce it, if the scripts are honest. Failing here would mean a real hidden dependency." }
+        - { id: c, text: "the verdict is prose, so there is nothing to read", note: "The point of the --json envelope is a typed field, not prose. Your harness reads .verdict, not a sentence." }
+    frames:
+      - {
+          type: tool_call,
+          text: "shell(python scripts/check_replication.py --published results/published_estimates.json --out results/replication_verdict.json)",
+        }
+      - {
+          type: tool_result,
+          text: "precip_elasticity_jfk: published 0.0087 vs rebuilt 0.0087 (Δ 0.0) ✓\nprecip_elasticity_lga: published 0.0091 vs rebuilt 0.0091 (Δ 0.0) ✓\ntrips_raw rows: 69,804,771 vs 69,804,771 ✓",
+          delay_ms: 800,
+        }
+      - {
+          type: agent_text,
+          text: "All three checks match to the published precision. Writing verdict = pass to results/replication_verdict.json.",
+          typing: 45,
+        }
+      - {
+          type: success,
+          text: '{"verdict":"pass","rebuilt_from":"scripts/replicate.sh on a fresh clone"} — exit 0',
+        }
+    callouts:
+      - {
+          anchor: "line:/verdict.*pass/",
+          text: "The structured return F1 ships as `make replicate`. A caller branches on the exit code without reading a word.",
+          tone: win,
+        }
+
+  - id: parse-envelope
+    input:
+      kind: command
+      accept:
+        - { regex: "^.*jq\\b.*verdict.*" }
+        - { regex: "^cat\\b.*replication_verdict.*" }
+      hints:
+        - "Read the verdict field out of the JSON envelope — parse a field, not prose."
+      placeholder: "jq -r .verdict results/replication_verdict.json"
+    frames:
+      - { type: tool_result, text: "pass", delay_ms: 300 }
+    callouts:
+      - {
+          anchor: "frame:1",
+          text: "Structured output is the contract. Pin the field, validate it, fail closed when the shape is wrong — a verdict you can't parse is a replication you didn't run.",
+          tone: note,
+        }
+
+  - id: resume-proof
+    input:
+      kind: command
+      accept:
+        - { regex: "^codex exec resume\\b.*" }
+        - { regex: "^.*exec resume\\b.*" }
+      hints:
+        - "Prove the run is a continuable function — resume the prior thread by its id."
+      placeholder: "codex exec resume th_8c04 --json"
+    frames:
+      - { type: system, text: "resuming thread th_8c04 — continues prior state (NOT a fresh slate)", delay_ms: 300 }
+      - {
+          type: agent_text,
+          text: "Resumed. Note: a resume inherits the prior run's state — useful for continuing an interrupted job, never for re-asking a question you want answered fresh. The clean-room self-test always starts a NEW run in a NEW clone.",
+          typing: 40,
+        }
+    callouts:
+      - {
+          anchor: "line:/NOT a fresh slate/",
+          text: "Resume continues; it does not re-prove. A self-test that must trust nothing never resumes the run that already saw the answer.",
+          tone: warn,
+        }
+
+  - id: ci-gate
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["ci", "gate", "action", "workflow"], ["contract", "referee", "merge", "pr"]] } }
+      hints:
+        - "Wire the two gates as a CI workflow: the C2 contracts and the D4 referee, headless, on any PR touching src/."
+      placeholder: "Add a GitHub Action gate running the C2 contracts and D4 referee headlessly on PRs touching src/"
+    frames:
+      - { type: agent_text, text: "Adding .github/workflows/gates.yml on the Codex Action — triggers on PRs touching src/.", typing: 45 }
+      - {
+          type: file_diff,
+          text: "+ on:\n+   pull_request:\n+     paths: [\"src/**\"]\n+ jobs:\n+   contracts-and-referee:\n+     steps:\n+       - uses: openai/codex-action@v1\n+         with:\n+           prompt: run validate_contracts.py + the D4 referee; exit non-zero on either failure",
+        }
+      - type: approval
+        text: "Commit .github/workflows/gates.yml? (y/n)"
+        branch:
+          "y": { goto: next }
+          "n":
+            frames:
+              - { type: agent_text, text: "Leaving it uncommitted — then every PR's contract break reaches main unchecked." }
+            rejoin: ci-gate
+      - { type: success, text: "Gate committed. Every PR touching src/ now runs the contracts and the referee headlessly." }
+    fs_effects: [{ op: create, path: .github/workflows/gates.yml, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/exit non-zero/",
+          text: "The exit code is the merge gate — C2's blocking-vs-warning lesson, one level up. A gate that only warns is read once, then never.",
+          tone: win,
+        }
+
+  - id: prove-red
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["break", "fail", "red", "test"], ["contract", "gate", "pr"]] } }
+      hints:
+        - "Open a throwaway PR that breaks a contract on purpose — a gate you've never watched fail is a gate you don't have."
+      placeholder: "Open a throwaway PR that breaks a contract and confirm the gate goes red"
+    frames:
+      - { type: tool_call, text: "shell(git checkout -b break-contract && edit src/transforms/standardize.py)" }
+      - {
+          type: hook_event,
+          text: "CI: codex-action → validate_contracts.py\nFAILED: airport_fee null-rate ceiling breached. exit 2.\ngate check: ✗ RED — merge blocked.",
+          delay_ms: 600,
+        }
+      - {
+          type: agent_text,
+          text: "The gate went red and blocked the merge, exactly as designed. Reverting the deliberate break.",
+          typing: 45,
+        }
+      - { type: success, text: "Gate proven: it blocks. make check-e1 is now satisfiable." }
+    callouts:
+      - {
+          anchor: "line:/RED — merge blocked/",
+          text: "Evaluation as a merge gate. The deliberate red is the only proof the gate works.",
+          tone: win,
+        }
+
+end: { message: "An agent is a function now — callable by CI, a scheduler (E2), a stranger's replication package (E3).", markComplete: true }

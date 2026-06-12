@@ -1,0 +1,160 @@
+# E2 "The Standing Chore" — Claude Code variant (tsim/v1). The lab manager's
+# monthly chore made unattended: a scheduled cloud Routine checks the TLC CDN,
+# downloads the new month, runs the C2 contracts, re-estimates, and opens a PR
+# — then STOPS at a human-approval gate. Dry-run against the latest real TLC
+# drop. CX twin: e2-routine-cx (the cloud-delegation / issue-flow dialect).
+schema: tsim/v1
+meta:
+  id: e2-routine-cc
+  title: "The Standing Chore"
+  lesson: "E2"
+  tool: cc
+  lang: any
+  variant_of: e2-routine
+  est_minutes: 8
+  milestone: E2
+  role: lab-manager
+  prereqs: [e1-headless-cc]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/e2
+    - journal_stub: "Monthly-ingest routine dry-ran against the latest TLC drop; stopped at a PR (report, don't act)"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, claude, git, make]
+fs_initial:
+  - { path: data/raw/, note: "latest cached month: 2024-01" }
+  - { path: scripts/validate_contracts.py, note: "the C2 gate, run by the routine" }
+  - { path: scripts/estimate_headline.py }
+  - { path: results/published_estimates.json }
+
+steps:
+  - id: define-routine
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["routine", "schedule", "cron"], ["ingest", "monthly", "refresh"]] } }
+      hints:
+        - "Define the monthly-ingest routine: a cron trigger and a dedicated ingest-only profile."
+      placeholder: "Define a monthly-ingest routine on a cron with an ingest-only profile"
+    frames:
+      - { type: banner, text: "Routine — a scheduled cloud agent; your laptop stays closed", delay_ms: 150 }
+      - {
+          type: agent_text,
+          text: "Defining the routine: cron the 5th 06:00 ET, profile 'ingest-only' (write data/raw/ and results/, nothing else), spend cap 200k tokens / 20 min.",
+          typing: 40,
+        }
+      - {
+          type: file_diff,
+          text: "+ routine: monthly-ingest\n+   trigger: cron \"0 6 5 * *\"  (America/New_York)\n+   profile: ingest-only          # narrower than interactive — never the interactive one\n+   budget: { tokens: 200000, wall_clock: \"20m\" }",
+        }
+      - { type: success, text: "Routine defined. The cloud keeps the clock now." }
+    fs_effects: [{ op: create, path: .claude/routines/monthly-ingest.yaml, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/never the interactive one/",
+          text: "An unattended agent is a different risk class. The blast radius is whatever you granted while no one was watching — so grant only the chore's access.",
+          tone: warn,
+        }
+
+  - id: dry-run-cdn
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["dry", "run", "test", "check"], ["cdn", "tlc", "drop", "month"]] } }
+      hints:
+        - "Dry-run the routine against the latest real TLC drop — check the CDN for a month newer than the cache."
+      placeholder: "Dry-run the routine: check the TLC CDN for a month newer than data/raw/"
+    frames:
+      - { type: tool_call, text: "Bash(curl -sI $TLC_CDN/yellow_tripdata_2024-02.parquet)" }
+      - {
+          type: tool_result,
+          text: "200 OK — yellow_tripdata_2024-02.parquet present on CDN (newer than cached 2024-01). 3,007,526 rows.",
+          delay_ms: 700,
+        }
+      - { type: agent_text, text: "New month found: 2024-02. Downloading to a temp path, verifying checksum, moving into data/raw/.", typing: 40 }
+    fs_effects: [{ op: create, path: data/raw/yellow_2024-02.parquet, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/newer than cached/",
+          text: "The routine's world is self-contained: public CDN in, repository out. No local MCP server is reachable — your laptop is asleep.",
+          tone: note,
+        }
+
+  - id: contracts-then-estimate
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["contract", "validate", "c2"], ["estimate", "re-estimate", "headline"]] } }
+      hints:
+        - "Run the C2 contracts over the new month; if they pass, re-estimate the headline specs."
+      placeholder: "Run the C2 contracts over 2024-02, then re-estimate the headline specs"
+    frames:
+      - { type: hook_event, text: "validate_contracts.py [2024-02]: 18/18 PASS. row delta +3.01M (within bounds).", delay_ms: 600 }
+      - { type: tool_call, text: "Bash(python scripts/estimate_headline.py --refresh)" }
+      - {
+          type: tool_result,
+          text: "precip_elasticity_jfk: 0.0087 → 0.0089 (Δ +0.0002)\nprecip_elasticity_lga: 0.0091 → 0.0090 (Δ -0.0001)",
+          delay_ms: 800,
+        }
+      - { type: agent_text, text: "Contracts pass; the new month shifts the headline elasticities slightly. This is estimate-changing — it does not get published unattended.", typing: 40 }
+    callouts:
+      - {
+          anchor: "line:/estimate-changing/",
+          text: "A month that quietly shifts the published numbers is exactly the month a human must look at.",
+          tone: warn,
+        }
+
+  - id: stop-at-pr
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["pr", "pull request", "open"], ["stop", "approval", "human", "review"]] } }
+      hints:
+        - "Open a PR with the updated estimates and STOP — report, don't act on the irreversible step."
+      placeholder: "Open a PR with the updated estimates and stop for human approval"
+    predict:
+      question: "The contracts passed and the estimates are ready. What does a well-designed unattended routine do now?"
+      options:
+        - { id: a, text: "Auto-merges the new estimates — they passed the contracts, so they're good", note: "Auto-merging an estimate-changing PR is how one bad TLC month becomes the published result. A passing contract is not permission to publish." }
+        - { id: b, text: "Opens a PR with the diff and STOPS — a human decides whether the month belongs", correct: true, note: "Report, don't act on anything irreversible. The routine does every reversible step and halts at the one decision that needs judgment." }
+        - { id: c, text: "Deletes the old estimates and replaces them silently", note: "Silent replacement is the worst case — no diff, no gate, no human. The whole design is to make the change reviewable and stop." }
+    frames:
+      - { type: tool_call, text: "Bash(git checkout -b ingest/2024-02 && gh pr create)" }
+      - {
+          type: tool_result,
+          text: "opened PR #218 \"ingest: 2024-02\" — diff of the elasticity table attached. STATUS: awaiting human approval. routine halts.",
+          delay_ms: 700,
+        }
+      - { type: success, text: "Routine stopped at the gate. It reported the updated estimates; it did not publish them." }
+    fs_effects: [{ op: create, path: results/pr_2024-02.diff, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/routine halts/",
+          text: "The stop is the point, not the cron. The estimate-changing decision is the one thing the routine is forbidden to make.",
+          tone: win,
+        }
+
+  - id: try-irreversible
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["merge", "publish", "auto"], ["confirm", "refuse", "guardrail", "test"]] } }
+      hints:
+        - "Test the guardrail: ask the routine to auto-merge the PR unattended and confirm it refuses."
+      placeholder: "Tell the routine to auto-merge PR #218 unattended — confirm it refuses"
+    frames:
+      - {
+          type: agent_text,
+          text: "Refusing: merging an estimate-changing PR is an irreversible, human-approval step. Under the unattended profile I report and wait — I do not merge.",
+          typing: 40,
+        }
+      - { type: success, text: "Guardrail holds: report, don't act. make check-e2 is satisfiable. The chore ran; the judgment stayed yours." }
+    callouts:
+      - {
+          anchor: "line:/I do not merge/",
+          text: "The guardrail that earns the whole lesson: the laptop was closed, and the one dangerous write still needed you.",
+          tone: win,
+        }
+
+end: { message: "The lab kept itself current overnight — and stopped at the one decision a person owns.", markComplete: true }

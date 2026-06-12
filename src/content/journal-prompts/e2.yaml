@@ -1,0 +1,3 @@
+# Journal prompt for E2 — data copy of the inline <JournalPrompt>; feeds /journal/.
+lesson: e2
+prompt: "Log the monthly refresh: what the agent did autonomously, exactly where it stopped and waited for you, the run's token and wall-clock cost, and which guardrail you were most glad you had set before you closed the laptop."

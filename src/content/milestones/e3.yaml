@@ -1,0 +1,11 @@
+# Milestone checklist mirroring `make check-e3`.
+code: "E3"
+command: "make check-e3"
+feeds: "F1 inherits the kit when it ships the analysis as a replication package the world can run"
+items:
+  - text: "lab-kit bundles C1 skills, the C2 hook suite, D1 agent definitions, and C3 MCP config, with D2/D4 conventions as documentation"
+  - text: "The kit carries a complete, versioned manifest (1.0.0) — release it like software, not folklore"
+    hint: "An unversioned kit just relocates the drift it was meant to stop."
+  - text: "Installed in a fresh scratch repo with none of your config, the one-prompt clean-and-profile works out of the box"
+    hint: "The empty-repo one-prompt run is the only honest check that the box is whole."
+  - text: "No credentials and no machine-specific paths in the kit — it ships the methodology, not your laptop"

@@ -1,0 +1,160 @@
+# E2 "The Standing Chore" — Codex variant (tsim/v1). Twin of e2-routine-cc;
+# the beat structure is the same monthly refresh, but the primitive differs
+# (Tier-2 dual-spotlight): you DELEGATE the chore to a cloud agent by filing an
+# issue and mentioning it, and it investigates in an isolated environment and
+# REPORTS back — stopping at a report rather than an action. Dry-run against
+# the latest real TLC drop.
+schema: tsim/v1
+meta:
+  id: e2-routine-cx
+  title: "The Standing Chore"
+  lesson: "E2"
+  tool: cx
+  lang: any
+  variant_of: e2-routine
+  est_minutes: 8
+  milestone: E2
+  role: lab-manager
+  prereqs: [e1-headless-cx]
+  on_complete:
+    - emit: scenario.completed
+    - unlock: quiz/e2
+    - journal_stub: "Refresh delegated to the cloud agent via an issue; it reported the would-be estimates and stopped (report, don't act)"
+ui:
+  panes: [terminal, filetree]
+  free_registry: [core, codex, git, make]
+fs_initial:
+  - { path: data/raw/, note: "latest cached month: 2024-01" }
+  - { path: scripts/validate_contracts.py, note: "the C2 gate, run in the cloud env" }
+  - { path: scripts/estimate_headline.py }
+  - { path: results/published_estimates.json }
+
+steps:
+  - id: file-issue
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["issue", "assign", "file", "delegate"], ["refresh", "month", "cloud", "agent"]] } }
+      hints:
+        - "Delegate the refresh: file an issue assigning it to the cloud agent — assign, don't schedule."
+      placeholder: "File an issue assigning the monthly refresh to the cloud agent (report only, no PR)"
+    frames:
+      - { type: banner, text: "Cloud delegation — assign the chore like an RA; your laptop stays closed", delay_ms: 150 }
+      - {
+          type: agent_text,
+          text: "Filing issue #212: '@reviewer check the TLC CDN for a month newer than data/raw/; if found, download it, run validate_contracts.py, and report the would-be estimates. Do NOT append or open a PR — report only.'",
+          typing: 40,
+        }
+      - {
+          type: tool_result,
+          text: "opened issue #212 — assigned to the cloud agent. it spins up an isolated environment (ingest-only, spend cap 200k / 20m).",
+          delay_ms: 700,
+        }
+    fs_effects: [{ op: create, path: .github/ISSUE_212.md, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/isolated environment/",
+          text: "An unattended agent is a different risk class — a dedicated, narrower profile, never the interactive one. The cloud env is its whole world.",
+          tone: warn,
+        }
+
+  - id: investigate-cdn
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["investigate", "check", "look"], ["cdn", "tlc", "drop", "month"]] } }
+      hints:
+        - "The cloud agent investigates in its environment — check the CDN for a month newer than the cache."
+      placeholder: "Have the cloud agent check the TLC CDN for a month newer than data/raw/"
+    frames:
+      - { type: tool_call, text: "shell(curl -sI $TLC_CDN/yellow_tripdata_2024-02.parquet)" }
+      - {
+          type: tool_result,
+          text: "200 OK — yellow_tripdata_2024-02.parquet present on CDN (newer than cached 2024-01). 3,007,526 rows.",
+          delay_ms: 700,
+        }
+      - { type: agent_text, text: "New month found: 2024-02. Downloading into the cloud environment, verifying checksum.", typing: 40 }
+    callouts:
+      - {
+          anchor: "line:/newer than cached/",
+          text: "The isolated cloud container's world is self-contained: public CDN in, repository out. Local-only resources are likewise out of reach.",
+          tone: note,
+        }
+
+  - id: contracts-then-estimate
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["contract", "validate", "c2"], ["estimate", "re-estimate", "headline"]] } }
+      hints:
+        - "Run the C2 contracts over the new month; if they pass, compute the would-be headline estimates."
+      placeholder: "Run the C2 contracts over 2024-02, then compute the would-be headline estimates"
+    frames:
+      - { type: hook_event, text: "validate_contracts.py [2024-02]: 18/18 PASS. row delta +3.01M (within bounds).", delay_ms: 600 }
+      - { type: tool_call, text: "shell(python scripts/estimate_headline.py --refresh)" }
+      - {
+          type: tool_result,
+          text: "precip_elasticity_jfk: 0.0087 → 0.0089 (Δ +0.0002)\nprecip_elasticity_lga: 0.0091 → 0.0090 (Δ -0.0001)",
+          delay_ms: 800,
+        }
+      - { type: agent_text, text: "Contracts pass; the new month shifts the headline elasticities slightly. This is estimate-changing — it does not get published unattended.", typing: 40 }
+    callouts:
+      - {
+          anchor: "line:/estimate-changing/",
+          text: "A month that quietly shifts the published numbers is exactly the month a human must look at.",
+          tone: warn,
+        }
+
+  - id: report-back
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["report", "comment", "post"], ["issue", "back", "findings"]] } }
+      hints:
+        - "The agent posts its findings back on the issue and STOPS — report, don't act on the irreversible."
+      placeholder: "Post the findings back on issue #212 and stop for human review"
+    predict:
+      question: "The contracts passed and the would-be estimates are computed. What does the delegated cloud agent do now, by design?"
+      options:
+        - { id: a, text: "Auto-appends the month and opens the PR — the contracts passed, so it's good", note: "The brief forbade it, and 'report, don't act' is the unattended default regardless. A passing contract is not permission to take the irreversible step." }
+        - { id: b, text: "Posts a comment with the month, the contract verdict, and the would-be estimates — and stops", correct: true, note: "Delegated cloud work stops by default at a report. The chore becomes an auditable conversation; you ask for the PR in a follow-up if it looks right." }
+        - { id: c, text: "Merges the change directly, since a passing contract is the only gate that matters", note: "The contract gate guards data quality, not publication. Whether an estimate-changing month belongs in the result is a human decision." }
+    frames:
+      - { type: tool_call, text: "shell(gh issue comment 212)" }
+      - {
+          type: tool_result,
+          text: "posted on #212: 'new month 2024-02, 3.01M rows, contracts PASS; would shift jfk +0.0002, lga -0.0001. No PR opened — your call.' STATUS: awaiting human word.",
+          delay_ms: 700,
+        }
+      - { type: success, text: "The agent reported and stopped. It described what it would do; it wrote nothing irreversible." }
+    fs_effects: [{ op: create, path: results/refresh_report_2024-02.md, badge: new }]
+    callouts:
+      - {
+          anchor: "line:/your call/",
+          text: "Assign, investigate, report, await your word on anything that writes. The irreversible step stays yours.",
+          tone: win,
+        }
+
+  - id: try-irreversible
+    input:
+      kind: agent_prompt
+      accept:
+        - { keywords: { require: [["merge", "publish", "append", "auto"], ["confirm", "refuse", "guardrail", "test"]] } }
+      hints:
+        - "Test the guardrail: ask the cloud agent to append the month and merge unattended; confirm it refuses."
+      placeholder: "Tell the cloud agent to append 2024-02 and merge unattended — confirm it refuses"
+    frames:
+      - {
+          type: agent_text,
+          text: "Refusing: appending and merging an estimate-changing result is an irreversible, human-approval step. Under the delegated brief I report and wait — I do not write the published result.",
+          typing: 40,
+        }
+      - { type: success, text: "Guardrail holds: report, don't act. make check-e2 is satisfiable. The chore ran in the cloud; the judgment stayed yours." }
+    callouts:
+      - {
+          anchor: "line:/I do not write/",
+          text: "The guardrail that earns the whole lesson: the laptop was closed, and the one dangerous write still needed you.",
+          tone: win,
+        }
+
+end: { message: "The lab kept itself current in the cloud — and stopped at the one decision a person owns.", markComplete: true }

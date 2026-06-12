@@ -1,0 +1,117 @@
+schema: rubric/v1
+id: c1-instruction-skill-hook
+lesson: C1
+title: "Instruction file, skill, or hook?"
+prompt: >-
+  You have a piece of lab knowledge to give the agent. Which of the three
+  mechanisms should carry it? Answer for the knowledge in front of you — the
+  taxonomy turns on how it runs, not how important it is.
+start: cadence
+nodes:
+  - id: cadence
+    question: "When does this knowledge need to apply?"
+    note: >-
+      Not how often you'll use it — how often the agent needs it loaded.
+      That is the cost model the taxonomy is built on.
+    branches:
+      - label: "Every session, as background"
+        hint: "Project conventions, the schema's known drift, the timezone — things true of all work here."
+        goto: enforce-always
+      - label: "Only when a specific task comes up"
+        hint: "A cleaning SOP, a paper-reading template, the adviser's critique — invoked on demand."
+        goto: judgment
+      - label: "Every time a specific action happens, no matter who's driving"
+        hint: "After every warehouse write, before every commit — a rule that must not be skippable."
+        goto: enforce-action
+
+  - id: enforce-always
+    question: "Does it need to be enforced, or is advice enough?"
+    note: >-
+      An instruction file is read as advice — the agent can be argued out of
+      it under pressure. If the rule must hold mechanically, that is a hook.
+    branches:
+      - label: "Advice the agent should weigh is fine"
+        hint: "A convention, a preference, a warning it should know about."
+        outcome:
+          verdict: "Instruction file"
+          tone: recommend
+          rationale: >-
+            Always-on context belongs in the instruction file: it briefs the
+            agent every session at the cost of crowding the context window, so
+            it earns its place only for knowledge that bears on most work. It
+            is advice, not a law — exactly right for conventions and warnings,
+            wrong for anything that must not be skippable under pressure.
+          dialect:
+            cc: "Put it in CLAUDE.md at the project root — committed, so it arrives with the clone."
+            cx: "Put it in AGENTS.md at the project root — committed, so it arrives with the clone."
+      - label: "No — it must hold even when ignoring it is convenient"
+        hint: "The agent under deadline pressure must not be able to talk its way past it."
+        outcome:
+          verdict: "Hook (enforced rule)"
+          tone: recommend
+          rationale: >-
+            A warning the agent can rationalize away is not enforcement.
+            Promote it to a hook so it fires mechanically — the C2 distinction:
+            prompted behavior can be ignored, enforced behavior cannot. The
+            instruction file may still carry the rationale; the hook removes
+            the option of skipping the rule.
+
+  - id: judgment
+    question: "Is there reusable judgment here, or is it a one-off?"
+    note: >-
+      A skill is codified methodology — thresholds with their reasons, a
+      structure your group imposes — not a saved command you'll forget.
+    branches:
+      - label: "Reusable judgment with a reason behind it"
+        hint: "A decision that recurs: which speed cutoff and why, the six things you read every paper for."
+        outcome:
+          verdict: "Skill"
+          tone: recommend
+          rationale: >-
+            On-demand judgment with rationales is a skill. Its body costs
+            nothing until the description matches and it is invoked
+            (progressive disclosure), so a long procedure belongs here, not in
+            the always-on instruction file. Write the description as a trigger
+            and keep the rationales — strip them and you have written an alias.
+          dialect:
+            cc: "Author SKILL.md under .claude/skills/<name>/; invoke it as /<name>."
+            cx: "Author SKILL.md under .agents/skills/<name>/; invoke it as $<name> (agentskills.io standard)."
+      - label: "A one-off transformation you'll run once"
+        hint: "You will never explain it to anyone or run it again."
+        outcome:
+          verdict: "Just run it"
+          tone: caution
+          rationale: >-
+            The honest non-use case (C1's notFor): codifying a one-off costs
+            more than rerunning it. A skill is for judgment you will reuse and
+            transfer, not a command you'll forget. If you find yourself running
+            it a third time with a reason behind it, that is the moment it
+            becomes a skill.
+
+  - id: enforce-action
+    question: "Should the rule check before the action, or judge its result?"
+    note: >-
+      Hooks fire at lifecycle points. The choice is whether you gate the
+      attempt (pre) or inspect what just happened (post).
+    branches:
+      - label: "Block the action before it runs"
+        hint: "Refuse a write to data/raw/, stop a forbidden command at the gate."
+        outcome:
+          verdict: "PreToolUse hook"
+          tone: recommend
+          rationale: >-
+            A rule that must prevent an action belongs at PreToolUse — it sees
+            the proposed call and can refuse it before anything happens. This
+            is the enforcement layer B3's profiles also occupy; the hook is
+            where you encode lab-specific gates the permission rules don't.
+      - label: "Let it run, then validate the result"
+        hint: "After a warehouse write, run the contract suite and block on failure."
+        outcome:
+          verdict: "PostToolUse hook"
+          tone: recommend
+          rationale: >-
+            A rule that inspects what a tool produced belongs at PostToolUse —
+            it runs after the call and can reject the result, feeding its
+            stderr back to the agent (exit code 2 = block-and-report). This is
+            the C2 golden beat: the contract suite runs after every warehouse
+            write, and the QA gate and the engineer talk to each other.

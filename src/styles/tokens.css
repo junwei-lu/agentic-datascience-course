@@ -56,6 +56,7 @@
   /* ── Callout washes (design/02 §Component art direction) ───────────── */
   --wash-hazard: #fbefea; /* HAZARD pitfall wash (spec hex) */
   --wash-contrary: #f2eadb; /* Contrary Winds — ochre at ~12% over --paper */
+  --wash-win: #eef4ea; /* verdigris "recommend"/win wash (paired with --syntax-diff-add) */
 
   /* ── "Surveyor's Inks" syntax theme (light, on --paper-2) ──────────── */
   --syntax-keyword: #56376f; /* plum */

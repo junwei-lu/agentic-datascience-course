@@ -142,6 +142,75 @@ narrated version, this is the hands-on counterpart.
 
 ---
 
+## 6. A7 #101 — the P1 widgets NOT shipped in that wave
+
+A7 #101 ("remaining P1 interactive widgets") shipped the **decision-rubric
+navigator** (`<DecisionRubric>`, design/04 widget 10) with two instances —
+C1 `c1-instruction-skill-hook` (instruction-vs-skill-vs-hook) and B3
+`b3-allow-ask-deny` (the allow/ask/deny permission verdict). It is
+switcher-aware (an outcome's `dialect` addendum swaps off `$tool`), keyboard-
+accessible, axe-clean, and its CSS lives in the shared lesson bundle within
+the 30KB per-page cap. The rest of the candidate list was triaged down for
+**quality over quantity** (the explicit A7 instruction); here is what was cut
+and why.
+
+### 6a. Annotated-artifact explorer (`<ArtifactExplorer>`) · **N** — built, then deferred on CSS budget
+design/04 widget 9 (specimen file with manuscript-style hotspots → margin
+notes; C1 SKILL.md, B1 CLAUDE.md, D4 manifest, F1 referee report). **The
+groundwork is already in the tree**: `src/schemas/artifact.ts` (artifact/v1,
+registered as the `artifacts` collection), the `c1-skill-md` specimen data,
+the pure `hotspots.ts` helper, and its passing unit tests. What was removed is
+only the render layer (`ArtifactExplorer.tsx/.astro/.css`).
+
+**Why deferred, specifically.** Astro compiles ALL lesson-page component CSS
+(every island in `LessonPage.astro`'s components map) into one shared
+`_slug_.*.css` set that links on *every* lesson — there is no per-lesson CSS
+split, since all 16 lessons share the one `[slug]` route. The DiffExplorer,
+SpotTheBug, fleet, and quiz CSS already fill that bundle to ~29.3KB gz against
+the **30KB per-page cap** (the A4 amendment raised only the *aggregate* cap to
+36KB; per-page stayed 30). The rubric's CSS fits (→29.9KB); rubric + artifact
+together overflow it (→30.6KB) — and they overflow it on c2/f1 too, lessons
+that use neither widget, because the cost is shared. Trimming was ineffective
+(gzip dedupes the repeated token names), and importing the CSS from the `.tsx`
+island rather than the `.astro` did not change Astro's route-level bundling.
+The honest cut was to ship the higher-leverage widget (two instances, two core
+"conditional knowledge" beats) and hold the single-instance one.
+
+**The cheapest credible path in v2:** wire it back in two lines (re-add the
+import + components-map entry in `LessonPage.astro`, restore the
+`<ArtifactExplorer id="c1-skill-md" />` line in `c1.mdx` after the SKILL.md
+anatomy block, and restore the three render files) **once there is per-page CSS
+headroom** — most naturally after a shared-bundle audit, or paired with a
+mechanism to route island CSS off the per-page `<link>` payload (e.g. a true
+per-lesson CSS split, or a single consolidated "widget" stylesheet whose total
+is re-budgeted). The component was authored to the full bar (static-first
+listing, keyboard-cyclable hotspots with an aria-live announcement, wide-width
+margin rail, no-JS static reference); it is a budget problem, not a design one.
+
+### 6b. Config builders (CLAUDE.md / settings.json / hooks) · **M** — not built
+design/04 widget 11 (form → generated file, live preview; B1 instruction file,
+B3 profiles, C1 skill, C2 hook). Deferred as the lowest marginal pedagogical
+return of the candidates for this wave: the same artifacts are already taught
+as annotated specimens (the SKILL.md anatomy, B3's committed permission/profile
+blocks, C2's PostToolUse recipe) and exercised in the terminal scenarios, so a
+form-to-file builder reinforces *syntax* the lessons already show rather than a
+*decision* the learner can't otherwise rehearse. Build it when there is CSS/JS
+headroom; it shares the rubric's island plumbing and would pair naturally with
+the annotated-artifact explorer (read the specimen → build your own).
+
+### 6c. B3 attack console · **L** — remains deferred (launch-wave cut)
+design/04 widget 8 (free-type destructive commands at a permission profile,
+predict allow/ask/deny, watch the refusal). Already deferred at launch; the
+new B3 `b3-allow-ask-deny` decision rubric now covers the *predict-the-verdict*
+mechanic statically (situation → verdict + rationale), so the remaining unique
+value of the console is the **free-type adversarial** surface — which is the
+terminal engine's registry territory, not a new widget. Revisit as a registry
+pack on the B3 refusal scenario rather than a standalone island.
+
+### 6d. E2 routine-builder — see §5c above (unchanged).
+
+---
+
 ## Watch this space (smaller carried items)
 
 - **Marginalia, room to grow.** The map curiosities cap at **8** by design

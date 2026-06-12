@@ -1,0 +1,74 @@
+schema: artifact/v1
+id: c1-skill-md
+lesson: C1
+title: "Anatomy of a skill"
+filename: "clean-trips/SKILL.md"
+language: markdown
+caption: >-
+  The same file in both tools — only the directory and the invocation token
+  differ. Click a numbered line to read why it is there; ‹ › walks them in order.
+lines:
+  - text: "---"
+    note: >-
+      The frontmatter fence. Everything between the dashes is metadata the
+      runner parses before the body; everything after is the procedure.
+    label: "frontmatter"
+    tone: note
+  - text: "name: clean-trips"
+    note: >-
+      The skill's identity and its invocation token: authoring `clean-trips`
+      gives you /clean-trips (Claude Code) or $clean-trips (Codex). The name is
+      a handle, not the trigger — that is the next line's job.
+    label: "the name"
+    tone: note
+  - text: "description: >-"
+    note: >-
+      Load-bearing. The description is not a label; it is the TRIGGER the agent
+      matches your request against to decide whether this skill applies. Write
+      it as the answer to 'when should you reach for this,' not as a title — a
+      vague description never fires, or fires always.
+    label: "the trigger"
+    tone: win
+  - text: "  Apply the lab's taxi-trip cleaning SOP — documented filters with"
+  - text: "  rationales, emitting a filter-cascade table. Use whenever raw TLC"
+  - text: "  trip data is loaded and needs to become an analysis-ready table."
+    note: >-
+      Notice it describes the SITUATION ('whenever raw TLC trip data is
+      loaded…'), not the skill. That is what makes the agent's matching
+      decision good: it recognizes the moment, not a keyword.
+    label: "describe the situation"
+    tone: note
+  - text: "---"
+  - text: ""
+  - text: "## When to use"
+    note: >-
+      The body begins. Everything below costs nothing until the description
+      matches and the skill is invoked — progressive disclosure. You can keep a
+      shelf of twenty skills and pay for none until their moment arrives, which
+      is exactly why a long procedure belongs in a skill, not the always-on
+      instruction file.
+    label: "progressive disclosure"
+    tone: win
+  - text: "Raw monthly TLC parquet has been ingested and must be filtered to"
+  - text: "analysis-ready trips, with every dropped row counted and justified."
+  - text: ""
+  - text: "## Procedure"
+  - text: "1. Drop fare_amount < 0 — voided transactions, not trips. Count them."
+  - text: "2. Drop zero-distance / non-positive-duration rows — meter glitches."
+  - text: "3. Drop speed > 65 mph in Manhattan — GPS error, not a fast cab."
+    note: >-
+      The threshold carries its reason. A skill that says 'drop speed > 65' is
+      an alias; one that explains WHY 65 (and that it was 70 until the
+      clean-tunnel winter proved otherwise) is a method. The rationale is the
+      only part that transfers — strip it and you have written a macro.
+    label: "thresholds WITH reasons"
+    tone: win
+  - text: "   (the cutoff was 70 until the clean-tunnel winter proved 65)."
+  - text: "4. Emit a filter-cascade table: one row per filter, count + rationale."
+    note: >-
+      Demand evidence in the output. A skill that emits a cascade table
+      produces something you can audit; one that emits a paragraph of
+      reassurance produces compliance without judgment. Checkable steps over
+      vibes.
+    label: "demand evidence"
+    tone: note

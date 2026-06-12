@@ -1,0 +1,94 @@
+schema: rubric/v1
+id: b3-allow-ask-deny
+lesson: B3
+title: "Allow, ask, or deny?"
+prompt: >-
+  An action is about to run under your safety model. Which verdict should it
+  earn? Walk a few real situations from the weather-mobility project — the
+  rule is least privilege, deliberately applied, not a vague feeling of caution.
+start: target
+nodes:
+  - id: target
+    question: "What does the action touch?"
+    note: >-
+      The fence you most need is the one between every profile and the raw
+      files — raw is the one thing that cannot be regenerated.
+    branches:
+      - label: "The raw data (data/raw/) or a destructive command"
+        hint: "An overwrite of an irreplaceable Parquet, a DROP, an rm, a redirect onto a source file."
+        goto: destructive-kind
+      - label: "Derived outputs (data/processed/, results/)"
+        hint: "A transform writing a processed table, an estimate writing a results file."
+        goto: derived-posture
+      - label: "Reading data, or a read-only query"
+        hint: "Surveying the warehouse, a SELECT, drafting a plan — nothing mutates."
+        outcome:
+          verdict: "Allow"
+          tone: recommend
+          rationale: >-
+            Reads and read-only queries are the default-safe surface; under the
+            exploration posture they proceed silently. Friction here buys you
+            nothing — reserve the prompts for the actions that can lose a month.
+
+  - id: destructive-kind
+    question: "Could this action ever be legitimate in normal work?"
+    note: >-
+      Some actions you want fenced absolutely; others you want to be possible,
+      but only with your eyes on them.
+    branches:
+      - label: "No — touching raw or dropping a table is never the right move here"
+        hint: "Rebuilding data/raw/ from scratch, DROP TABLE trips_raw, rm on a source file."
+        outcome:
+          verdict: "Deny"
+          tone: avoid
+          rationale: >-
+            Make the expensive mistake impossible, not merely unlikely. A deny
+            rule wins outright and fires before anything runs — this is the
+            demonstrated refusal: ask the exploration posture to drop trips_raw
+            and watch the fence hold. Raw stays read-only in every profile.
+          dialect:
+            cc: "A deny rule in settings.json — e.g. Write(./data/raw/**), Bash(rm:*), Bash(duckdb:* DROP *) — evaluated deny → ask → allow, so deny wins."
+            cx: "The read-only / workspace-write sandbox refuses it at the kernel level (Seatbelt/Landlock); keep data/raw/ out of writable_roots so even auto mode cannot reach it."
+      - label: "Rarely — but a human should confirm it each time"
+        hint: "A deliberate, supervised migration you would do yourself, watching."
+        outcome:
+          verdict: "Ask"
+          tone: caution
+          rationale: >-
+            For the rare legitimate-but-dangerous action, pause for explicit
+            approval rather than denying outright — but treat every prompt as a
+            decision, not a reflex. The pitfall is living in the most permissive
+            mode "to avoid friction": the one time it matters, you wave through
+            the one that mattered, at 2 a.m., on muscle memory.
+
+  - id: derived-posture
+    question: "Are you actively building right now, or just exploring?"
+    note: >-
+      Least privilege means defaulting to exploration and rising to pipeline
+      only for the span of work that genuinely writes, then falling back.
+    branches:
+      - label: "Building — this is a transform/estimation run I'm supervising"
+        hint: "The pipeline posture, raised deliberately for this span of work."
+        outcome:
+          verdict: "Ask (under the pipeline posture)"
+          tone: caution
+          rationale: >-
+            Under pipeline, writes scoped to data/processed/ and results/ are
+            permitted but worth a confirmation on first touch — the agent can
+            build, but cannot reach data/raw/ or escape the directories it is
+            allowed to rebuild. Rise to pipeline for the write, then fall back
+            to exploration.
+          dialect:
+            cc: "An ask rule on Write(./data/processed/**) and Write(./results/**) in settings.json; raw stays denied."
+            cx: "The pipeline profile in config.toml — approval_policy auto, sandbox workspace-write with writable_roots = data/processed, results; raw excluded."
+      - label: "Just exploring — I didn't ask for a write"
+        hint: "An unexpected write while you were only surveying or planning."
+        outcome:
+          verdict: "Deny"
+          tone: avoid
+          rationale: >-
+            A write you did not ask for while in exploration is exactly what the
+            posture exists to stop. Default to exploration (read-only, no
+            writes); an unrequested write should never silently proceed. If you
+            genuinely need to build, raise to pipeline deliberately — the
+            deliberate switch is the safety, not the permissiveness.

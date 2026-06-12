@@ -1,0 +1,254 @@
+/*
+ * Decision-rubric navigator (design/02: Manual-side furniture — paper,
+ * hairlines, double rules; stamps are the verdict language; warm washes
+ * only). Semantic tokens only; Tier-T motion (80–140ms).
+ */
+
+.drub {
+  border: 3px double var(--ink-700);
+  background: var(--paper-2);
+}
+.drub-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-bottom: 3px double var(--ink-700);
+  background: var(--paper);
+}
+.drub-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+.drub-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.drub-reset,
+.drub-crumb-a {
+  appearance: none;
+  border: 1px solid var(--ink-hairline);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.drub-reset {
+  margin-left: auto;
+  background: none;
+  padding: 3px 10px;
+  font-size: var(--text-chip);
+  letter-spacing: 0.06em;
+  color: var(--ink-700);
+}
+.drub-reset:hover {
+  border-color: var(--ink-700);
+  color: var(--ink-900);
+}
+.drub-prompt {
+  margin: 0;
+  padding: 10px 14px 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  color: var(--ink-700);
+}
+
+/* Trail of chosen crumbs */
+.drub-trail {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0 14px;
+}
+.drub-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--ink-hairline);
+}
+.drub-crumb:first-child {
+  border-top: none;
+}
+.drub-crumb-q {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink-500);
+}
+.drub-crumb-a {
+  background: var(--parchment-50);
+  padding: 2px 9px;
+  font-size: 13px;
+  color: var(--ink-900);
+}
+.drub-crumb-a:hover,
+.drub-crumb-a:focus-visible,
+.drub-crumb-edit {
+  color: var(--rubric);
+}
+.drub-crumb-a:hover,
+.drub-crumb-a:focus-visible {
+  border-color: var(--rubric);
+}
+
+/* Current question node */
+.drub-node {
+  margin: 14px;
+  padding: 0;
+  border: none;
+}
+.drub-question {
+  padding: 0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.drub-node-note {
+  margin: 4px 0 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--ink-500);
+}
+.drub-branches {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.drub-branch {
+  display: block;
+  text-align: left;
+  appearance: none;
+  background: var(--paper);
+  border: 1px solid var(--ink-hairline);
+  border-left: 3px solid var(--ink-700);
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
+}
+.drub-branch:hover,
+.drub-branch:focus-visible {
+  background: var(--parchment-50);
+  border-left-color: var(--rubric);
+}
+.drub-branch:focus-visible,
+.drub-outcome:focus-visible {
+  outline: 2px solid var(--rubric);
+  outline-offset: -2px;
+}
+.drub-branch-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.drub-branch-hint {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: var(--ink-500);
+}
+
+/* The reached ruling */
+.drub-outcome {
+  margin: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-hairline);
+  background: var(--paper);
+}
+.drub-outcome[data-tone='recommend'] {
+  background: var(--wash-win);
+}
+.drub-outcome[data-tone='caution'] {
+  background: var(--wash-contrary);
+}
+.drub-outcome[data-tone='avoid'] {
+  background: var(--wash-hazard);
+}
+.drub-stamp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.drub-stamp {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border: 1.5px solid currentColor;
+  transform: rotate(-4deg);
+  animation: drub-stamp-in 140ms ease-out;
+}
+.drub-stamp[data-tone='recommend'] {
+  color: var(--success);
+}
+.drub-stamp[data-tone='caution'] {
+  color: var(--warning);
+}
+.drub-stamp[data-tone='avoid'] {
+  color: var(--danger);
+}
+.drub-stamp[data-tone='info'] {
+  color: var(--info);
+}
+@keyframes drub-stamp-in {
+  from {
+    transform: rotate(-4deg) scale(1.2);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-4deg) scale(1);
+    opacity: 1;
+  }
+}
+.drub-verdict {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.drub-rationale {
+  margin: 10px 0 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-900);
+}
+.drub-dialect {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ink-hairline);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--ink-700);
+}
+.drub-dialect-tag {
+  display: inline-block;
+  margin-right: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drub-stamp {
+    animation: none;
+  }
+  .drub-branch {
+    transition: none;
+  }
+}

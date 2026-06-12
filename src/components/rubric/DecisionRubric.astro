@@ -1,0 +1,86 @@
+---
+/**
+ * Build-time wrapper for the decision-rubric navigator island. Authors write
+ * `<DecisionRubric id="c1-instruction-skill-hook" />` (injected via
+ * LessonPage's components map — no imports); the question tree, branches, and
+ * outcome rulings come from src/content/rubrics/<id>.yaml (rubric/v1,
+ * src/schemas/rubric.ts).
+ *
+ * The island hydrates client:visible; a min-height is reserved so hydration
+ * costs zero CLS. With JS off the navigator shows a noscript note plus the
+ * full set of rulings as a static reference — the conditional knowledge is
+ * never withheld, only the interactivity is.
+ */
+import { getEntry } from 'astro:content';
+
+import type { RubricOutcome } from '../../schemas/rubric';
+import DecisionRubricIsland from './DecisionRubric';
+import { TONE_LABEL } from './walk';
+
+interface Props {
+  /** Rubric id, e.g. "c1-instruction-skill-hook" — must resolve in rubrics. */
+  id: string;
+}
+
+const { id } = Astro.props;
+
+const entry = await getEntry('rubrics', id);
+if (!entry) {
+  throw new Error(`<DecisionRubric id="${id}" />: no rubric "${id}" in src/content/rubrics/.`);
+}
+const rubric = entry.data;
+
+/* Every leaf ruling, for the no-JS static reference (and SEO). */
+const outcomes: { verdict: string; outcome: RubricOutcome }[] = [];
+for (const node of rubric.nodes) {
+  for (const b of node.branches) {
+    if (b.outcome) outcomes.push({ verdict: b.outcome.verdict, outcome: b.outcome });
+  }
+}
+/* One question node's branches + the deepest outcome listing knowably fit; a
+ * conservative reserve avoids CLS on hydration. */
+const reserve = 200 + rubric.nodes[0].branches.length * 48;
+---
+
+<section class="drub-slot" data-rubric={id} style={`min-height: ${reserve}px`}>
+  <DecisionRubricIsland client:visible rubric={rubric} />
+  <noscript>
+    <div class="drub-noscript">
+      <p>
+        This navigator walks you to one ruling at a time; without JavaScript, here is every
+        ruling the rubric can reach.
+      </p>
+      <ul>
+        {
+          outcomes.map(({ outcome }) => (
+            <li>
+              <strong>{TONE_LABEL[outcome.tone]}: {outcome.verdict}</strong> — {outcome.rationale}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </noscript>
+</section>
+
+<style>
+  .drub-slot {
+    max-width: 1000px;
+    margin: 28px auto;
+  }
+  .drub-noscript {
+    border: 1px solid var(--ink-hairline);
+    padding: 12px 14px;
+    background: var(--paper);
+  }
+  .drub-noscript p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--ink-500);
+  }
+  .drub-noscript li {
+    margin-bottom: 6px;
+    font-size: 14.5px;
+    color: var(--ink-900);
+  }
+</style>

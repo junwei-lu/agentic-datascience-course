@@ -56,6 +56,9 @@ import TerminalScenario from '../components/terminal/TerminalScenario.astro';
 import SystemPlayer from '../components/player/SystemPlayer.astro';
 import LedgerToc from '../components/nav/LedgerToc.astro';
 import Roster from '../components/furniture/Roster.astro';
+import LabCharter from '../components/charter/LabCharter.astro';
+import RosterTotaling from '../components/charter/RosterTotaling.astro';
+import FailureLog from '../components/charter/FailureLog.astro';
 
 interface Props {
   lesson: CollectionEntry<'lessons'>;
@@ -97,6 +100,9 @@ const COMPONENTS = {
   MilestoneGate,
   TerminalScenario,
   SystemPlayer,
+  LabCharter,
+  RosterTotaling,
+  FailureLog,
 };
 
 const { lesson, prev, next } = Astro.props;

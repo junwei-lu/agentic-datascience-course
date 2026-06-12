@@ -394,3 +394,67 @@ describe('writes and raw events', () => {
     expect(readJournal().lessons.c2!.readAt).toBeTruthy();
   });
 });
+
+/* ── loopLog slice (contract-v1.2) + charter name ───────────────────────── */
+
+describe('loopLog + charter name (additive slice, back-compat)', () => {
+  it('a v1 export without loopLog migrates to an empty array; unknown keys survive a loop write', async () => {
+    seed({ version: 1, quizzes: { c2: { passed: true } }, futureTopLevel: { keep: 'me' } });
+    const { recordLoopIteration, readJournal } = await fresh();
+    expect(readJournal().loopLog).toEqual([]);
+    recordLoopIteration({ iteration: 1, severityBefore: 2, severityAfter: 0, humanGated: true });
+    expect(stored().futureTopLevel).toEqual({ keep: 'me' });
+    expect(stored().quizzes.c2.passed).toBe(true);
+    expect(stored().loopLog[0]).toMatchObject({ iteration: 1, severityBefore: 2, severityAfter: 0 });
+  });
+
+  it('recordLoopIteration is idempotent on iteration and keeps the log sorted', async () => {
+    const { recordLoopIteration, readJournal } = await fresh();
+    recordLoopIteration({ iteration: 2, severityBefore: 1, severityAfter: 0 });
+    recordLoopIteration({ iteration: 1, severityBefore: 2, severityAfter: 1 });
+    recordLoopIteration({ iteration: 2, severityBefore: 1, severityAfter: 0, humanGated: true }); // replace, not append
+    const log = readJournal().loopLog;
+    expect(log.map((e) => e.iteration)).toEqual([1, 2]);
+    expect(log[1].humanGated).toBe(true);
+  });
+
+  it('a loopLog written by the bridge (raw shape) parses; non-iteration junk is dropped', async () => {
+    seed({
+      version: 1,
+      loopLog: [
+        { iteration: 1, severityBefore: 2, severityAfter: 1, humanGated: false },
+        { notALoopEntry: true },
+        'garbage',
+      ],
+    });
+    const { readJournal } = await fresh();
+    expect(readJournal().loopLog).toHaveLength(1);
+    expect(readJournal().loopLog[0].iteration).toBe(1);
+  });
+
+  it('setCharterName persists in settings and clears on blank, preserving other settings', async () => {
+    seed({ version: 1, settings: { reduceFlourish: true, bridgeSetting: 'kept' } });
+    const { setCharterName, readJournal } = await fresh();
+    setCharterName('  Ada Lovelace  ');
+    expect(readJournal().settings.charterName).toBe('Ada Lovelace');
+    expect(readJournal().settings.reduceFlourish).toBe(true);
+    expect(stored().settings.bridgeSetting).toBe('kept');
+    setCharterName('   ');
+    expect(readJournal().settings.charterName).toBeUndefined();
+    expect(readJournal().settings.reduceFlourish).toBe(true);
+  });
+
+  it('export → import round-trips the loopLog slice intact', async () => {
+    const { recordLoopIteration, exportJournal, importJournal, readJournal } = await fresh();
+    recordLoopIteration({ iteration: 1, severityBefore: 2, severityAfter: 0, humanGated: true });
+    const blob = exportJournal();
+    storage.removeItem('ads:journal:v1');
+    importJournal(blob);
+    expect(readJournal().loopLog[0]).toMatchObject({
+      iteration: 1,
+      severityBefore: 2,
+      severityAfter: 0,
+      humanGated: true,
+    });
+  });
+});

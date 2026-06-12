@@ -27,7 +27,7 @@ import {
   milestoneTicket,
   cartoucheFrame,
 } from './atlas/artwork.mjs';
-import { buildMap } from './atlas/map.mjs';
+import { buildMap, buildRosterMap } from './atlas/map.mjs';
 import { openers } from './atlas/openers.mjs';
 import { emblems } from './atlas/emblems.mjs';
 
@@ -46,8 +46,11 @@ function write(path, content) {
 
 if (existsSync(geoDir)) {
   write(out('world-map.svg'), buildMap(geoDir));
+  // The Roster drawer's compact Manhattan locator (#121) — same stop/route
+  // coords as the world map, scaled into a small viewBox.
+  write(out('roster-map.svg'), buildRosterMap(geoDir));
 } else {
-  console.warn(`! geo dir not found (${geoDir}) — skipping world-map.svg`);
+  console.warn(`! geo dir not found (${geoDir}) — skipping world-map.svg + roster-map.svg`);
 }
 
 /* ── 2. Landmarks: 48px icons + 96px opener crops ─────────────────────── */

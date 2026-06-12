@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 
 import '../styles/global.css';
 import { withBase } from '../lib/paths';
+import { OG_HEIGHT, OG_WIDTH, ogImageUrl } from '../lib/og';
 import CommandPalette from '../components/nav/CommandPalette';
 import type { PageItem } from '../components/nav/CommandPalette';
 
@@ -14,9 +15,21 @@ import plexMonoRegularUrl from '../assets/fonts/IBMPlexMono-Regular.woff2?url';
 interface Props {
   title: string;
   description: string;
+  /**
+   * Slug of the pre-rendered OG card (src/lib/og.ts → /og/<slug>.png).
+   * Omit on dev/gallery/404 pages to inherit the home card. Unknown slugs
+   * fall back to home, so every page still ships a valid og:image.
+   */
+  ogSlug?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, ogSlug } = Astro.props;
+
+// Absolute, base-path-correct URLs for the social-share meta (issue #97).
+// Astro.site is configured in astro.config.mjs; new URL() with the
+// withBase()-prefixed path yields the canonical https:// URL crawlers need.
+const ogImage = new URL(ogImageUrl(ogSlug), Astro.site).href;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
 
 // Command-palette route list (design/03 §Navigation): built at render from
 // the lessons/units collections — the palette's static Pages group works
@@ -69,7 +82,29 @@ const palettePages: PageItem[] = [
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <!--
+      Open Graph + Twitter share cards (issue #97). Images are pre-rendered
+      to /og/<slug>.png at build time (scripts/build-og.ts) — GitHub Pages is
+      static, so there is no on-the-fly OG endpoint. URLs are absolute
+      (crawlers reject relative ones) and base-path-correct via Astro.site.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Agentic Data Science" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(OG_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_HEIGHT)} />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={title} />
     <!-- Preload the three above-the-fold-critical faces. -->
     <link
       rel="preload"

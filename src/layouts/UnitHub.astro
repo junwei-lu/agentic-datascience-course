@@ -19,6 +19,7 @@ import Roster from '../components/furniture/Roster.astro';
 import { LEVEL_GLYPHS } from '../lib/course';
 import { loadRoute } from '../lib/route-data';
 import { withBase } from '../lib/paths';
+import { ogSlugForUnit } from '../lib/og';
 import Base from './Base.astro';
 
 interface Props {
@@ -68,6 +69,7 @@ const totalMinutes = hub.stops.reduce((sum, s) => sum + s.duration, 0);
 <Base
   title={`Unit ${hub.unit.toUpperCase()} — ${unit.data.title}`}
   description={unit.data.tagline ?? `${unit.data.title}: ${hub.landmark}.`}
+  ogSlug={ogSlugForUnit(hub.unit)}
 >
   {
     spot && (

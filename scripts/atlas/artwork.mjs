@@ -221,6 +221,18 @@ export const marginalia = {
     art: `<g ${P48}><circle cx="16" cy="10" r="7.5"/><path d="M13.5 23.5h5v4.5h-5z"/></g>
 <g ${D48}><path d="M16 2.5v15M10 5.5q6 4 12 0M10 14.5q6-4 12 0M11.7 16.5l1.8 7M20.3 16.5l-1.8 7"/></g>`,
   },
+  barometer: {
+    title:
+      'The barometer falls before the storm — and that fall is the experiment. D3 runs an event study around each weather shock, reading demand the days before and after, the storm standing in for the trial nobody could run on purpose.',
+    art: `<g ${P48}><circle cx="16" cy="14" r="11"/><path d="M16 25v6M11 31h10"/></g>
+<g ${D48}><circle cx="16" cy="14" r="6.5"/><path d="M16 14l4-5M16 14v-1.5M10.5 14h-1.5M23 14h-1.5M16 21.5V20"/><circle cx="16" cy="14" r="1" fill="${T.ink700}" stroke="none"/></g>`,
+  },
+  'pilot-chart': {
+    title:
+      'A pilot chart of the whole survey — sixteen stops, six landmarks, one expedition. The itinerary ledger below the map is the real route; this drawn world is the flourish laid over it. Follow either; arrive the same.',
+    art: `<g ${P48}><path d="M5 7l8-3 9 3 4-2v22l-4 2-9-3-8 3z"/><path d="M13 4v22M22 7v22"/></g>
+<g ${D48}><path d="M8 12q3-1 4 1M17 14q3 1 5-1M9 19h2M18 21h3"/><circle cx="9" cy="9.5" r="1.1" fill="${T.ink700}" stroke="none"/><circle cx="25" cy="18" r="1.1" fill="${T.ink700}" stroke="none"/></g>`,
+  },
 };
 
 /* ════════════════════════════════════════════════════════════════════════

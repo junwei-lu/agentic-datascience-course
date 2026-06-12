@@ -255,6 +255,9 @@ write(join(root, 'public/favicon.svg'), favicon);
 console.log(`atlas: wrote ${written.length} files`);
 for (const f of written) console.log('  ' + f);
 
-/* Marginalia inventory check — the map build imports these too. */
-const six = Object.keys(marginalia).length;
-if (six !== 6) throw new Error(`expected 6 marginalia glyphs, found ${six}`);
+/* Marginalia inventory check — the map build imports these too. The design
+   (design/02 §The overworld map) calls for 6–8 weather-motif curiosities. */
+const mgCount = Object.keys(marginalia).length;
+if (mgCount < 6 || mgCount > 8) {
+  throw new Error(`expected 6–8 marginalia glyphs, found ${mgCount}`);
+}

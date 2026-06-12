@@ -87,9 +87,9 @@
       <g transform="translate(34 18)"><path stroke-width="1.6" d="M10 3v14M4 7l12 7M16 7 4 14"/><circle stroke-width="1" cx="10" cy="10.5" r="1.7" fill="var(--parchment-50, #fbf6ea)"/></g>
       <g transform="translate(54 18)"><path stroke-width="1.6" d="M10 3v14M4 7l12 7M16 7 4 14"/><circle stroke-width="1" cx="10" cy="10.5" r="1.7" fill="var(--parchment-50, #fbf6ea)"/></g>
     </g>
-    <text class="card-label" x="150" y="24" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.6">ESTIMATION + ROBUSTNESS FLEET</text>
-    <text class="card-sub" x="150" y="40" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">under the D4 results contract</text>
-    <text class="card-sub" x="150" y="54" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">results/{spec_id}/estimates.json</text>
+    <text class="card-label" x="150" y="24" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.6"><tspan x="150" y="24">ESTIMATION +</tspan><tspan x="150" y="36">ROBUSTNESS FLEET</tspan></text>
+    <text class="card-sub" x="150" y="50" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">under the D4 contract</text>
+    <text class="card-sub" x="150" y="62" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">→ results/{spec_id}/ slots</text>
   </g>
 
   <!-- ══ STATION 2 (right): the ISOLATED referee ════════════════════ -->
@@ -104,7 +104,7 @@
       <circle cx="22" cy="22" r="12.5" stroke-width="1.5" stroke-dasharray="4 3"/>
     </g>
     <text class="card-label" x="104" y="34" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.8">ISOLATED REFEREE</text>
-    <text class="card-sub" x="100" y="52" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">reads results + report draft</text>
+    <text class="card-sub" x="100" y="52" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">reads results + report</text>
     <text class="card-sub" x="100" y="66" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">never the conversation</text>
     <text class="card-sub" x="100" y="80" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">evidence-demanding</text>
   </g>
@@ -124,7 +124,7 @@
       <rect width="9" height="9" fill="var(--success, #3a7a4a)" stroke="none"/>
       <text x="16" y="8.5" fill="var(--success, #3a7a4a)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">LOW · rename map, exhibit</text>
     </g>
-    <text class="card-sub" x="84" y="84" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">judgment waits · mechanical proceeds</text>
+    <text class="card-sub" x="84" y="78" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3"><tspan x="84" y="78">judgment waits ·</tspan><tspan x="84" y="90">mechanical proceeds</tspan></text>
   </g>
 
   <!-- ══ STATION 4 (bottom): revise in D2 worktrees ══════════════════ -->
@@ -139,7 +139,7 @@
       <g transform="translate(2 4)"><path stroke-width="1.4" d="M14 18h5M14 24h5" opacity="0"/></g>
     </g>
     <text class="card-label" x="112" y="30" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.6">REVISE IN WORKTREES</text>
-    <text class="card-sub" x="112" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">specs · cleaning · report</text>
+    <text class="card-sub" x="112" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">specs, cleaning, report</text>
     <text class="card-sub" x="112" y="62" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">one D2 worktree each</text>
   </g>
 
@@ -156,7 +156,7 @@
     </g>
     <text class="card-label" x="118" y="30" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.6">RE-RUN, HEADLESS</text>
     <text class="card-sub" x="118" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">only the affected work</text>
-    <text class="card-sub" x="118" y="62" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">E1 · claude -p / codex exec</text>
+    <text class="card-sub" x="118" y="62" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">E1 · claude -p · codex</text>
   </g>
 
   <!-- ══ STATION 6 (left): regenerate the report ═════════════════════ -->
@@ -169,8 +169,8 @@
       <path stroke-width="1.4" d="M26 4v6h6M15 22h12M15 28h12M15 34h12M15 40h8"/>
     </g>
     <text class="card-label" x="110" y="30" text-anchor="middle" fill="var(--ink-900, #2b1f17)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="9.5" letter-spacing="0.6">REGENERATE REPORT</text>
-    <text class="card-sub" x="110" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">make report · from artifacts</text>
-    <text class="card-sub" x="110" y="62" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">never drifts from results</text>
+    <text class="card-sub" x="110" y="48" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">report from artifacts</text>
+    <text class="card-sub" x="110" y="62" text-anchor="middle" fill="var(--ink-500, #7a6953)" font-family="var(--font-mono, 'IBM Plex Mono', Menlo, monospace)" font-size="8" letter-spacing="0.3">stays true to results</text>
   </g>
 
   <!-- ══ STATION 7 (center-left): score convergence — the verdict ════ -->

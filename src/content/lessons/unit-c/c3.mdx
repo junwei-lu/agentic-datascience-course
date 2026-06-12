@@ -154,7 +154,9 @@ querying the connection directly. The first move is reconnaissance, not
 construction: have it explore `INFORMATION_SCHEMA` so it learns the real
 schema from the files instead of assuming one — the B2 plan-first habit,
 applied to a live system. Then it materializes the raw table straight
-from the TLC CDN with `read_parquet`, and registers C2's cleaned table
+from the TLC CDN with `read_parquet` — the same public slice the kit
+mirrors, which you can also read in place over DuckDB-over-HTTP
+([Get the data](/get-data/)) — and registers C2's cleaned table
 as a view, so the contracted cleaning SOP is the only path into analysis:
 
 ```sql title="building trips_raw, then the cleaned view"

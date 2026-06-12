@@ -61,6 +61,7 @@ import Roster from '../components/furniture/Roster.astro';
 import LabCharter from '../components/charter/LabCharter.astro';
 import RosterTotaling from '../components/charter/RosterTotaling.astro';
 import FailureLog from '../components/charter/FailureLog.astro';
+import MdLink from '../components/furniture/MdLink.astro';
 
 interface Props {
   lesson: CollectionEntry<'lessons'>;
@@ -69,6 +70,9 @@ interface Props {
 }
 
 const COMPONENTS = {
+  // Markdown link override: base-prefix site-absolute internal hrefs so plain
+  // Markdown links (e.g. [Get the data](/get-data/)) survive the Pages base.
+  a: MdLink,
   Pain,
   WhyWhen,
   Mechanics,

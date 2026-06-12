@@ -175,6 +175,19 @@ export const scenarioSchema = z
               z.object({ emit: z.string() }).strict(),
               z.object({ unlock: z.string() }).strict(),
               z.object({ journal_stub: z.string() }).strict(),
+              z
+                .object({
+                  loop_iteration: z
+                    .object({
+                      iteration: z.number().int().positive(),
+                      severityBefore: z.number().int().nonnegative(),
+                      severityAfter: z.number().int().nonnegative(),
+                      humanGated: z.boolean().optional(),
+                      note: z.string().optional(),
+                    })
+                    .strict(),
+                })
+                .strict(),
             ]),
           )
           .default([]),

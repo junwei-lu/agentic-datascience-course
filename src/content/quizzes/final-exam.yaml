@@ -9,8 +9,9 @@
 # page. All eight types appear (mcq, multi, predict_output, what_next,
 # config_read, spot_flaw, order, match). concept_tags sample the frozen
 # taxonomy broadly. Every source_anchor resolves against a SHIPPED lesson
-# page — Unit E pages do not exist yet, so E-flavored questions either anchor
-# to F1's "system assembled" (which carries E's contracts) or omit the anchor
+# page. Now that Unit E is built, the two E-flavored questions point at the
+# real E lessons: fx-10 (headless replication) → E1's reproducibility
+# self-test; fx-11 (report-don't-act) → E2's unattended-agent guardrails
 # (source_anchor is optional).
 id: final-exam
 lesson: "F1"
@@ -217,7 +218,7 @@ questions:
     explanation_md: "An endogenous, post-treatment control (same-hour citywide demand) absorbs the variance the treatment works through — a judgment error no schema check or hook can catch, which is why a referee exists. Dropping it recovers the honest estimate (+0.004 → +0.009)."
     source_anchor: "/units/d/d4/#the-referee-catches-it"
 
-  # ── 10 · E1 · what_next · headless / replication (anchored to F1) ─────────
+  # ── 10 · E1 · what_next · headless / replication ──────────────────────────
   - id: fx-10
     type: what_next
     tool: both
@@ -244,9 +245,9 @@ questions:
         feedback_md: "Reproducibility from a clean clone is established by the passing replicate run itself; peer review is a separate process. The fresh-clone self-test is the technical proof."
     answer: [a]
     explanation_md: "Running the agent headlessly from a fresh clone proves the analysis reproduces itself; the self-testing replication package is the artifact you ship with the paper. In F1 this gates the whole result."
-    source_anchor: "/units/f/f1/#the-system-assembled"
+    source_anchor: "/units/e/e1/#the-reproducibility-self-test"
 
-  # ── 11 · E2 · mcq · scheduled chores / report-don't-act (anchored F1) ─────
+  # ── 11 · E2 · mcq · scheduled chores / report-don't-act ───────────────────
   - id: fx-11
     type: mcq
     tool: both
@@ -265,7 +266,7 @@ questions:
         feedback_md: "Destroying incoming data unattended is worse, not better. The scheduled run's job is to detect and report the drift, leaving the decision to a human."
     answer: [a]
     explanation_md: "A scheduled chore runs unattended under 'report, don't act': it detects schema drift and surfaces it for a person, never silently reshaping or destroying data. This is the same discipline the F1 loop turns on itself."
-    source_anchor: "/units/f/f1/#the-shared-guardrails"
+    source_anchor: "/units/e/e2/#guardrails-for-unattended-agents"
 
   # ── 12 · F1 · mcq · the budget cap ───────────────────────────────────────
   - id: fx-12

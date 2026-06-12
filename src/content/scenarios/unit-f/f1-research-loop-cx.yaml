@@ -11,12 +11,12 @@
 # throughout. Numbers track the D4 spec-curve receipt and the
 # f1-loop-improvement figure receipt.
 #
-# loopLog note: the journal bridge writes the on_complete `journal_stub`
-# entries and unlocks quiz/f1; the charter's loopLog improvement record is
-# seeded from these same two iterations (iter 1 severityBefore 2 →
-# severityAfter 1, humanGated true; iter 2 severityBefore 1 → severityAfter 0,
-# humanGated false), so the Lab Charter prints "ran 2 iterations… severity
-# fell from 2 to 0; a human was gated 1 time".
+# loopLog note: on completion the journal bridge writes the `journal_stub`
+# incident lines, unlocks quiz/f1, AND files the two `loop_iteration` records
+# below into loopLog (iter 1 severityBefore 2 → severityAfter 1, humanGated
+# true; iter 2 severityBefore 1 → severityAfter 0, humanGated false), so the
+# Lab Charter prints "ran 2 iterations… severity fell from 2 to 0; a human was
+# gated 1 time". Idempotent on `iteration`: a replay replaces, never doubles.
 schema: tsim/v1
 meta:
   id: f1-research-loop-cx
@@ -34,6 +34,18 @@ meta:
     - unlock: quiz/f1
     - journal_stub: "Loop iter 1: fleet → referee filed 1 HIGH (endogenous control on s13) + 1 LOW (stale rename map); LOW auto-fixed, HIGH gated to me — approved dropping the post-treatment control; affected lane re-ran, report regenerated; severity 2 → 1, human-gated"
     - journal_stub: "Loop iter 2: referee severity 0 — converged, loop stopped under the $40 cap; headline precip beta recovered +0.004 → +0.009; severity 1 → 0, no gate"
+    - loop_iteration:
+        iteration: 1
+        severityBefore: 2
+        severityAfter: 1
+        humanGated: true
+        note: "HIGH: endogenous post-treatment control (log_city) on s13 — gated to a human; LOW rename map auto-fixed"
+    - loop_iteration:
+        iteration: 2
+        severityBefore: 1
+        severityAfter: 0
+        humanGated: false
+        note: "referee severity 0 — converged under the $40 cap; headline precip beta +0.004 → +0.009"
 ui:
   panes: [terminal, filetree]
   free_registry: [core, codex, make]

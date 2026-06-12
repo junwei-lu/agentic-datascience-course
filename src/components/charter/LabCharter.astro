@@ -1,0 +1,155 @@
+---
+/**
+ * Lab Charter — the F1 build-time wrapper (design/04 §charter). Assembles the
+ * derivation inputs from the route + roster collections (the canonical nine
+ * seats with their absorbing feature + a capability mastery statement, the
+ * A1–F1 milestones, and the two planted-bug incidents) and hands them to the
+ * client island, which renders the printable certificate from the learner's
+ * own journal. Authors drop `<LabCharter />` into the F1 MDX; no props.
+ *
+ * The island reads ads:journal:v1 at runtime — roles from incomplete lessons
+ * print as OPEN POSITIONS (accurate, not aspirational), and the honesty line
+ * + the loop's improvement record come from the learner's measured journal.
+ */
+import { getCollection } from 'astro:content';
+
+import LabCharterIsland from './LabCharter';
+import type { CharterInputs, CharterSeat } from '../../lib/charter';
+import type { LessonRequirements } from '../../lib/journal';
+import { loadRoute } from '../../lib/route-data';
+
+/**
+ * The canonical positions (design/02 §Lab Roster) → the lesson that absorbs
+ * each, the seat token (so two lessons claiming one seat fold into one role),
+ * and the capability MASTERY STATEMENT printed on the charter — descriptive,
+ * no points/badges (design/02 §Taste guardrails). Mirrors Roster.astro's
+ * POSITIONS; the mastery line is the charter-only addition.
+ */
+const SEATS: { role: string; lesson: string; seat: string; mastery: string }[] = [
+  {
+    role: 'the data manager',
+    lesson: 'c2',
+    seat: 'data-manager',
+    mastery: 'You can enforce schema contracts mechanically — the data is checked at write time, every run, without you watching.',
+  },
+  {
+    role: 'the methodologist',
+    lesson: 'c1',
+    seat: 'methodologist',
+    mastery: 'You can codify how the lab decides into skills, so the judgment outlives any one session.',
+  },
+  {
+    role: 'the data engineer',
+    lesson: 'c3',
+    seat: 'data-engineer',
+    mastery: 'You can wire the lab to its data systems and let the agent explore the schema and build the panel.',
+  },
+  {
+    role: 'the RA pool',
+    lesson: 'd1',
+    seat: 'ra-pool',
+    mastery: 'You can dispatch parallel subagents under a report contract and read their findings, not run them yourself.',
+  },
+  {
+    role: 'the overnight RA',
+    lesson: 'd3',
+    seat: 'overnight-ra',
+    mastery: 'You can hand the night shift to a supervised loop and wake to finished, checked work.',
+  },
+  {
+    role: 'the adviser',
+    lesson: 'd1',
+    seat: 'adviser',
+    mastery: 'You can summon an isolated outside critic that argues from evidence, not from the working conversation.',
+  },
+  {
+    role: 'the referee',
+    lesson: 'd4',
+    seat: 'referee',
+    mastery: 'You can stand up an adversarial referee that demands evidence and files its findings before you ship.',
+  },
+  {
+    role: 'the lab manager',
+    lesson: 'e2',
+    seat: 'lab-manager',
+    mastery: "You can put the lab's standing chores on a schedule that reports rather than acts.",
+  },
+  {
+    role: 'the reproducibility checker',
+    lesson: 'e1',
+    seat: 'reproducibility-checker',
+    mastery: 'You can run the agent headlessly as a function in CI, so every result reproduces from a clean checkout.',
+  },
+];
+
+/** Which canonical seat (if any) a roster row claims (mirror of Roster.astro). */
+const SEAT_CLAIMS: { seat: string; test: RegExp }[] = [
+  { seat: 'data-manager', test: /\bdata manager\b/i },
+  { seat: 'methodologist', test: /\bmethodologist\b/i },
+  { seat: 'data-engineer', test: /\bdata engineer\b/i },
+  { seat: 'ra-pool', test: /\bRA pool\b/i },
+  { seat: 'overnight-ra', test: /\bovernight RA\b/i },
+  { seat: 'adviser', test: /\badviser\b/i },
+  { seat: 'referee', test: /\breferee\b/i },
+  { seat: 'lab-manager', test: /\blab manager\b/i },
+  { seat: 'reproducibility-checker', test: /\breproducibility checker\b/i },
+];
+const seatFor = (role: string): string | null =>
+  SEAT_CLAIMS.find((c) => c.test.test(role))?.seat ?? null;
+
+const route = await loadRoute();
+const stops = new Map(route.flatMap((u) => u.stops.map((s) => [s.id, s])));
+const reqsFor = (id: string): LessonRequirements => ({
+  scenarioIds: stops.get(id)?.scenarioIds ?? [],
+  quizId: stops.get(id)?.quizId ?? null,
+});
+
+const rosterRows = (await getCollection('roster'))
+  .map((r) => r.data)
+  .filter((r) => stops.get(r.lesson)?.published);
+const rowFor = new Map(rosterRows.map((r) => [r.lesson, r]));
+
+// Fold every published roster row into its canonical seat (A3 union).
+const seatLessons = new Map<string, string[]>(SEATS.map((s) => [s.seat, [s.lesson]]));
+for (const r of rosterRows) {
+  const seat = seatFor(r.role);
+  if (seat && seatLessons.has(seat) && !seatLessons.get(seat)!.includes(r.lesson)) {
+    seatLessons.get(seat)!.push(r.lesson);
+  }
+}
+
+const seats: CharterSeat[] = SEATS.map((s) => {
+  const lessons = (seatLessons.get(s.seat) ?? [s.lesson]).filter(
+    (id) => stops.get(id)?.published ?? id === s.lesson,
+  );
+  const reqs: Record<string, LessonRequirements> = {};
+  for (const id of lessons) reqs[id] = reqsFor(id);
+  return {
+    role: s.role,
+    lesson: s.lesson,
+    lessons: lessons.length ? lessons : [s.lesson],
+    feature: rowFor.get(s.lesson)?.feature ?? null,
+    mastery: s.mastery,
+    reqs: Object.keys(reqs).length ? reqs : { [s.lesson]: reqsFor(s.lesson) },
+  };
+});
+
+// Milestones A1…F1 in route order — each punched by its lesson's completion.
+const milestones = route
+  .flatMap((u) => u.stops)
+  .map((stop) => ({
+    code: stop.code,
+    lesson: stop.id,
+    reqs: reqsFor(stop.id),
+  }));
+
+// The two planted-bug incidents the system is designed to catch (design/04).
+const incidents = [
+  { lesson: 'c2', title: 'schema drift', mechanism: 'caught by the hook' },
+  { lesson: 'd4', title: 'an endogenous control', mechanism: 'caught by the referee' },
+];
+
+const inputs: CharterInputs = { seats, milestones, incidents };
+---
+
+<LabCharterIsland client:load inputs={inputs} />

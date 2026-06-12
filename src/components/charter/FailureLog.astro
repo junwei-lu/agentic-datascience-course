@@ -1,0 +1,10 @@
+---
+/**
+ * Failure-log explorer wrapper (design/02 "the honest column"). Thin shell so
+ * F1 MDX can drop `<FailureLog />` without a client directive; the island
+ * reads ads:journal:v1 at runtime.
+ */
+import FailureLogIsland from './FailureLog';
+---
+
+<FailureLogIsland client:visible />

@@ -1,0 +1,39 @@
+---
+/**
+ * Roster totaling — the F1 build-time wrapper (design/02 §Lab Roster right
+ * page; the rescope §5 "The payoff, accounted"). The A3 drawer shows the
+ * per-lesson roster; F1 sums it into the TOTALED ledger. Assembles every
+ * published roster row with its completion requirements (so the seat fills
+ * when complete and the learner's measured hours surface), then hands them to
+ * the client island that inks the rows in and renders the running totals.
+ * Authors drop `<RosterTotaling />` into the F1 MDX; no props.
+ */
+import { getCollection } from 'astro:content';
+
+import RosterTotalingIsland from './RosterTotaling';
+import type { RosterTotalInput } from '../../lib/charter';
+import type { LessonRequirements } from '../../lib/journal';
+import { loadRoute } from '../../lib/route-data';
+
+const route = await loadRoute();
+const stops = new Map(route.flatMap((u) => u.stops.map((s) => [s.id, s])));
+const reqsFor = (id: string): LessonRequirements => ({
+  scenarioIds: stops.get(id)?.scenarioIds ?? [],
+  quizId: stops.get(id)?.quizId ?? null,
+});
+
+const rows: RosterTotalInput[] = (await getCollection('roster'))
+  .map((r) => r.data)
+  .filter((r) => stops.get(r.lesson)?.published)
+  .sort((a, b) => a.lesson.localeCompare(b.lesson))
+  .map((r) => ({
+    lesson: r.lesson,
+    role: r.role,
+    feature: r.feature,
+    humanTime: r.humanTime,
+    agentTime: r.agentTime,
+    reqs: reqsFor(r.lesson),
+  }));
+---
+
+<RosterTotalingIsland client:visible rows={rows} />

@@ -83,6 +83,43 @@ export interface JournalEntry {
   lesson: string;
   kind: JournalEntryKind;
   text: string;
+  /**
+   * Failure-log fields (optional, additive). An incident entry that records a
+   * place a human had to step in carries `intervention: true` so the charter's
+   * honesty line ("including N interventions where a human had to step in")
+   * and the failure-log explorer can count and explain it. `predicted` =
+   * the symptom that flagged it; `mechanism` = what caught it (hook/referee/…).
+   */
+  intervention?: boolean;
+  predicted?: string;
+  mechanism?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * One recorded iteration of the F1 research loop (the rescope's "payoff,
+ * accounted" second axis). The F1 research-loop scenario files these via the
+ * terminal journal bridge as `loopLog` entries; the charter reads them to
+ * print the loop's improvement record. Shape is the documented contract the
+ * content agent emits — see the bridge's store-shape comment.
+ *
+ *   { "loopLog": [
+ *       { "iteration": 1, "severityBefore": 2, "severityAfter": 1, "humanGated": false },
+ *       { "iteration": 2, "severityBefore": 1, "severityAfter": 0, "humanGated": true }
+ *   ] }
+ *
+ * `severityBefore`/`severityAfter` are the max referee severity at the start
+ * and end of the iteration (e.g. count of high-severity findings); `humanGated`
+ * is true when a substantive decision paused the loop for human approval.
+ */
+export interface LoopLogEntry {
+  iteration: number;
+  severityBefore: number;
+  severityAfter: number;
+  humanGated?: boolean;
+  /** Optional note, e.g. "1 spec dropped (post-treatment control)". */
+  note?: string;
+  at?: string;
   [key: string]: unknown;
 }
 
@@ -96,8 +133,14 @@ export interface JournalState {
   /** Spot-the-bug benches (added in contract-v1.1; absent in older exports). */
   benches: Record<string, BenchRecord>;
   journal: JournalEntry[];
+  /**
+   * The F1 research loop's recorded iterations (added in contract-v1.2;
+   * absent in older exports). Written by the F1 scenario via the journal
+   * bridge; read by the Lab Charter's improvement record.
+   */
+  loopLog: LoopLogEntry[];
   roster: { observedHours: Record<string, number>; [key: string]: unknown };
-  settings: { reduceFlourish?: boolean; [key: string]: unknown };
+  settings: { reduceFlourish?: boolean; charterName?: string; [key: string]: unknown };
   /** Unknown top-level keys from other writers/newer versions survive. */
   [key: string]: unknown;
 }
@@ -117,6 +160,7 @@ export function emptyJournal(): JournalState {
     milestones: {},
     benches: {},
     journal: [],
+    loopLog: [],
     roster: { observedHours: {} },
     settings: {},
   };
@@ -143,6 +187,12 @@ function migrate(raw: unknown): JournalState {
   state.benches = isRecord(raw.benches) ? (raw.benches as JournalState['benches']) : {};
   state.journal = Array.isArray(raw.journal)
     ? (raw.journal.filter(isRecord) as JournalEntry[])
+    : [];
+  state.loopLog = Array.isArray(raw.loopLog)
+    ? (raw.loopLog.filter(
+        (e): e is LoopLogEntry =>
+          isRecord(e) && typeof (e as LoopLogEntry).iteration === 'number',
+      ) as LoopLogEntry[])
     : [];
   const roster = isRecord(raw.roster) ? raw.roster : {};
   state.roster = {
@@ -224,6 +274,7 @@ function update(mutate: (state: JournalState) => void): JournalState {
     milestones: { ...current.milestones },
     benches: { ...current.benches },
     journal: [...current.journal],
+    loopLog: [...current.loopLog],
     roster: { ...current.roster, observedHours: { ...current.roster.observedHours } },
     settings: { ...current.settings },
   };
@@ -433,6 +484,35 @@ export function logHours(lesson: string, hours: number): void {
 export function setReduceFlourish(value: boolean): void {
   update((s) => {
     s.settings = { ...s.settings, reduceFlourish: value };
+  });
+}
+
+/**
+ * The learner's name on the Lab Charter (persisted in settings; the charter
+ * is theirs to keep). Blank/whitespace clears it back to the placeholder.
+ */
+export function setCharterName(name: string): void {
+  const trimmed = name.trim();
+  update((s) => {
+    s.settings = { ...s.settings };
+    if (trimmed) s.settings.charterName = trimmed;
+    else delete s.settings.charterName;
+  });
+}
+
+/**
+ * Record one research-loop iteration (the F1 scenario's bridge normally
+ * writes these as raw `loopLog` entries; this accessor exists for parity and
+ * tests). Idempotent on `iteration`: re-filing the same iteration replaces it
+ * rather than appending a duplicate (page reload + replay safe).
+ */
+export function recordLoopIteration(entry: LoopLogEntry): void {
+  update((s) => {
+    const next = { at: now(), humanGated: false, ...entry };
+    const i = s.loopLog.findIndex((e) => e.iteration === entry.iteration);
+    if (i >= 0) s.loopLog[i] = { ...s.loopLog[i], ...next };
+    else s.loopLog.push(next);
+    s.loopLog.sort((a, b) => a.iteration - b.iteration);
   });
 }
 

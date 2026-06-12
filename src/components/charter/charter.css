@@ -1,0 +1,467 @@
+/*
+ * Lab Charter + roster totaling + failure-log explorer styling (design/04
+ * §charter; design/02 §Lab Roster). Ledger vocabulary — hairlines, double
+ * rules, mono tabular numerals; no points/badges/confetti. The charter
+ * carries a print stylesheet: ink-on-white, a real certificate the learner
+ * keeps. Semantic tokens only.
+ */
+
+/* ── Charter: screen ──────────────────────────────────────────────────────── */
+.charter {
+  margin: 28px auto;
+  max-width: 760px;
+}
+.charter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+}
+.charter-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.charter-name-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+.charter-name-input {
+  font-family: var(--font-display);
+  font-size: 18px;
+  padding: 6px 10px;
+  border: 1px solid var(--ink-hairline);
+  background: var(--paper);
+  color: var(--ink-900);
+  min-width: 220px;
+}
+.charter-print {
+  appearance: none;
+  background: none;
+  border: 1px solid var(--ink-700);
+  padding: 7px 16px;
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  cursor: pointer;
+}
+.charter-print:hover {
+  color: var(--rubric);
+  border-color: var(--rubric);
+}
+
+/* The certificate itself — parchment-quiet on screen, ink-on-white in print. */
+.charter-doc {
+  background: var(--parchment-50);
+  color: var(--ink-900);
+  border: 3px double var(--ink-700);
+  padding: 40px 44px 32px;
+}
+.charter-head {
+  text-align: center;
+  border-bottom: 3px double var(--ink-700);
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+}
+.charter-eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+.charter-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-feature-settings: 'smcp' 1;
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.15;
+}
+.charter-chartered {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--ink-700);
+}
+.charter-lede {
+  margin: 0 0 24px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-700);
+}
+.charter-h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-chip);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  border-bottom: 1px solid var(--ink-hairline);
+  padding-bottom: 5px;
+}
+.charter-count {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--ink-500);
+}
+.charter-roles,
+.charter-milestones,
+.charter-incidents,
+.charter-loop {
+  margin-bottom: 24px;
+}
+
+/* Roles */
+.charter-role-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 560px) {
+  .charter-role-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.charter-role {
+  padding: 12px 14px;
+  border: 1px solid var(--ink-hairline);
+  background: var(--paper);
+}
+.charter-role:not([data-absorbed]) {
+  border-style: dashed;
+  color: var(--ink-500);
+}
+.charter-role-name {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-feature-settings: 'smcp' 1;
+  font-size: 17px;
+  color: var(--ink-900);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.charter-role:not([data-absorbed]) .charter-role-name {
+  color: var(--ink-500);
+}
+.charter-role-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 1px 7px;
+  border: 1.2px solid currentColor;
+}
+.charter-role-absorbed {
+  color: var(--wax);
+}
+.charter-role-open {
+  color: var(--ink-500);
+}
+.charter-role-feature {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-700);
+}
+.charter-role-mastery {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink-900);
+}
+.charter-role-open-note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+/* Milestones + incidents */
+.charter-milestone-line {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--ink-900);
+}
+.charter-incident-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.charter-incident {
+  font-size: 15px;
+}
+.charter-incident-title {
+  font-family: var(--font-display);
+  font-feature-settings: 'smcp' 1;
+  color: var(--ink-900);
+}
+.charter-incident-mech {
+  color: var(--ink-700);
+}
+.charter-incident:not([data-caught]) {
+  color: var(--ink-500);
+}
+.charter-incident-note {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+/* Loop record */
+.charter-loop-line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-900);
+}
+.charter-loop-line strong {
+  font-variant-numeric: tabular-nums;
+}
+.charter-empty {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 14.5px;
+  color: var(--ink-500);
+}
+
+/* Honesty line */
+.charter-honesty {
+  margin-top: 26px;
+  border-top: 3px double var(--ink-700);
+  padding-top: 18px;
+}
+.charter-honesty p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink-700);
+}
+.charter-honesty strong {
+  color: var(--ink-900);
+}
+
+/* ── Failure-log explorer ─────────────────────────────────────────────────── */
+.faillog {
+  margin: 28px auto;
+  max-width: 920px;
+}
+.faillog-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-feature-settings: 'smcp' 1;
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--ink-900);
+}
+.faillog-lede,
+.rtotal-lede {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-700);
+}
+.faillog-empty {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink-500);
+}
+.faillog-table,
+.rtotal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.faillog-table th,
+.faillog-table td,
+.rtotal-table th,
+.rtotal-table td {
+  text-align: left;
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--ink-hairline);
+  vertical-align: top;
+}
+.faillog-table thead th,
+.rtotal-table thead th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+}
+.faillog-table tbody th,
+.rtotal-table tbody th {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.faillog-date,
+.faillog-mechanism {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.faillog-sum th,
+.faillog-sum td,
+.rtotal-sum th,
+.rtotal-sum td {
+  border-top: 3px double var(--ink-700);
+  border-bottom: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Roster totaling ──────────────────────────────────────────────────────── */
+.rtotal {
+  margin: 28px auto;
+  max-width: 920px;
+}
+.rtotal-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-feature-settings: 'smcp' 1;
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--ink-900);
+}
+.rtotal-human {
+  color: var(--ink-500);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.rtotal-agent {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+}
+.rtotal-measured {
+  color: var(--success);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rtotal-row[data-absorbed] th {
+  color: var(--wax);
+}
+.rtotal-sum-hours {
+  color: var(--ink-700);
+}
+.rtotal-honest {
+  margin-top: 16px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 14.5px;
+  color: var(--ink-700);
+}
+
+/* The inking animation: rows fade up as the ledger fills (transform/opacity
+   only). prefers-reduced-motion renders them in place at once. */
+.rtotal-row {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.rtotal-row[data-inked] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rtotal-row {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Print: the certificate alone, ink on white ───────────────────────────── */
+@media print {
+  /* Hide everything, then re-show the charter document — the learner prints a
+     clean certificate, not the page chrome. */
+  body :global(*) {
+    visibility: hidden;
+  }
+  .charter,
+  .charter * {
+    visibility: visible;
+  }
+  .charter {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    max-width: none;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+  .charter-doc {
+    background: #fff;
+    color: #000;
+    border-color: #000;
+    box-shadow: none;
+    padding: 24px 28px;
+  }
+  .charter-head,
+  .charter-honesty {
+    border-color: #000;
+  }
+  .charter-h3 {
+    color: #000;
+    border-color: #888;
+  }
+  .charter-eyebrow,
+  .charter-chartered,
+  .charter-lede,
+  .charter-role-feature,
+  .charter-incident-mech,
+  .charter-honesty p {
+    color: #222;
+  }
+  .charter-title,
+  .charter-role-name,
+  .charter-role-mastery,
+  .charter-milestone-line,
+  .charter-incident-title,
+  .charter-loop-line,
+  .charter-honesty strong {
+    color: #000;
+  }
+  .charter-role {
+    background: #fff;
+    border-color: #999;
+  }
+  .charter-role-absorbed {
+    color: #000;
+  }
+  /* OPEN POSITIONS print muted but legible — accurate, not aspirational. */
+  .charter-role:not([data-absorbed]),
+  .charter-role:not([data-absorbed]) .charter-role-name,
+  .charter-role-open,
+  .charter-role-open-note,
+  .charter-incident:not([data-caught]),
+  .charter-empty {
+    color: #555;
+  }
+}

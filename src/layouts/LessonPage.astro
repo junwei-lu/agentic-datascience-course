@@ -152,6 +152,10 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
              have the in-page headings + static roster spread instead). -->
         <button class="ledger-button" type="button" data-ledger-trigger hidden>Ledger</button>
         <button class="ledger-button" type="button" data-roster-trigger hidden>Roster</button>
+        <!-- Plain link (owner request): the dialect cheat sheet, one click from
+             any lesson. Unlike the drawer triggers it needs no JS, so it is
+             never hidden. -->
+        <a class="ledger-button strip-link" href={withBase('/cheatsheet/')}>Cheat sheet</a>
         <!-- Per-lesson journal dots (read · simulation · check · prompt),
              live off ads:journal:v1; this island also carries the page's
              scroll tracking and the JournalPrompt-checkbox wiring. -->
@@ -299,6 +303,12 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
   .ledger-button:hover {
     color: var(--rubric);
     border-color: var(--rubric);
+  }
+  /* the cheat-sheet entry is an <a> wearing the button dress */
+  .strip-link {
+    display: inline-block;
+    text-decoration: none;
+    line-height: normal;
   }
   /* (journal-dot styles live with the island: components/journal/journal.css) */
 

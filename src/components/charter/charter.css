@@ -290,6 +290,13 @@
   font-size: 15px;
   color: var(--ink-500);
 }
+/* Narrow-viewport guard: these multi-column tables exceed 360px; let them
+   scroll horizontally inside their own boundary instead of pushing the page. */
+.faillog-scroll,
+.rtotal-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .faillog-table,
 .rtotal-table {
   width: 100%;

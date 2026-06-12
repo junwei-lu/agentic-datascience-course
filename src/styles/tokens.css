@@ -49,7 +49,8 @@
   /* ── Status ────────────────────────────────────────────────────────── */
   /* warning/ochre requires ≥18px/bold + icon (contrast-limited).          */
   --success: #3a7a4a; /* verdigris */
-  --warning: #a8761c; /* ochre */
+  --warning: #a8761c; /* ochre — borders/icons/≥18px-bold only (contrast-limited) */
+  --warning-ink: #8a6012; /* darker ochre for small-text use: ≥4.5:1 on --paper */
   --danger: #8f1d1d;
   --info: #3e5e8e; /* steel (sanctioned blue) */
 

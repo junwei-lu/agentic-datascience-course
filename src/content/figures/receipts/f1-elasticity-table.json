@@ -1,0 +1,103 @@
+{
+  "id": "f1-elasticity-table",
+  "title": "What weather does to demand, by borough",
+  "caption": "Fixed-effects weather elasticities of log demand by borough (zone + hour-of-day + date FE). Rain's effect is small but positive where identified \u2014 Manhattan +0.015 log-points per mm/h [+0.010, +0.020]; temperature and snow are mostly noisy at this slice. The F1 report's results table. Illustrative run on the course's data slice.",
+  "script": "src/figures.py",
+  "data_window": "2024-02, 2024-03, 2024-06 (yellow taxi; local time America/New_York)",
+  "queries": [
+    {
+      "label": "analysis_panel",
+      "sql": "SELECT location_id, borough, ts_local, pickups, precipitation, temperature_2m, snowfall FROM panel_zone_hour WHERE borough IN ('Manhattan','Brooklyn','Queens','Bronx','Staten Island')",
+      "rows": 248099
+    },
+    {
+      "label": "elasticities_by_borough",
+      "result": [
+        {
+          "borough": "Manhattan",
+          "n_zone_hours": 125165,
+          "precip_beta": 0.01484,
+          "precip_ci_lo": 0.00975,
+          "precip_ci_hi": 0.01994,
+          "temp10_beta": 0.01837,
+          "temp10_ci_lo": -0.00652,
+          "temp10_ci_hi": 0.04325,
+          "snow_beta": 0.0645,
+          "snow_ci_lo": 0.01932,
+          "snow_ci_hi": 0.10969
+        },
+        {
+          "borough": "Brooklyn",
+          "n_zone_hours": 51930,
+          "precip_beta": 0.01148,
+          "precip_ci_lo": 0.00557,
+          "precip_ci_hi": 0.01739,
+          "temp10_beta": -0.00862,
+          "temp10_ci_lo": -0.04107,
+          "temp10_ci_hi": 0.02382,
+          "snow_beta": -0.04203,
+          "snow_ci_lo": -0.11422,
+          "snow_ci_hi": 0.03016
+        },
+        {
+          "borough": "Queens",
+          "n_zone_hours": 50378,
+          "precip_beta": -0.00123,
+          "precip_ci_lo": -0.00756,
+          "precip_ci_hi": 0.00511,
+          "temp10_beta": 0.02997,
+          "temp10_ci_lo": -0.00299,
+          "temp10_ci_hi": 0.06294,
+          "snow_beta": -0.01758,
+          "snow_ci_lo": -0.08615,
+          "snow_ci_hi": 0.05099
+        },
+        {
+          "borough": "Bronx",
+          "n_zone_hours": 20346,
+          "precip_beta": 0.00287,
+          "precip_ci_lo": -0.0038,
+          "precip_ci_hi": 0.00955,
+          "temp10_beta": -0.01787,
+          "temp10_ci_lo": -0.05161,
+          "temp10_ci_hi": 0.01587,
+          "snow_beta": -0.02134,
+          "snow_ci_lo": -0.10319,
+          "snow_ci_hi": 0.0605
+        },
+        {
+          "borough": "Staten Island",
+          "n_zone_hours": 280,
+          "precip_beta": -1e-05,
+          "precip_ci_lo": -0.01595,
+          "precip_ci_hi": 0.01593,
+          "temp10_beta": -0.04303,
+          "temp10_ci_lo": -0.18502,
+          "temp10_ci_hi": 0.09895,
+          "snow_beta": -0.01357,
+          "snow_ci_lo": -0.25692,
+          "snow_ci_hi": 0.22978
+        },
+        {
+          "borough": "All boroughs",
+          "n_zone_hours": 248099,
+          "precip_beta": 0.00874,
+          "precip_ci_lo": 0.00518,
+          "precip_ci_hi": 0.0123,
+          "temp10_beta": 0.00024,
+          "temp10_ci_lo": -0.01788,
+          "temp10_ci_hi": 0.01835,
+          "snow_beta": -0.00119,
+          "snow_ci_lo": -0.0368,
+          "snow_ci_hi": 0.03442
+        }
+      ]
+    }
+  ],
+  "honesty_notes": "Illustrative run on the course's 2024-02/03/06 slice. Outcome is log(pickups) over nonzero zone-hours so coefficients are log-points; precip is per mm/h, temperature per 10 \u00b0C, snow per cm/h. Zone + hour-of-day + date fixed effects absorbed by iterative within-demeaning (FWL), dof-corrected for the absorbed dummies; 95% classical CIs. \u03b2 is rubric-flagged where the CI excludes zero. Snow has few nonzero hours in this three-month slice, so its CIs are wide \u2014 that is honest imprecision, not a measured null. Staten Island carries only 280 nonzero zone-hours (yellow cabs barely serve it); its row is near-uninformative by construction.",
+  "files": {
+    "svg_720": "f1-elasticity-table-720.svg",
+    "svg_1000": "f1-elasticity-table-1000.svg",
+    "png": "f1-elasticity-table.png"
+  }
+}

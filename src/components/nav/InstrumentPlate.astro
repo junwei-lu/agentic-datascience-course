@@ -11,43 +11,48 @@
 ---
 
 <div class="instrument-plate" role="group" aria-label="Instrument plate: agent and language">
-  <div class="plate-row" data-tabbar="tool" role="radiogroup" aria-label="Agent">
-    <span class="plate-label" aria-hidden="true">Agent</span>
-    <button type="button" role="radio" data-value="cc">
-      <span aria-hidden="true">✳</span> Claude Code
-    </button>
-    <button type="button" role="radio" data-value="cx">
-      <span aria-hidden="true">⬡</span> Codex
-    </button>
+  <div class="plate-field">
+    <span class="plate-label" id="plate-label-tool" aria-hidden="true">Agent</span>
+    <div class="plate-row" data-tabbar="tool" role="radiogroup" aria-labelledby="plate-label-tool">
+      <button type="button" role="radio" data-value="cc">
+        <span aria-hidden="true">✳</span> Claude Code
+      </button>
+      <button type="button" role="radio" data-value="cx">
+        <span aria-hidden="true">⬡</span> Codex
+      </button>
+    </div>
   </div>
-  <div class="plate-row" data-tabbar="lang" role="radiogroup" aria-label="Language">
-    <span class="plate-label" aria-hidden="true">Language</span>
-    <button type="button" role="radio" data-value="py">Python</button>
-    <button type="button" role="radio" data-value="r">R</button>
+  <div class="plate-field">
+    <span class="plate-label" id="plate-label-lang" aria-hidden="true">Language</span>
+    <div class="plate-row" data-tabbar="lang" role="radiogroup" aria-labelledby="plate-label-lang">
+      <button type="button" role="radio" data-value="py">Python</button>
+      <button type="button" role="radio" data-value="r">R</button>
+    </div>
   </div>
 </div>
 
 <style>
-  /* Brass plate: rectangular, 0 radius, double-rule border, engraved rows. */
+  /* Brass plate: a compact labeled 2×2 card — rectangular, 0 radius,
+     double-rule border. Two stacked fields ("Agent", "Language"), each a
+     small-caps label above a 2-up button row. ~158px wide; lives in the
+     right rail (wide) or static inside Mechanics (narrow). The 3px active
+     underline still comes from variants.css off <html data-tool data-lang>. */
   .instrument-plate {
-    display: inline-block;
+    width: 158px;
+    max-width: 100%;
     background: var(--parchment-100);
     border: 3px double var(--ink-700);
-    padding: 6px 10px;
+    padding: 10px 12px;
     box-shadow: 0 1px 4px var(--shadow-umber);
   }
-  .plate-row {
-    display: flex;
-    align-items: stretch;
-    gap: 2px;
-  }
-  .plate-row + .plate-row {
+  .plate-field + .plate-field {
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px solid var(--ink-hairline);
   }
   .plate-label {
-    flex: none;
-    width: 76px;
-    align-self: center;
+    display: block;
+    margin-bottom: 4px;
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
@@ -56,17 +61,35 @@
     /* --ink-700: --ink-500 is only contrast-cleared for >=14px text */
     color: var(--ink-700);
   }
+  .plate-row {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+  }
   .plate-row button {
     appearance: none;
     background: none;
     border: 0;
     /* the 3px active underline comes from variants.css */
     cursor: pointer;
-    padding: 7px 10px 5px;
+    padding: 4px 4px 3px;
     font-family: var(--font-mono);
-    font-size: var(--text-chip);
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+    line-height: 1.25;
+    text-align: left;
+    /* long label ("Claude Code") wraps within its half rather than
+       widening the plate (R9 overflow discipline). */
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .plate-row[data-tabbar='tool'] button {
+    flex: 1;
+  }
+  .plate-row[data-tabbar='lang'] button {
+    flex: none;
+    padding-inline: 6px;
   }
 </style>

@@ -40,6 +40,9 @@ const meta = META[kind];
   .callout {
     margin-block: 20px;
     padding: 14px 18px;
+    /* contain the callout so a long token inside can't push the page wide
+       (R9 overflow sweep). */
+    min-width: 0;
   }
   .callout-label {
     margin: 0 0 6px;
@@ -49,12 +52,15 @@ const meta = META[kind];
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--ink-700);
+    /* the spaced-out mono caps label is unbreakable mid-word otherwise. */
+    overflow-wrap: anywhere;
   }
   .callout-glyph {
     margin-right: 6px;
   }
   .callout-body {
     font-size: 15.5px;
+    overflow-wrap: anywhere;
   }
   .callout-body :global(p:first-child) {
     margin-top: 0;

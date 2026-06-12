@@ -34,6 +34,13 @@ const map = readFileSync(join(root, 'src/assets/atlas/world-map.svg'));
 check('world-map.svg gzipped', gzipSync(map, { level: 9 }).length, 120 * 1024);
 check('world-map.svg raw', map.length, 400 * 1024);
 
+// The Roster drawer's compact Manhattan locator (#121).
+check(
+  'roster-map.svg raw',
+  statSync(join(root, 'src/assets/atlas/roster-map.svg')).size,
+  6 * 1024,
+);
+
 const tex =
   statSync(join(root, 'src/assets/textures/parchment-mottle.webp')).size +
   statSync(join(root, 'src/assets/textures/paper-tooth.webp')).size;

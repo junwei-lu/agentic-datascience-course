@@ -19,8 +19,34 @@
  */
 import { getCollection } from 'astro:content';
 
+import rosterMapRaw from '../../assets/atlas/roster-map.svg?raw';
+
 import { loadRoute } from '../../lib/route-data';
 import { withBase } from '../../lib/paths';
+
+/**
+ * `current` — the page's lesson code (e.g. "c1"), lower-cased, passed by
+ * LessonPage so the mini-map can mark "you are here". Omitted on non-lesson
+ * surfaces (home, hubs); the locator then simply shows no current highlight.
+ */
+interface Props {
+  current?: string;
+}
+const { current } = Astro.props;
+
+/**
+ * Inline the compact Manhattan locator (atlas/roster-map.svg · `pnpm
+ * build:atlas`). Its stop dots keep their `data-stop` hooks so scripts/map.ts
+ * inks completed stops automatically; we tag the page's own stop with
+ * `data-current` here for the pulsing "you are here" halo (CSS below). The
+ * SVG <title> is inert (the panel has its own heading) — strip it to save
+ * bytes, matching the emblem-inline convention.
+ */
+const cur = current?.toLowerCase();
+let rosterMap = rosterMapRaw.replace(/<title[^>]*>[\s\S]*?<\/title>/, '');
+if (cur) {
+  rosterMap = rosterMap.replace(`data-stop="${cur}"`, `data-stop="${cur}" data-current`);
+}
 
 /**
  * The canonical positions (design/02) → the lesson that absorbs each.
@@ -147,6 +173,14 @@ const cards = [
         <button class="roster-close" aria-label="Close the roster">Close</button>
       </form>
     </header>
+
+    <!-- The expedition locator: a compact Manhattan mini-map. The page's
+         lesson pulses ("you are here"); completed stops ink via scripts/map.ts
+         (the dots carry the same [data-stop] hooks as the cards below). -->
+    <section class="roster-locator" aria-labelledby="locator-heading">
+      <h3 id="locator-heading" class="page-h">{cur ? 'Your position' : 'The expedition so far'}</h3>
+      <div class="locator-map" set:html={rosterMap} />
+    </section>
 
     <div class="roster-pages">
       <!-- Left page: the position cards -->
@@ -379,6 +413,69 @@ const cards = [
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--ink-700);
+  }
+
+  /* ── Expedition locator (the compact Manhattan mini-map) ───────────────── */
+  .roster-locator {
+    margin-top: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--ink-hairline);
+    background: var(--paper);
+  }
+  .roster-locator .page-h {
+    margin: 0 0 10px;
+  }
+  /* The SVG arrives via set:html; size it to the panel and cap it so the
+     drawer never overflows on mobile (360px). */
+  .locator-map {
+    display: flex;
+    justify-content: center;
+  }
+  .locator-map :global(svg) {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    /* Keep the locator a glanceable thumbnail rather than a full panel. */
+    max-height: 320px;
+  }
+  /* Completed stops ink (scripts/map.ts sets data-state) — match the world
+     map's gilt fill so the two read the same. */
+  .locator-map :global([data-stop][data-state='complete']) {
+    fill: var(--gilt);
+    stroke: var(--ink-700);
+  }
+  /* The page's lesson — "you are here". A pulsing rubric halo ring drawn
+     around the dot (reuses the world map's current-stop halo idiom). */
+  .locator-map :global([data-current]) {
+    stroke: var(--rubric);
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ads-locator-pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes ads-locator-pulse {
+    0%,
+    100% {
+      stroke-opacity: 0.55;
+      transform: scale(1);
+    }
+    50% {
+      stroke-opacity: 1;
+      transform: scale(1.5);
+    }
+  }
+  /* Reduced motion (media query + the manual reduce-flourish toggle): a
+     static rubric ring, no pulse. */
+  @media (prefers-reduced-motion: reduce) {
+    .locator-map :global([data-current]) {
+      animation: none;
+      stroke-opacity: 1;
+    }
+  }
+  :global(html[data-reduce-flourish]) .locator-map :global([data-current]) {
+    animation: none;
+    stroke-opacity: 1;
   }
 
   /* ── Position cards ───────────────────────────────────────────────────── */

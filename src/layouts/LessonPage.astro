@@ -226,7 +226,7 @@ const lessonHref = (l: CollectionEntry<'lessons'>) =>
     </nav>
 
     <LedgerToc code={fm.lesson} />
-    <Roster />
+    <Roster current={fm.lesson.toLowerCase()} />
   </div>
 </Base>
 

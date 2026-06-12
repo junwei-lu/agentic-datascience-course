@@ -21,3 +21,4 @@ dist/
 /probe*.mjs
 /lh*.mjs
 /c[0-9]*.mjs
+/scripts/gate*-*.ts

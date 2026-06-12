@@ -9,6 +9,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+import { artifactSchema } from './schemas/artifact';
 import { benchSchema } from './schemas/bench';
 import { diffSchema } from './schemas/diff';
 import { filmSchema } from './schemas/film';
@@ -16,6 +17,7 @@ import { milestoneSchema } from './schemas/milestone';
 import { parityRowSchema } from './schemas/parity';
 import { quizSchema } from './schemas/quiz';
 import { rosterRowSchema } from './schemas/roster';
+import { rubricSchema } from './schemas/rubric';
 import { registrySchema, scenarioSchema } from './schemas/scenario';
 import { specManifestSchema } from './schemas/spec-manifest';
 
@@ -137,6 +139,18 @@ const benches = defineCollection({
   schema: benchSchema,
 });
 
+/** rubric/v1 — decision-rubric navigators for <DecisionRubric id=…>. */
+const rubrics = defineCollection({
+  loader: glob({ pattern: '*.{yaml,yml}', base: './src/content/rubrics' }),
+  schema: rubricSchema,
+});
+
+/** artifact/v1 — annotated-artifact specimens for <ArtifactExplorer id=…>. */
+const artifacts = defineCollection({
+  loader: glob({ pattern: '*.{yaml,yml}', base: './src/content/artifacts' }),
+  schema: artifactSchema,
+});
+
 /**
  * System Player films (film/v1, schemas/film.ts). Entry id = filename stem
  * (= data.id, CI-enforced), so `<SystemPlayer id="f2-hook-lifecycle" />`
@@ -172,5 +186,7 @@ export const collections = {
   parity,
   diffs,
   benches,
+  rubrics,
+  artifacts,
   films,
 };

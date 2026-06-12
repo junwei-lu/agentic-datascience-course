@@ -68,6 +68,7 @@ import {
   checkSectionOrder,
   COMPONENT_ANCHOR_IDS,
   diagramIds,
+  diagramLabelOverflowErrors,
   dialectViolations,
   filmStepErrors,
   hintLadderWarnings,
@@ -252,6 +253,9 @@ for (const res of quizAnchorErrors(quizAnchorRefs, (lesson) => lessonAnchorIndex
 
 let filmCount = 0;
 let filmActiveIdCount = 0;
+// Each diagram is overflow-checked once even if several films share it (#116).
+const overflowCheckedSvgs = new Set<string>();
+let diagramLabelCount = 0;
 for (const file of yamlFiles(join(content, 'films'))) {
   filmCount += 1;
   const rel = relative(root, file);
@@ -273,10 +277,23 @@ for (const file of yamlFiles(join(content, 'films'))) {
       `${rel}:${lineOf(src, 'svg:')}  diagram "${svgRel ?? '(missing)'}" does not exist (repo-relative path)`,
     );
   } else {
-    const ids = diagramIds(readFileSync(join(root, svgRel), 'utf8'));
+    const svgSrc = readFileSync(join(root, svgRel), 'utf8');
+    const ids = diagramIds(svgSrc);
     for (const msg of filmStepErrors(steps, ids)) {
       const anchor = /active id "([^"]*)"/.exec(msg)?.[1];
       errors.push(`${rel}:${anchor !== undefined ? lineOf(src, anchor) : 1}  ${msg}`);
+    }
+
+    // (#116/R7) card labels must fit their card-face at the design scale —
+    // an authoring-time overflow that player.css's scale can never rescue.
+    // Check each diagram once; mono overflow fails CI, serif/display warns.
+    if (!overflowCheckedSvgs.has(svgRel)) {
+      overflowCheckedSvgs.add(svgRel);
+      diagramLabelCount += (svgSrc.match(/class="[^"]*\bcard-(?:label|sub)\b/g) ?? []).length;
+      for (const o of diagramLabelOverflowErrors(svgSrc, svgRel)) {
+        if (o.severity === 'error') errors.push(`${svgRel}:1  diagram label overflow — ${o.message}`);
+        else warnings.push(`${svgRel}:1  diagram label overflow (serif/display, soft) — ${o.message}`);
+      }
     }
   }
 
@@ -582,7 +599,8 @@ console.log(
   `validate-content: OK — ${lessonFiles.length} lesson(s); ` +
     `${scenarioIds.size} scenario(s) (${calloutAnchorCount} callout anchor(s) resolved, ` +
     `${scenarioScanCount} dialect-scanned), ` +
-    `${filmCount} film(s) (${filmActiveIdCount} active id(s) resolved), ` +
+    `${filmCount} film(s) (${filmActiveIdCount} active id(s) resolved, ` +
+    `${diagramLabelCount} diagram label(s) overflow-checked), ` +
     `${quizIds.size} quiz bank(s) (${quizAnchorCount} source_anchor(s) resolved), ` +
     `${diffScanCount} diff(s) dialect-scanned, ` +
     `${rosterLessons.size} roster row(s), ${milestoneCodes.size} milestone(s), ` +

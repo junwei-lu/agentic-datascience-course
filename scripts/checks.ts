@@ -257,6 +257,165 @@ export function diagramIds(svg: string): Set<string> {
   return ids;
 }
 
+/* ── diagram card-label overflow (#116/R7) ───────────────────────────────
+ *
+ * Authoring-time guard: a card label engraved wider than its box clips at
+ * the design scale, and SystemPlayer's `width:100%` scale is text/box
+ * ratio-invariant — so a label that overflows at 720×N overflows at every
+ * width. player.css needs no change; the fix is in the hand-authored SVG.
+ *
+ * Each card label `<text class="card-label">` (and the descriptive
+ * `card-sub`) lives inside a `<g … data-node="ID">` whose FIRST
+ * `<rect class="card-face">` is the box (a shared local coord space — the
+ * `transform` on the `<g>` moves the whole card, so label x and box width
+ * are in the same frame). We estimate each line's rendered width from its
+ * length, font-size, letter-spacing and font-family (IBM Plex Mono is a
+ * 0.6-em fixed pitch, so `factor = 0.62` is a hair conservative; serif /
+ * display glyphs are narrower and harder to predict, `factor = 0.52` and
+ * warn-only). With PAD = 8 the left/right ink edge must stay inside the
+ * card-face; a mono line that escapes is an error, a serif/display one a
+ * warning (the looser estimate can't carry a hard gate).
+ */
+
+/** A label/line that escaped its card box, with the numbers for the message. */
+export interface LabelOverflow {
+  /** error for mono (IBM Plex Mono) labels, warn for serif/display. */
+  severity: 'error' | 'warn';
+  message: string;
+}
+
+const SVG_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&apos;': "'",
+  '&#39;': "'",
+};
+
+/** Decode the handful of XML entities a hand-authored label can carry. */
+function decodeEntities(s: string): string {
+  return s.replace(/&(?:amp|lt|gt|quot|apos|#39);/g, (m) => SVG_ENTITIES[m] ?? m);
+}
+
+const attrOf = (tag: string, name: string): string | undefined =>
+  new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+
+/** IBM Plex Mono (and Menlo fallback) is a fixed-pitch 0.6-em monospace. */
+const isMono = (fontFamily: string | undefined): boolean => /mono/i.test(fontFamily ?? '');
+
+/**
+ * Estimate the rendered pixel width of one label line. IBM Plex Mono lays
+ * every glyph on a 0.6-em advance, so `len * fs * 0.62` is a hair over the
+ * true ink width (the +0.02 absorbs the trailing letter-spacing the engine
+ * adds after the last glyph); SVG `letter-spacing` adds `ls` between each of
+ * the `len-1` gaps. Serif/display faces are proportional and narrower, so a
+ * looser 0.52 only ever drives a warning.
+ */
+function estimateLineWidth(text: string, fs: number, ls: number, mono: boolean): number {
+  const len = text.length;
+  if (len === 0) return 0;
+  const factor = mono ? 0.62 : 0.52;
+  return len * fs * factor + (len - 1) * ls;
+}
+
+/**
+ * Flag every `card-label` / `card-sub` text that overflows its node's
+ * `card-face` box at the design scale. Pure: takes the SVG source and a file
+ * label (for messages), returns errors (mono overflow) and warns (serif /
+ * display overflow — the estimate is too loose to fail CI on).
+ *
+ * We walk the SVG with a depth-tracked `<g>` stack so a label is attributed
+ * to its nearest enclosing `data-node` group (glyph sub-`<g>`s and nested
+ * transforms are skipped — only the group's own first `card-face` sets the
+ * box width, and a label with no enclosing card-face node is ignored, e.g.
+ * the loose section captions outside any card). Multi-line labels honor each
+ * `<tspan>`'s own `x` (falling back to the parent `<text>` x).
+ */
+export function diagramLabelOverflowErrors(svg: string, file: string): LabelOverflow[] {
+  const PAD = 8;
+  const out: LabelOverflow[] = [];
+
+  interface Frame {
+    node: string;
+    boxW: number | undefined;
+    depth: number;
+  }
+  const stack: Frame[] = [];
+  let depth = 0;
+
+  const token =
+    /<g\b[^>]*>|<\/g>|<rect\b[^>]*?\/?>|<text\b([^>]*)>([\s\S]*?)<\/text>/g;
+  for (let m = token.exec(svg); m; m = token.exec(svg)) {
+    const s = m[0];
+    if (s.startsWith('</g')) {
+      if (stack.length > 0 && (stack[stack.length - 1] as Frame).depth === depth) stack.pop();
+      depth -= 1;
+      continue;
+    }
+    if (s.startsWith('<g')) {
+      depth += 1;
+      const node = attrOf(s, 'data-node');
+      if (node !== undefined) stack.push({ node, boxW: undefined, depth });
+      continue;
+    }
+    const top = stack[stack.length - 1];
+    if (top === undefined) continue; // text/rect outside any addressable node
+
+    if (s.startsWith('<rect')) {
+      const cls = attrOf(s, 'class') ?? '';
+      if (/\bcard-face\b/.test(cls) && top.boxW === undefined) {
+        const w = Number(attrOf(s, 'width'));
+        if (Number.isFinite(w)) top.boxW = w;
+      }
+      continue;
+    }
+
+    // <text …>
+    const cls = attrOf(s, 'class') ?? '';
+    const isLabel = /\bcard-label\b/.test(cls) || /\bcard-sub\b/.test(cls);
+    if (!isLabel || top.boxW === undefined) continue;
+
+    const fs = Number(attrOf(s, 'font-size'));
+    const ls = Number(attrOf(s, 'letter-spacing') ?? '0') || 0;
+    const anchor = attrOf(s, 'text-anchor') ?? 'start';
+    const mono = isMono(attrOf(s, 'font-family'));
+    const baseX = Number(attrOf(s, 'x'));
+    const boxW = top.boxW;
+    if (!Number.isFinite(fs)) continue;
+
+    const inner = m[2] ?? '';
+    const lines: { text: string; x: number }[] = [];
+    const tspanRe = /<tspan\b([^>]*)>([\s\S]*?)<\/tspan>/g;
+    let ts = tspanRe.exec(inner);
+    if (ts) {
+      for (; ts; ts = tspanRe.exec(inner)) {
+        const tx = attrOf(ts[0], 'x');
+        const x = tx !== undefined ? Number(tx) : baseX;
+        lines.push({ text: decodeEntities((ts[2] ?? '').trim()), x });
+      }
+    } else {
+      lines.push({ text: decodeEntities(inner.trim()), x: baseX });
+    }
+
+    for (const line of lines) {
+      if (line.text.length === 0 || !Number.isFinite(line.x)) continue;
+      const w = estimateLineWidth(line.text, fs, ls, mono);
+      const left = anchor === 'middle' ? line.x - w / 2 : anchor === 'end' ? line.x - w : line.x;
+      const right = left + w;
+      if (left < PAD || right > boxW - PAD) {
+        out.push({
+          severity: mono ? 'error' : 'warn',
+          message:
+            `${file}: node "${top.node}" label "${line.text}" est ${Math.round(w)}px ` +
+            `spans [${Math.round(left)},${Math.round(right)}] outside card 0..${boxW}`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
 /**
  * Build-time resolution of a film's steps against its diagram (the frozen
  * ruling extended from scenario anchors: "a dangling id fails CI, not the

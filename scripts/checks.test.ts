@@ -8,6 +8,7 @@ import {
   checkSectionOrder,
   COMPONENT_ANCHOR_IDS,
   diagramIds,
+  diagramLabelOverflowErrors,
   dialectViolations,
   filmStepErrors,
   hintLadderWarnings,
@@ -434,5 +435,96 @@ describe('hintLadderWarnings (>2 authored hints are never shown)', () => {
     const warns = hintLadderWarnings([withHints(['a', 'b', 'c'])]);
     expect(warns).toHaveLength(1);
     expect(warns[0]).toMatch(/step "launch" authors 3 hints — the ladder uses only the first 2/);
+  });
+});
+
+describe('diagramLabelOverflowErrors (#116/R7: card labels must fit their box)', () => {
+  const MONO = "var(--font-mono, 'IBM Plex Mono', Menlo, monospace)";
+  const SERIF = "var(--font-display, 'Spectral', Georgia, serif)";
+
+  // A node group: a card-face rect of width `boxW`, then the label text(s).
+  const node = (id: string, boxW: number, label: string): string =>
+    `<g class="pc-node" data-node="${id}" transform="translate(40 40)">` +
+    `<rect class="card-face" width="${boxW}" height="68" stroke-width="1.75"/>` +
+    label +
+    `</g>`;
+
+  const monoLabel = (text: string, x: number, fs = 9.5, ls = 0.6): string =>
+    `<text class="card-label" x="${x}" y="24" text-anchor="middle" font-family="${MONO}" ` +
+    `font-size="${fs}" letter-spacing="${ls}">${text}</text>`;
+
+  it('passes a label that fits inside its card-face', () => {
+    // f8 n-referee: "ISOLATED REFEREE" (16) in a 168 box — a fitting sibling.
+    const svg = `<svg>${node('n-referee', 168, monoLabel('ISOLATED REFEREE', 104))}</svg>`;
+    expect(diagramLabelOverflowErrors(svg, 'f8.svg')).toEqual([]);
+  });
+
+  it('flags an overflowing mono label as an error with the geometry', () => {
+    // f8 n-fleet: "ESTIMATION + ROBUSTNESS FLEET" (29) overruns the 232 box.
+    const svg = `<svg>${node('n-fleet', 232, monoLabel('ESTIMATION + ROBUSTNESS FLEET', 150))}</svg>`;
+    const errs = diagramLabelOverflowErrors(svg, 'f8.svg');
+    expect(errs).toHaveLength(1);
+    expect(errs[0].severity).toBe('error');
+    expect(errs[0].message).toMatch(/node "n-fleet" label "ESTIMATION \+ ROBUSTNESS FLEET"/);
+    expect(errs[0].message).toMatch(/outside card 0\.\.232/);
+  });
+
+  it('calibration: f8 n-fleet fails, its six fitting siblings pass (PAD=8)', () => {
+    const fleet = node('n-fleet', 232, monoLabel('ESTIMATION + ROBUSTNESS FLEET', 150));
+    const siblings = [
+      node('n-referee', 168, monoLabel('ISOLATED REFEREE', 104, 9.5, 0.8)),
+      node('n-triage', 168, monoLabel('TRIAGE BY SEVERITY', 84, 9.5, 0.8)),
+      node('n-revise', 184, monoLabel('REVISE IN WORKTREES', 112, 9.5, 0.6)),
+      node('n-rerun', 186, monoLabel('RE-RUN, HEADLESS', 118, 9.5, 0.6)), // tightest, right≈168
+      node('n-report', 176, monoLabel('REGENERATE REPORT', 110, 9.5, 0.6)),
+      node('n-score', 132, monoLabel('SCORE CONVERGENCE', 66, 9, 0.6)),
+    ].join('');
+    const errs = diagramLabelOverflowErrors(`<svg>${fleet}${siblings}</svg>`, 'f8.svg');
+    expect(errs.map((e) => e.message)).toHaveLength(1);
+    expect(errs[0].message).toMatch(/node "n-fleet"/);
+  });
+
+  it('passes a tspan-wrapped label whose lines each fit', () => {
+    // the n-fleet fix: two lines, each well inside the 232 box.
+    const wrapped =
+      '<text class="card-label" x="150" y="24" text-anchor="middle" ' +
+      `font-family="${MONO}" font-size="9.5" letter-spacing="0.6">` +
+      '<tspan x="150" y="24">ESTIMATION +</tspan>' +
+      '<tspan x="150" y="36">ROBUSTNESS FLEET</tspan></text>';
+    const svg = `<svg>${node('n-fleet', 232, wrapped)}</svg>`;
+    expect(diagramLabelOverflowErrors(svg, 'f8.svg')).toEqual([]);
+  });
+
+  it('decodes entities before measuring (&amp; is one glyph, not five)', () => {
+    // "A & B" is 5 chars; the raw "A &amp; B" must not be measured as 9.
+    const svg = `<svg>${node('n-x', 140, monoLabel('A &amp; B', 70))}</svg>`;
+    expect(diagramLabelOverflowErrors(svg, 'f.svg')).toEqual([]);
+  });
+
+  it('ignores text outside any data-node and inner glyph sub-groups (nested transforms)', () => {
+    // A loose caption (no enclosing card-face node) + a glyph <g> with no
+    // card-face must both be skipped — only the node's own card-face counts.
+    const svg =
+      '<svg>' +
+      '<text class="card-label" x="20" y="22" font-family="' +
+      MONO +
+      '" font-size="9.5">A VERY LONG LOOSE SECTION CAPTION OUTSIDE ANY CARD</text>' +
+      '<g class="pc-node" data-node="n-y" transform="translate(40 40)">' +
+      '<rect class="card-face" width="200" height="72"/>' +
+      '<g class="card-glyph" transform="translate(8 12)"><path d="M0 0h10"/></g>' +
+      monoLabel('FITS FINE', 100) +
+      '</g></svg>';
+    expect(diagramLabelOverflowErrors(svg, 'f.svg')).toEqual([]);
+  });
+
+  it('only warns (never errors) on a serif/display overflow', () => {
+    // A serif label wide enough to overflow → warn-only (looser estimate).
+    const svg =
+      `<svg>${node('n-z', 120, '<text class="card-label" x="60" y="24" text-anchor="middle" ' +
+        `font-family="${SERIF}" font-size="11" letter-spacing="1">` +
+        'AN OVERLONG DISPLAY TITLE LINE</text>')}</svg>`;
+    const errs = diagramLabelOverflowErrors(svg, 'f.svg');
+    expect(errs.length).toBeGreaterThan(0);
+    expect(errs.every((e) => e.severity === 'warn')).toBe(true);
   });
 });

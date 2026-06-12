@@ -196,3 +196,16 @@ The **Instrument Plate** (tool × language → `<html data-tool data-lang>`) dri
 - axe JSON: `/tmp/gate5/axe-summary.json` (transient); results tabulated above.
 - Scenario driver: `scripts/gate5-drive-scenarios.ts` (committed) → 12/12 `complete`.
 - Screenshots (committed): `docs/gate-screenshots/{d-hub,d1,d2,d3,d4}-360.png`, `home-map-d-live-1440.png`, `d4-climax-1000.png`.
+
+---
+
+## Resolution — LAUNCH
+
+All three blockers cleared (PRs #77, #78; scratch cleanup #79):
+- **#73** D3 checkpoint: `<Quiz>` added; new validator rule `quizPresenceErrors` makes quizId⟺`<Quiz>` a CI failure so the class can't recur.
+- **#74** CLS: root cause was the top-strip Ledger/Roster reveal + JournalDots hydration growing the header ~9px (a site-wide regression introduced by #60, after A4's C2 measurement). Reserved the settled header height. **d1/d4 → perf 95 / CLS 0.004**; the A–C regression repaired too.
+- **#75** 360px: `minmax(0,1fr)` fleet/cost grids, scrollable TranslationGuide table, IncidentReport stamp wrap, `min-width:0` on DualSpotlight/mgate — all D pages 0 overflow.
+
+Already-passing at first gate: 12/12 scenarios both tools; the climax beats (isolated adviser, worktree counterfactual, loop-vs-Goal, CAUGHT BY THE REFEREE + Incident Report #2); Grand Central live with d1–d4 link-resolving; axe 0 critical/serious; linkinator 0 broken; CSS per-page <30KB.
+
+**Unit D LAUNCHED.** Deploy green; all D pages live.

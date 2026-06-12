@@ -1,0 +1,11 @@
+# Lab-roster row for F1 — the capstone. It does not absorb a single seat; it
+# absorbs the WHOLE LAB, orchestrated: the principal investigator who stops
+# running the research and designs the system that runs it, sends the results
+# to a referee whose job is to doubt them, and stays in the circuit only at
+# the claims. The numbers contrast a serialized chain of manual passes against
+# a loop that iterates unattended under a budget cap and a human gate.
+lesson: f1
+role: "the whole lab, orchestrated — the PI who designs the system instead of doing the work"
+feature: "the research loop (/loop ↔ Goal Mode / @codex) orchestrating fleet → referee → headless re-run → regenerated report, under report-don't-act guardrails, a hard budget cap, and a human gate on substantive decisions only"
+humanTime: "each revision is a serialized chain — re-spec, re-estimate, re-table, rewrite the paragraph, re-read the abstract — correct only as of the last manual pass, on a Sunday; a real reviewer round is days of hand-carried edits"
+agentTime: "the loop runs two iterations to convergence in one supervised sitting; the human stands at exactly one gate (approve dropping the post-treatment control) while the mechanical fixes proceed unattended"

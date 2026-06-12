@@ -1,0 +1,3 @@
+# Journal prompt for F1 — data copy of the inline <JournalPrompt>; feeds /journal/.
+lesson: f1
+prompt: "Record the loop's run: how many iterations it took to converge, which finding it fixed on its own and which it gated for you, and what the headline coefficient was before and after the endogenous control came off. Then write the one sentence that is the capstone's argument — what the lasting artifact actually is."

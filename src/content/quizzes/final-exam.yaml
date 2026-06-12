@@ -1,0 +1,327 @@
+# The Cumulative Final Exam (quiz/v1) — the whole course, both tools, all
+# eight question types, sampled across Units A–F. Embedded in F1's exam beat
+# via a SECOND, nested <Quiz id="final-exam" /> (the f1 page's primary bank is
+# `f1`; this bank has no owning lesson, so it renders ungated — isQuizUnlocked
+# returns true when scenarioIds is empty). The section-order checker counts
+# only TOP-LEVEL <Quiz> tags, so this one is nested in a <div> to stay legal.
+#
+# `lesson` must match ^[A-F]\d$; it is "F1" because the bank lives on the F1
+# page. All eight types appear (mcq, multi, predict_output, what_next,
+# config_read, spot_flaw, order, match). concept_tags sample the frozen
+# taxonomy broadly. Every source_anchor resolves against a SHIPPED lesson
+# page — Unit E pages do not exist yet, so E-flavored questions either anchor
+# to F1's "system assembled" (which carries E's contracts) or omit the anchor
+# (source_anchor is optional).
+id: final-exam
+lesson: "F1"
+pass_threshold: 0.8
+questions:
+  # ── 1 · A2 · mcq · prompting ─────────────────────────────────────────────
+  - id: fx-01
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [context.hygiene, sessions.planning]
+    stem_md: "An agent's context window has filled with the back-and-forth of a long exploratory session and its answers are drifting. What is the right move before continuing?"
+    options:
+      - id: a
+        text_md: "Compact or summarize-and-continue — collapse the history to its decisions and keep working with a clean context"
+        feedback_md: "Correct. Context hygiene (A2): when the window fills with noise, summarize the session down to its conclusions so the agent reasons from signal, not transcript clutter."
+      - id: b
+        text_md: "Paste the entire transcript back in so the agent does not forget anything"
+        feedback_md: "Re-feeding the full transcript makes the problem worse — more noise, not less. The point is to keep the decisions and drop the back-and-forth."
+      - id: c
+        text_md: "Lower the model's reasoning effort so it runs cheaper"
+        feedback_md: "Cheaper reasoning does not fix a polluted context; it just reasons worse over the same noise. Compaction addresses the actual cause."
+    answer: [a]
+    explanation_md: "A long session accumulates noise; compaction keeps the conclusions and discards the clutter so the agent reasons from signal."
+    source_anchor: "/units/a/a2/#context-hygiene"
+
+  # ── 2 · B1 · match · instruction files (dialect) ─────────────────────────
+  - id: fx-02
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [context.instruction-files, contracts.provenance]
+    stem_md: "Match each tool to the file where its always-on lab manual lives."
+    pairs:
+      - { left_md: "Claude Code's project manual", right_md: "CLAUDE.md" }
+      - { left_md: "Codex's project manual", right_md: "AGENTS.md" }
+    explanation_md: "Both tools read a committed, always-on instruction file at the project root — CLAUDE.md for Claude Code, AGENTS.md for Codex. Same job, different filename; the manual is the lab's standing context."
+    source_anchor: "/units/b/b1/#two-dialects-for-the-same-manual"
+
+  # ── 3 · B3 · config_read · safety profiles ──────────────────────────────
+  - id: fx-03
+    type: config_read
+    tool: both
+    difficulty: core
+    concept_tags: [safety.profiles, safety.unattended]
+    stem_md: "A pipeline-profile agent is launched to run an overnight estimation. Given the profile below, what happens when it tries to write outside results/?"
+    code_md: |
+      ```text
+      profile: pipeline
+      writes: [results/, data/processed/]
+      network: off
+      ```
+    options:
+      - id: a
+        text_md: "The write is refused — the profile scopes writes to results/ and data/processed/, and a write elsewhere is blocked"
+        feedback_md: "Correct. A named safety profile (B3) is a contained blast radius: the pipeline profile permits writes only under the listed paths, so a stray write outside them is refused, not silently allowed."
+      - id: b
+        text_md: "The write succeeds with a warning — profiles are advisory"
+        feedback_md: "Profiles are enforced, not advisory. The whole point of scoping writes is that an out-of-scope write cannot happen, even unattended at 3 a.m."
+      - id: c
+        text_md: "The agent asks for approval before writing anywhere"
+        feedback_md: "Under a non-interactive pipeline profile there is no human to ask; the scope is the safety mechanism, and an out-of-scope write is refused outright."
+    answer: [a]
+    explanation_md: "A safety profile scopes what the agent may touch. The pipeline profile permits writes only under results/ and data/processed/; anything else is refused — that is what makes unattended runs safe."
+    source_anchor: "/units/b/b3/#two-named-profiles"
+
+  # ── 4 · C1 · mcq · skills ────────────────────────────────────────────────
+  - id: fx-04
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [skills.anatomy, skills.judgment]
+    stem_md: "What is the durable value of writing a procedure as a skill rather than re-prompting it each session?"
+    options:
+      - id: a
+        text_md: "The lab's judgment is codified so it outlives any one session — the same method runs the same way every time it is invoked"
+        feedback_md: "Correct. A skill captures how the lab decides (C1): the procedure, its rationales, and its triggers, written once and invoked by name, so the judgment is reused rather than re-improvised."
+      - id: b
+        text_md: "Skills run faster than prompts because they skip the model"
+        feedback_md: "A skill still runs through the model; its value is consistency and reuse of judgment, not bypassing inference."
+      - id: c
+        text_md: "Skills remove the need for an instruction file"
+        feedback_md: "Skills and the instruction file do different jobs — the manual is standing context; a skill is an invokable procedure. One does not replace the other."
+    answer: [a]
+    explanation_md: "A skill codifies how the lab decides so the judgment outlives the session and runs consistently every time it is invoked."
+    source_anchor: "/units/c/c1/#anatomy-of-a-skill"
+
+  # ── 5 · C2 · order · hook lifecycle ──────────────────────────────────────
+  - id: fx-05
+    type: order
+    tool: cc
+    difficulty: core
+    concept_tags: [hooks.events, enforcement-vs-prompting]
+    stem_md: "A PostToolUse contract hook guards a data write. Order the events from the agent's action to the outcome."
+    items:
+      - { id: write, text_md: "The agent runs a tool that writes data/processed/panel.parquet" }
+      - { id: fire, text_md: "The PostToolUse hook fires on the completed write" }
+      - { id: check, text_md: "The hook script checks the schema contract (columns, null rates, row delta)" }
+      - { id: exit, text_md: "The hook exits non-zero on a violation, blocking the step" }
+      - { id: surface, text_md: "The failure surfaces to the agent, which must fix the write before proceeding" }
+    answer: [write, fire, check, exit, surface]
+    explanation_md: "The hook fires after the tool acts, runs its check, and a non-zero exit blocks the step and surfaces the failure. Enforcement, not a prompt: the rule runs every time, whether or not anyone is watching."
+    source_anchor: "/units/c/c2/#blocking-vs-advisory"
+
+  # ── 6 · C3 · mcq · mcp / when-to-use ─────────────────────────────────────
+  - id: fx-06
+    type: mcq
+    tool: both
+    difficulty: stretch
+    concept_tags: [mcp.when-to-use, project.schema-drift]
+    stem_md: "You want the agent to explore a DuckDB warehouse's schema and build the analysis panel. When is registering an MCP server the right call rather than just handing it a SQL file?"
+    options:
+      - id: a
+        text_md: "When the agent needs to query the live schema repeatedly and interactively — MCP gives it a durable, typed connection to explore, not a one-shot script"
+        feedback_md: "Correct (C3). MCP is for giving the agent a standing capability — here, an interactive connection to the warehouse it can probe as it builds the panel — rather than a single canned query."
+      - id: b
+        text_md: "Always — MCP is strictly better than running SQL directly"
+        feedback_md: "MCP earns its place when the agent needs a durable interactive capability; for a one-shot query a plain SQL file is simpler and more auditable. The honest sidebar in C3 makes exactly this point."
+      - id: c
+        text_md: "Never for data work — MCP is only for web browsing"
+        feedback_md: "MCP registers many kinds of servers, including database connections. The question is whether the agent needs a standing, interactive capability — which warehouse exploration is."
+    answer: [a]
+    explanation_md: "Register an MCP server when the agent needs a durable, interactive capability (like exploring a live warehouse schema), not for a one-shot query a plain script handles better."
+    source_anchor: "/units/c/c3/#registering-a-server"
+
+  # ── 7 · D2 · multi · worktrees ───────────────────────────────────────────
+  - id: fx-07
+    type: multi
+    tool: both
+    difficulty: core
+    concept_tags: [worktrees.isolation, agents.fleets]
+    stem_md: "Which statements about giving each parallel workstream its own worktree are correct? (Select all.)"
+    options:
+      - id: a
+        text_md: "A code-touching variant gets its own worktree so its edits never collide with another lane's"
+        feedback_md: "Correct. Worktrees isolate state: a lane that changes code works in its own tree and combines through review, so parallel work never overwrites itself."
+      - id: b
+        text_md: "Results-only lanes that obey the results contract can safely share one tree, because the contract guarantees they never write the same path"
+        feedback_md: "Correct. Read-only fan-out is cheap: the results/{id}/ contract means each lane writes its own directory, so they can share a tree. Code-touching lanes cannot."
+      - id: c
+        text_md: "A worktree makes the estimation itself run faster"
+        feedback_md: "Worktrees isolate state; they do not accelerate computation. The benefit is a contained blast radius and collision-free parallelism, not wall-clock speed."
+      - id: d
+        text_md: "A long run that dies mid-write in its own worktree leaves a deletable directory, not corrupted state in your main tree"
+        feedback_md: "Correct. The worktree turns an inevitable 3 a.m. failure into a directory you delete, instead of a forensic morning untangling half-written state in your main checkout."
+    answer: [a, b, d]
+    explanation_md: "Worktrees isolate state so code-touching lanes never collide and a failure is a deletable directory; results-only lanes under the contract can share a tree. They isolate, they do not accelerate."
+    source_anchor: "/units/d/d2/#worktree-discipline-for-analysis-projects"
+
+  # ── 8 · D3 · predict_output · loop cadence ───────────────────────────────
+  - id: fx-08
+    type: predict_output
+    tool: cc
+    difficulty: core
+    concept_tags: [agents.loop, automation.routines]
+    stem_md: "An estimation log updates every ~20 minutes. You supervise it with a /loop set to a 2-minute cadence. What do you wake up to?"
+    code_md: |
+      ```text
+      /loop 2m Read the tail of results/logs/run.log. If SEs diverge, the
+      likelihood plateaus, or the process died, stop and report. Otherwise
+      reply OK and nothing else.
+      ```
+    options:
+      - id: a
+        text_md: "A clean single report — frequent checks just mean faster detection at no cost"
+        feedback_md: "A 2-minute cadence on a 20-minute log produces ~10 OKs between every real update — token cost, and a supervisor you stop reading. The cost is real."
+      - id: b
+        text_md: "Dozens of token-burning OKs that bury the one report that matters"
+        feedback_md: "Correct. The loop's signature failure: cadence mismatched to how fast the watched thing changes. Match the interval to the log, not to your anxiety."
+      - id: c
+        text_md: "Nothing — re-reading an unchanged log is free"
+        feedback_md: "Each check is a real agent turn: it reads, reasons, replies. Re-reading an unchanged log ten times still costs ten turns."
+    answer: [b]
+    explanation_md: "Loops spam when the cadence is faster than the watched thing changes. The interval is an empirical question — how fast does the log actually move — not a default."
+    source_anchor: "/units/d/d3/#the-decision-rubric"
+
+  # ── 9 · D4 · spot_flaw · endogenous control ──────────────────────────────
+  - id: fx-09
+    type: spot_flaw
+    tool: both
+    difficulty: stretch
+    concept_tags: [project.leakage, contracts.results]
+    stem_md: "A robustness specification reads suspiciously precise. One line on the right-hand side is doing something no honest control should. Which line is the flaw?"
+    code_md: |
+      ```python
+      # spec s13: precipitation elasticity of log demand
+      y = log_pickups
+      rhs = [precip_mm]
+      rhs += fixed_effects(['zone', 'hour_of_day', 'date'])
+      rhs += [log_city]   # same-hour citywide demand
+      fit(y, rhs, cluster='zone')
+      ```
+    options:
+      - id: a
+        text_md: "`rhs += [log_city]` — same-hour citywide demand is a post-treatment control; weather acts on demand THROUGH aggregate volume, so conditioning on it disables the very channel being estimated"
+        feedback_md: "Correct. This is the endogenous control from D4: log_city is downstream of precipitation, so adding it absorbs the variance precip works through. The estimate did not get more precise — it got disabled, leaving a deceptively tight CI."
+      - id: b
+        text_md: "`cluster='zone'` — clustering on zone is the flaw"
+        feedback_md: "Clustering standard errors on zone is standard and correct for panel data; it is not the flaw. The problem is a regressor that should not be on the right-hand side at all."
+      - id: c
+        text_md: "`fixed_effects(['zone', 'hour_of_day', 'date'])` — three sets of fixed effects is too many"
+        feedback_md: "Zone, hour-of-day, and date fixed effects are a reasonable, defensible structure. The flaw is the post-treatment control added after them."
+    answer: [a]
+    explanation_md: "An endogenous, post-treatment control (same-hour citywide demand) absorbs the variance the treatment works through — a judgment error no schema check or hook can catch, which is why a referee exists. Dropping it recovers the honest estimate (+0.004 → +0.009)."
+    source_anchor: "/units/d/d4/#the-referee-catches-it"
+
+  # ── 10 · E1 · what_next · headless / replication (anchored to F1) ─────────
+  - id: fx-10
+    type: what_next
+    tool: both
+    difficulty: core
+    concept_tags: [headless.invocation, project.replication]
+    stem_md: "A reviewer asks whether your result reproduces. You run the analysis headlessly from a clean clone and it builds the panel, fits the models, and writes the figures with no human at the keyboard. What does this prove, and what is the next step?"
+    transcript_md: |
+      ```text
+      $ git clone … weather-mobility && cd weather-mobility
+      $ make replicate
+      → environment rebuilt from uv.lock
+      → agent (headless) built panel, fit models, wrote figures
+      → results match the committed manifest hashes. PASS.
+      ```
+    options:
+      - id: a
+        text_md: "It proves the result reproduces from nothing — the agent ran as a callable function in a fresh checkout — so the replication package is the artifact you ship alongside the paper"
+        feedback_md: "Correct. Running the agent headlessly (claude -p / codex exec) from a clean clone is the E1 self-test: it proves the analysis rebuilds itself, and that self-testing package is what makes the result trustworthy and shippable."
+      - id: b
+        text_md: "It proves the figures look right, but reproduction still needs a human to re-run each step by hand"
+        feedback_md: "The whole point of a headless replicate target is that no human re-runs anything — the agent is a function the clean clone calls. Hand re-running is exactly what it eliminates."
+      - id: c
+        text_md: "It proves nothing until the paper is peer-reviewed"
+        feedback_md: "Reproducibility from a clean clone is established by the passing replicate run itself; peer review is a separate process. The fresh-clone self-test is the technical proof."
+    answer: [a]
+    explanation_md: "Running the agent headlessly from a fresh clone proves the analysis reproduces itself; the self-testing replication package is the artifact you ship with the paper. In F1 this gates the whole result."
+    source_anchor: "/units/f/f1/#the-system-assembled"
+
+  # ── 11 · E2 · mcq · scheduled chores / report-don't-act (anchored F1) ─────
+  - id: fx-11
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [automation.routines, safety.unattended]
+    stem_md: "You put the lab's monthly data-refresh chore on a schedule. Under the 'report, don't act' discipline, what does the scheduled run do when it finds the new month's file has an unexpected extra column?"
+    options:
+      - id: a
+        text_md: "It stops, reports the schema change, and waits — it does not silently 'fix' the panel or drop the column on its own"
+        feedback_md: "Correct. Report, don't act (E2 / F1's guardrails): a scheduled chore surfaces a problem for a human rather than autonomously altering data. Silently dropping a column is exactly the unattended action the discipline forbids."
+      - id: b
+        text_md: "It drops the extra column and continues, since the schema must match the old panel"
+        feedback_md: "Silently reshaping incoming data is the failure 'report, don't act' exists to prevent — the change might be meaningful, and a person must decide. The chore reports; it does not act."
+      - id: c
+        text_md: "It deletes the new file so the panel stays unchanged"
+        feedback_md: "Destroying incoming data unattended is worse, not better. The scheduled run's job is to detect and report the drift, leaving the decision to a human."
+    answer: [a]
+    explanation_md: "A scheduled chore runs unattended under 'report, don't act': it detects schema drift and surfaces it for a person, never silently reshaping or destroying data. This is the same discipline the F1 loop turns on itself."
+    source_anchor: "/units/f/f1/#the-shared-guardrails"
+
+  # ── 12 · F1 · mcq · the budget cap ───────────────────────────────────────
+  - id: fx-12
+    type: mcq
+    tool: both
+    difficulty: core
+    concept_tags: [agents.loop, safety.unattended]
+    stem_md: "Why is a hard budget cap non-negotiable in the research loop, even when a clean convergence condition is also set?"
+    options:
+      - id: a
+        text_md: "Because a referee always finds something — the cap is the stopping rule that holds when convergence does not"
+        feedback_md: "Correct. Convergence handles the healthy case; the cap is the backstop for the case where the loop keeps finding (or fabricating) marginal findings and would otherwise grind a finished result smooth at your expense."
+      - id: b
+        text_md: "Because the cap makes each iteration run faster"
+        feedback_md: "The cap limits total spend; it does not speed up an iteration. Its job is to stop the loop, not to accelerate it."
+      - id: c
+        text_md: "Because without it the loop cannot open a pull request"
+        feedback_md: "The PR / review surface is independent of the budget cap. The cap exists to bound spend on a loop that might not converge on its own."
+    answer: [a]
+    explanation_md: "Convergence is the intended stop; the budget cap is the backstop when it does not happen. A referee always finds something, so an uncapped loop can optimize a finished result indefinitely."
+    source_anchor: "/units/f/f1/#the-shared-guardrails"
+
+  # ── 13 · F1 · multi · the system's contracts (cross-unit) ────────────────
+  - id: fx-13
+    type: multi
+    tool: both
+    difficulty: stretch
+    concept_tags: [contracts.results, contracts.provenance, project.replication]
+    stem_md: "The F1 system composes the prior units as contracts between parts. Which of these are tool-neutral project discipline that hold regardless of which primitive drives the loop? (Select all.)"
+    options:
+      - id: a
+        text_md: "The results contract — each fleet lane writes results/{id}/ and nothing else"
+        feedback_md: "Correct. The results contract is project discipline (D4), not a feature of /loop or Goal Mode; it is what makes the fan-out reconstructable and the report regenerable under either tool."
+      - id: b
+        text_md: "The isolated referee that argues from evidence (file, line, number)"
+        feedback_md: "Correct. The referee is tool-neutral: an isolated critic that demands evidence would catch the same endogenous control no matter which fleet ran it."
+      - id: c
+        text_md: "The human gate on substantive decisions"
+        feedback_md: "Correct. The gate is policy, not a primitive: a person owns claim-changing decisions whether the loop is a /loop prompt or a Goal Mode run."
+      - id: d
+        text_md: "The exact slash-command syntax of the loop primitive"
+        feedback_md: "This is the one tool-SPECIFIC item — /loop vs Goal Mode vs @codex differ in dialect. The contracts, referee, gate, and cap are what survive whichever primitive wins."
+    answer: [a, b, c]
+    explanation_md: "The results contract, the isolated referee, the human gate, the regenerated report, and the budget cap are project discipline that holds under either tool. The loop primitive's syntax is the one thing that is tool-specific."
+    source_anchor: "/units/f/f1/#the-system-assembled"
+
+  # ── 14 · F1 · match · loop ↔ Goal Mode (Tier-2 contrast) ─────────────────
+  - id: fx-14
+    type: match
+    tool: both
+    difficulty: core
+    concept_tags: [agents.loop, automation.routines]
+    stem_md: "Match each job in the research loop to how each tool reaches it."
+    pairs:
+      - { left_md: "Claude Code drives the iteration by…", right_md: "a recurring, self-paced /loop prompt you author and can re-read" }
+      - { left_md: "Codex drives the iteration by…", right_md: "a Goal Mode objective, or an @codex issue loop that opens a PR per iteration" }
+      - { left_md: "Either tool gates a substantive decision by…", right_md: "stopping and waiting for a human before acting on a claim-changing finding" }
+    explanation_md: "Local scripted recurrence (/loop) versus managed objective-driven delegation (Goal Mode / @codex) — neither offers the other's primitive natively. The gate on substantive decisions is shared discipline, identical under both."
+    source_anchor: "/units/f/f1/#the-research-loop"

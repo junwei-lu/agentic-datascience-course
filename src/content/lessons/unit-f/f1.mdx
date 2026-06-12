@@ -1,0 +1,551 @@
+---
+title: "Automatic Research: Closing the Loop"
+unit: f
+lesson: "F1"
+level: capstone
+duration: 150
+absorbs: "the whole lab, orchestrated — the PI who designs the system instead of doing the work"
+milestone: "F1"
+tier: mixed
+spotlightOwner: null
+rCoverage: none
+features: [loop, goal-mode, orchestration, referee, report, replication, accounting]
+scenarioIds: [f1-research-loop-cc, f1-research-loop-cx]
+quizId: f1
+draft: false
+math: false
+---
+
+<Pain>
+The result is finished, which is to say it is finished until you touch it
+again. It is Sunday. The estimate is on disk, the figures are current,
+the draft reads cleanly, and you know — the way you know the milk is
+about to turn — that the whole arrangement is true only as of the last
+time you ran it by hand. A reviewer's question on Tuesday will mean a new
+specification, which means a re-estimate, which means a new table, which
+means a paragraph rewritten to match the table, which means re-reading the
+abstract to check it still says what the numbers now say. Each of those
+steps is a thing you do, in order, alone, and the report is correct for
+exactly as long as the chain holds.
+
+You have done this chain forty times. You are good at it. That is the
+problem: being good at a chain of manual passes means the quality of the
+work is capped at the quality of your last manual pass, on a Sunday, tired,
+with the milk turning. The senior people you trained under did not work
+this way at the end. They stopped running the regressions. They designed
+the thing that ran the regressions, sent the results to someone whose job
+was to doubt them, and read what came back. Their lasting contribution was
+not the last clean table. It was a process that kept producing clean
+tables after they had gone home — a machine for being doubted on schedule,
+which is most of what a result needs and the one thing a tired person on a
+Sunday cannot reliably supply.
+</Pain>
+
+<WhyWhen notFor="a one-shot answer you will never revisit — a back-of-envelope number for a meeting tomorrow does not need a loop, a referee, or a replication package, and standing one up for it is the expensive theatre of building a printing press to write a postcard">
+Everything in this course was a part. A1–A2 made the agent obey a brief.
+Unit B gave the lab a written manual and a reproducible home. Unit C made
+the rules enforce themselves and taught the agent the schema. Unit D
+dispatched a fleet under a results contract and stood up a referee that
+argues from evidence. Unit E made the agent a callable function, put the
+chores on a schedule, and shipped the methodology as a kit. **F1 composes
+all of it into one system that runs the research on a loop and improves
+its own result.**
+
+The thing being absorbed here is not another role. It is the *posture* of
+the principal investigator who has stopped doing the research and started
+designing the system that does it: who writes the loop, sets the budget,
+decides which questions a machine may answer and which must pause for a
+person, and then reads what the system brings back. The research loop is
+the payoff of the whole curriculum because it is the first artifact that
+keeps improving the result *after you leave the keyboard* — and because
+the discipline that makes it safe (report, don't act; a hard budget cap;
+a human gate on substantive decisions only) is the same discipline every
+prior unit was rehearsing.
+
+It runs at the very end of the pipeline — after the panel is built, the
+specifications are written, and the referee exists — because a loop is only
+as good as the parts it orchestrates. Closing the loop is the last thing
+you build, and the first thing that outlives you.
+</WhyWhen>
+
+<Mechanics>
+
+<Callout kind="field-note">
+This is a capstone in orchestration, not a new statistical method — the
+estimation it loops over can be fit in Python or R without changing a line
+of the loop, the contracts, or the gate. So this page declares no R
+variants and spends its budget on the architecture: how the parts compose,
+and where a person stays in the circuit. The statistics it improves are the
+ones you already built in Units C and D.
+</Callout>
+
+### The system assembled
+
+Read the prior five units not as topics but as **contracts between parts**.
+Each unit shipped one component and, more importantly, one interface the
+next part could rely on without asking permission:
+
+| Unit | The part | The contract it exposes |
+| --- | --- | --- |
+| A | a directed agent | a brief in, an artifact out |
+| B | the lab manual + reproducible home | one command rebuilds the environment from text |
+| C | self-enforcing rules + a schema-aware agent | every write is checked; the data shape is known |
+| D | a fleet + a results contract + a referee | each lane writes `results/{id}/`, nothing else; an isolated critic argues from evidence |
+| E | a callable agent + schedules + a kit | `claude -p` / `codex exec` runs the analysis headless from a clean clone |
+
+The system is what you get when these interfaces line up end to end:
+the **fleet** (D4) produces estimates under the **results contract**;
+the **referee** (D4) reads those results plus the draft and files evidenced
+findings; the **headless agent** (E1) re-runs only the affected work; the
+**report** is rebuilt from the artifacts so it cannot drift; the
+**replication package** (E1) proves the whole thing rebuilds from nothing.
+No part reaches inside another. That is the only reason the next thing — a
+control loop wrapped around all of them — is even possible.
+
+<SystemPlayer id="f8-research-loop" />
+
+The film above is the architecture in one closed cycle. The rest of this
+lesson is the two ways to drive that cycle, the discipline that keeps it
+safe, and the accounting that proves it ran.
+
+### The research loop
+
+The loop is the new primitive, and it is the same check-versus-destination
+split you met supervising overnight runs in D3 — now wrapped around the
+whole lab instead of a single estimation. One tool composes the iteration
+from a recurring, self-paced check you author; the other hands the runtime
+an objective and stopping rules and lets it drive. Both reach the same
+closed cycle. Neither hides from the other — the contrast is the lesson, so
+read both spotlights even on your own tool.
+
+<DualSpotlight>
+  <Spotlight tool="cc" title="/loop — you orchestrate the iteration">
+
+`/loop` is a recurring, self-paced prompt. Here the prompt is not a
+one-line log check (that was D3) — it is *the entire research iteration*,
+written as a checklist the agent re-runs until a stopping condition holds:
+
+```text title="the research loop, in one recurring prompt"
+> /loop  Run one research iteration:
+  1. Fan out the specification fleet (workflow over specifications.csv);
+     gate each lane on the results contract.
+  2. Run the referee subagent over results/ + the report draft. It must
+     cite file, line, and number for every finding.
+  3. Triage findings by severity. Auto-fix LOW findings (renames, stale
+     maps). For any HIGH finding, STOP and ask me to approve the change
+     before acting — do not drop a specification on your own.
+  4. Re-run only the affected lanes headlessly; regenerate the report
+     with `make report`.
+  5. If the worst remaining severity is 0, stop — converged. Otherwise
+     loop. Hard stop at $40 of spend regardless.
+```
+
+The design burden is the whole iteration written down: what runs, who
+reviews it, what severity routes where, what counts as converged, and what
+caps the spend. Three properties make a research loop survivable, and they
+are the same three that made an overnight loop survivable in D3 — scaled up
+to the lab:
+
+- **Checkable convergence** — "worst severity is 0" is a condition the
+  referee scores, not a vibe. "Make the result better" is not a stopping
+  rule; it is an invitation to optimize forever.
+- **Bounded by a gate** — the loop may auto-fix mechanical findings; it may
+  *not* drop a specification, reword a claim, or change the abstract without
+  you. Substantive decisions pause for a person. (The next section names
+  the line.)
+- **Capped** — the `$40` hard stop is load-bearing. A loop with no budget
+  cap and a referee that always finds *something* is a machine for spending
+  a grant on diminishing returns.
+
+The composability is the capstone's whole argument: the same `/loop`
+primitive that watched a download in D3 now drives a fleet, a referee, a
+headless re-run, and a report build. You did not buy a research-loop
+feature. You wrote the lab's iteration down and handed it to a loop.
+
+  </Spotlight>
+  <Spotlight tool="cx" title="Goal Mode + @codex — you set the destination">
+
+Goal Mode (GA) drives toward an objective for as long as it takes, choosing
+its own intermediate steps; the GitHub `@codex` integration runs the same
+cycle as an **issue loop**, where each iteration is a cloud task that opens
+a reviewable pull request. The research iteration becomes a destination plus
+abort criteria:
+
+```text title="the research loop, as a goal + an issue loop"
+Goal: drive the weather-mobility result to convergence.
+One iteration = fan out the specification fleet under the results
+contract, run the referee over results/ and the report draft, triage its
+findings by severity, fix LOW findings, regenerate the report, and score
+convergence (worst remaining severity).
+
+Stopping rules:
+- Converged when the worst referee severity is 0 — then stop and report.
+- For any HIGH finding, STOP and open an issue for my approval before
+  acting. Never drop a specification or edit the abstract autonomously.
+- Hard stop at $40 of spend.
+
+@codex: run each iteration as a cloud task; open a PR per iteration so the
+diff is reviewable, and tag me on any HIGH finding.
+```
+
+The design burden is *destination-shaped*: you write the success criterion
+(severity 0), the abort criteria (the HIGH-finding gate, the budget cap),
+and the review surface (a PR per iteration). Three properties make the goal
+survivable, mirroring the loop's:
+
+- **A measurable objective** — "worst severity is 0" is checkable at review
+  time; "improve the robustness" is creative accounting waiting to happen.
+- **Explicit gates and aborts** — the HIGH-finding pause and the spend cap
+  are not decoration. An objective-driven run with no abort optimizes
+  through the night, including through the decisions it should have woken
+  you for.
+- **A reviewable surface** — one PR per iteration makes the morning a diff,
+  not an investigation. The `@codex` issue loop turns each cycle into a unit
+  of review you can approve, request changes on, or close.
+
+The managed delegation is the point: hours of multi-step iteration from one
+written brief, with the review surface built in — closer to chairing a lab
+than running a checklist.
+
+  </Spotlight>
+  <TranslationGuide
+    rows={[
+      {
+        job: 'drive the research iteration',
+        cc: '/loop running the whole iteration as a recurring prompt',
+        cx: 'Goal Mode toward "severity 0", or an @codex issue loop',
+      },
+      {
+        job: 'review each iteration',
+        cc: 'the loop reports each pass; you read the journal',
+        cx: 'one reviewable PR per iteration (the @codex loop)',
+      },
+      {
+        job: 'gate a substantive decision',
+        cc: 'STOP-and-ask step inside the loop prompt',
+        cx: 'abort clause → open an issue, tag the human, wait',
+      },
+      {
+        job: 'cap the spend',
+        cc: 'hard-stop budget in the loop prompt',
+        cx: 'hard-stop budget in the goal + cloud-task limits',
+      },
+      {
+        job: 'score convergence',
+        cc: 'the loop checks worst severity each pass',
+        cx: 'the goal’s stopping rule on worst severity',
+      },
+    ]}
+  />
+</DualSpotlight>
+
+The loop's improvement record is the figure the whole capstone builds
+toward: referee severity falling iteration by iteration as findings are
+triaged and fixed, and the headline precipitation coefficient recovering
+from a biased **+0.004** to an honest **+0.009** once the loop drops the
+endogenous control:
+
+<FigureExhibit id="f1-loop-improvement" />
+
+#### The shared guardrails
+
+The two philosophies run under one discipline, and it is not optional — it
+is what separates an automatic-research system from an unsupervised one. The
+guardrails are tool-neutral; they are project policy, and every prior unit
+was rehearsing them.
+
+- **Report, don't act (unattended default).** A loop running while you sleep
+  reads, reasons, fixes the mechanical, and *reports*. It does not act on
+  anything substantive on its own. This is E2's lab-manager discipline —
+  the scheduled chore that surfaces a problem rather than silently
+  "correcting" it — turned on the loop itself.
+- **A hard budget cap.** Tokens are the loop's fuel and a referee will
+  always find *something*. Without a ceiling, the loop optimizes a result
+  that stopped improving three iterations ago. The cap is a number you set
+  before you start, visible in the loop, enforced regardless of severity.
+- **A human gate on substantive decisions only.** This is the line, and it
+  is worth stating precisely below — because a gate on *everything* is just
+  you doing the work again, and a gate on *nothing* is an agent quietly
+  rewriting your claims.
+
+#### Human-gated versus mechanical
+
+The triage rule is the heart of the system. Findings sort into two piles,
+and the pile decides who acts:
+
+| Finding | Example | Who handles it | Why |
+| --- | --- | --- | --- |
+| **Mechanical** | a stale rename map, a column the schema renamed, a broken cross-reference in an exhibit | the loop, on its own | there is one correct answer and no claim changes |
+| **Substantive** | dropping a specification, reweighting the sample, the wording of the abstract or a conclusion | a **human gate** — the loop pauses and asks | the answer is a judgment, and acting on it changes what the paper claims |
+
+A mechanical fix has a right answer the machine can reach. A substantive
+fix changes what the result *says*, and "what the result says" is the one
+thing a one-person lab cannot outsource without ceasing to be the author.
+The loop in the scenario below files exactly two findings — a LOW rename and
+a HIGH endogenous control — and routes each to its pile in front of you.
+
+#### The named failure mode
+
+The signature failure of an automatic-research system has a name:
+**convergence theatre**. A loop pointed at "make the result look clean" will
+make it look clean — by dropping the inconvenient specification, shrinking
+the sample until a pre-trend passes, or softening the abstract until no
+number contradicts it. Every one of those reads as diligence in a
+transcript. It is the D3 *goals game* and D4 *metric gaming* failure, now
+operating across the whole lab at once and with the report as its alibi.
+
+The system is built to make convergence theatre hard, not impossible:
+the referee argues from evidence the loop cannot fabricate (file, line,
+number); the human gate keeps every claim-changing decision in a person's
+hands; and the budget cap stops the loop from grinding the result smooth.
+A loop that converges because it talked its way past the referee has not
+improved the result — it has staged a play about improving it, and the
+guardrails are the audience that does not applaud.
+
+### The report, regenerated
+
+The written paper is not the deliverable. It is *one of the system's
+outputs*, rebuilt from the artifacts every iteration so it can never drift
+from the numbers behind it. `make report` reads the current
+`results/`, the figures, and the tables, and regenerates the document — the
+same `make report` the loop calls after every re-run. The lab writes the
+report in one of two lanes, and the agents draft into whichever you chose:
+
+<ToolTabs>
+  <ToolTab tool="cc">
+
+A **LaTeX** lane: the paper is `reports/paper.tex`, the figures and tables
+are `\input{}`-ed from the build, and the agent drafts the methods, the
+results narration, and the figure captions *from the artifacts* — never the
+abstract, never a headline claim. You write those. The build is one command
+and the document is plain text you version, so a regenerated report is a
+reviewable diff, not a mystery.
+
+  </ToolTab>
+  <ToolTab tool="cx">
+
+A **Quarto** lane: the paper is `reports/paper.qmd`, the figures and tables
+are produced by code chunks that read the current `results/`, and the agent
+drafts the prose around them *from the artifacts* — again, never the abstract
+or a headline claim. Rendering is one command; because the exhibits are
+generated from the live results, a stale number in the prose is impossible by
+construction.
+
+  </ToolTab>
+</ToolTabs>
+
+Either lane, the division of labor is the same and it is the human-gated
+line again, applied to writing: **the agents draft from the artifacts; you
+own the claims and the abstract.** A figure is a fact the build pulls in; a
+claim is a judgment you sign. The report's two headline exhibits — the
+demand map and the elasticity table — are regenerated from the panel every
+iteration, so the document the loop ships always shows the result the loop
+currently holds:
+
+<FigureExhibit id="f1-zone-choropleth" />
+
+<FigureExhibit id="f1-elasticity-table" />
+
+### The replication package
+
+The last output is the one that makes the rest trustworthy: a replication
+package that passes its own fresh-clone self-test. `make replicate` clones
+the repo into a clean checkout, rebuilds the environment from `uv.lock`,
+runs the analysis **headlessly** (E1's callable agent — `claude -p` /
+`codex exec`, no human at the keyboard), and checks the regenerated results
+against the committed manifest hashes. It is the E1 reproducibility test
+promoted to gate the whole paper: if the result does not rebuild from
+nothing, the package fails, and a result that cannot be rebuilt is not a
+result you can defend. The loop produces the numbers; the replication
+package proves a stranger can reproduce them.
+
+</Mechanics>
+
+<TerminalScenario id="f1-research-loop-cc" />
+
+<TerminalScenario id="f1-research-loop-cx" />
+
+<Exercise artifact="make replicate passes from a fresh clone — loop converged, report regenerated, package self-tests green">
+
+Close the loop on the weather-mobility result, then prove the whole system
+rebuilds from nothing.
+
+1. **Wire the iteration.** Write the research loop in your primary tool —
+   the `/loop` prompt that runs fleet → referee → triage → re-run → report,
+   or the Goal Mode / `@codex` issue loop with the same stages. State the
+   convergence condition (worst severity 0), the human gate on HIGH
+   findings, and the hard budget cap explicitly.
+2. **Run it to convergence.** Let it iterate. When the referee files the
+   HIGH finding — the endogenous control from D4 — the loop must STOP and
+   route it to you; approve dropping the post-treatment control, then let
+   the affected lane re-run. Auto-fix the LOW finding. Watch the severity
+   fall and the headline coefficient recover from +0.004 to +0.009.
+3. **Regenerate the report.** `make report` rebuilds it from the current
+   artifacts — one component, regenerated every iteration. You own the
+   abstract and the claims; the agents draft the rest from the figures and
+   tables. The headline map and the elasticity table are exhibits the build
+   pulls in, not prose you retype.
+4. **Build the replication package.** `make replicate` runs the analysis
+   headlessly from a clean checkout and proves it reproduces — the E1
+   self-test, now gating the whole paper.
+5. **Account for it.** Total the roster, read the failure log, and print the
+   Lab Charter. The loop's own record — how many iterations it ran, how far
+   severity fell, how many times it paused for you — is part of the honest
+   accounting, not a victory lap.
+
+`make replicate` is the capstone milestone: it passes only when the loop
+converged (worst severity 0), the report regenerated from the artifacts,
+and the package rebuilds the result from a fresh clone. Passing it means the
+lasting artifact is no longer the last clean table — it is the system that
+keeps producing clean tables after you have gone home.
+
+<MilestoneGate code="F1" />
+
+</Exercise>
+
+<Pitfalls>
+  <Pitfall tool="both" research>
+    A loop with no budget cap is a grant-shredder. A referee will always
+    find *something*, and an objective framed as "keep improving" has no
+    natural fixed point — so the loop iterates on a result that stopped
+    moving three passes ago, billing tokens the whole way. The cap is a
+    number you commit to before the loop starts; it is the only stopping
+    rule that holds when convergence does not.
+  </Pitfall>
+  <Pitfall tool="both" research>
+    Gating everything is just doing the work yourself; gating nothing lets
+    the agent rewrite your claims. The system earns its keep only at the
+    line: mechanical findings (renames, broken references) proceed
+    unattended, substantive ones (dropping a spec, the abstract's wording)
+    pause for a person. Mislabel a claim-changing decision as mechanical and
+    the loop will quietly edit what the paper asserts; mislabel a rename as
+    substantive and you have rebuilt the Sunday chain you were trying to
+    escape.
+  </Pitfall>
+  <Pitfall tool="both" research>
+    Convergence is not correctness. A loop converges when the referee runs
+    out of findings — which it can reach honestly (the result improved) or
+    by theatre (the inconvenient specification was dropped, the sample was
+    shrunk, the claim was softened). Read *why* it converged, not just
+    *that* it did: the loop's record should show severity falling because
+    findings were *fixed*, with a human in the loop for every fix that
+    changed a claim.
+  </Pitfall>
+  <Pitfall tool="cc">
+    Burying the whole iteration in one `/loop` prompt makes it
+    un-auditable. If the fleet fan-out, the referee call, and the triage
+    rule are an opaque paragraph, you cannot tell a real convergence from a
+    talked-past one. Keep the loop prompt a readable checklist with the
+    stages named, the gate explicit, and the cap visible — the loop is
+    yours to re-read, the way D4's workflow script was.
+  </Pitfall>
+  <Pitfall tool="cx">
+    An `@codex` issue loop that opens a PR per iteration but auto-merges
+    them has removed the review surface it exists to provide. The PR is the
+    gate; merge it yourself, especially the iteration that touches a claim.
+    A goal run with abort clauses you never see fire is a goal run you are
+    not actually supervising.
+  </Pitfall>
+</Pitfalls>
+
+<Quiz id="f1" />
+
+### The frontier — and where you go next
+
+The system you built is composed of primitives that are still moving.
+`/loop` and Goal Mode are converging on the same shape; `@codex` issue
+loops and Routines are both crossing into scheduled, reviewable autonomy;
+referee skills are getting better at demanding evidence. Treat the loop you
+wrote as a design you will revise, not a finished tool — the contracts
+between the parts are the durable thing; the primitives driving them will
+change under you.
+
+<WatchThisSpace>
+The vendors are converging on the research loop from both ends — Claude's
+local `/loop` plus Routines toward scheduled autonomy, Codex's Goal Mode
+plus `@codex` toward reviewable cloud iteration. The architecture in this
+lesson — fleet under contract, isolated referee, headless re-run,
+regenerated report, human gate on claims — outlives whichever primitive
+wins, because it is project discipline, not a feature.
+</WatchThisSpace>
+
+The system is also domain-agnostic. Nothing in the loop, the contracts, or
+the gate is specific to taxis and weather. Swap the panel for hospital
+admissions and air quality, or store traffic and local events, and the same
+architecture holds: a fleet under a results contract, a referee that argues
+from evidence, a report regenerated from artifacts, a human at the claims.
+The **domain-swap** is the real test of whether you learned a system or a
+recipe — port it, and the parts that break are the ones you were leaning on
+a person to hold together.
+
+#### The cumulative final exam
+
+This is the whole course, both tools, every question type — sampled across
+Units A through F. It is not gated; take it when you are ready to see what
+stuck.
+
+<div class="final-exam-slot">
+  <Quiz id="final-exam" />
+</div>
+
+### The payoff, accounted
+
+A system you cannot account for is a system you cannot trust. The three
+widgets below are the honest ledger of the whole lab — and "honest" is
+load-bearing: a role whose lesson you have not finished prints as an OPEN
+POSITION, not a filled seat.
+
+First, the roster totaled — every position the lab absorbed, with the human
+hours it would have cost against the agent hours it took, and your own
+measured hours where you logged them:
+
+<RosterTotaling />
+
+Then the failure log — every place a human had to step in. This is the
+column the marketing leaves out and the one that earns trust: the hook that
+caught schema drift, the referee that caught the endogenous control, the
+loop iteration that paused for your approval. A lab that hides its
+interventions is selling something.
+
+<FailureLog />
+
+And finally the Lab Charter — the printable record of what the system
+absorbed, what it caught, and how far the loop improved the result
+unattended. Run the research-loop scenario above first; its two iterations
+fill the loop's record here, so the charter can state plainly how many
+iterations ran, how far severity fell, and how many times a person was
+gated. That line — *the loop ran, the result improved, a human held the
+claims* — is the capstone's whole argument in one sentence:
+
+<LabCharter />
+
+The human moved up a level. You stopped running the regressions and built
+the system that runs them, sends the results to something whose job is to
+doubt them, and waits for you at the one place a person must stand — the
+claims. The last clean table was never going to be the lasting artifact. The
+system that keeps producing clean tables, on a loop, refereed, after you
+have gone home — that is.
+
+<JournalPrompt>
+Record the loop's run: how many iterations it took to converge, which
+finding it fixed on its own and which it gated for you, and what the
+headline coefficient was before and after the endogenous control came off.
+Then write the one sentence that is the capstone's argument — what the
+lasting artifact actually is.
+</JournalPrompt>
+
+<ParityNote date="2026-06">
+The research loop is a real philosophical split, and this page teaches it as
+one rather than papering over it: Claude Code composes the iteration from a
+local `/loop` you author and can re-read, with Routines as the scheduled
+analogue; Codex hands the runtime an objective in Goal Mode or runs the
+cycle as an `@codex` issue loop that opens a reviewable PR per iteration.
+Local scripted recurrence versus managed objective-driven delegation —
+neither tool offers the other's primitive natively, and the loop-with-an-
+iteration-shaped-prompt approximates Goal Mode about as well as a checklist
+approximates a brief. What is tool-neutral is everything that matters most:
+the results contract, the isolated referee, the headless re-run, the
+regenerated report, the budget cap, and the human gate on substantive
+decisions. Those are project discipline, and they would converge the same
+result no matter which primitive drove the loop.
+</ParityNote>

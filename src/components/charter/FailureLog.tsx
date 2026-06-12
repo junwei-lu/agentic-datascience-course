@@ -33,6 +33,7 @@ export default function FailureLog() {
           column is itself an honest result.
         </p>
       ) : (
+        <div className="faillog-scroll">
         <table className="faillog-table">
           <caption className="sr-only">Failure log: human interventions</caption>
           <thead>
@@ -68,6 +69,7 @@ export default function FailureLog() {
             </tr>
           </tfoot>
         </table>
+        </div>
       )}
     </section>
   );

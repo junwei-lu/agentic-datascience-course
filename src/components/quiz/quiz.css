@@ -77,7 +77,8 @@
   padding: 1px 8px;
 }
 .cyb-stretch {
-  color: var(--warning);
+  /* chip text is 12.5px → needs ≥4.5:1; ochre border stays decorative. */
+  color: var(--warning-ink);
   border-color: var(--warning);
 }
 
